@@ -3,12 +3,14 @@
  * including Sarvam key-missing, 502, timeout, and 2-failure session fallback.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as recorderMod from "@/lib/recorder";
 import {
   isRecognitionSupported,
   isSarvamDisabledForSession,
   listenOnce,
   resetSarvamWarningState,
   speak,
+  type SpeechDebugInfo,
 } from "@/lib/speech";
 
 describe("lib/speech", () => {
@@ -221,5 +223,121 @@ describe("lib/speech", () => {
     delete win.speechSynthesis;
 
     await expect(speak("Hello", "en")).resolves.toBeUndefined();
+  });
+
+  it("does not call /api/stt when recorder detects no speech and preserves Sarvam session state", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ sarvam: true }), { status: 200 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    vi.spyOn(recorderMod, "recordWithSilenceDetection").mockResolvedValue({
+      blob: new Blob(["silent"], { type: "audio/webm" }),
+      speechMs: 0,
+      hadSpeech: false,
+      reason: "no_speech",
+      durationMs: 6000,
+      noiseLevel: 0.002,
+      threshold: 0.008,
+    });
+
+    const statuses: string[] = [];
+    const debugSnapshots: Array<Partial<SpeechDebugInfo>> = [];
+
+    const result = await listenOnce("en", {
+      onStatusMessage: (msg) => statuses.push(msg),
+      onDebug: (info) => debugSnapshots.push(info),
+    });
+
+    expect(result).toEqual({ text: "", confidence: 0, reason: "no_speech" });
+    expect(fetchMock).toHaveBeenCalledTimes(1); // Only /api/status, NEVER /api/stt
+    expect(statuses).toContain(
+      "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
+    );
+    expect(isSarvamDisabledForSession()).toBe(false);
+    expect(debugSnapshots.at(-1)).toMatchObject({
+      speechMode: "sarvam",
+      speechDetected: false,
+      lastSttStatus: null,
+      recordingDurationMs: 6000,
+    });
+  });
+
+  it("counts empty /api/stt transcript despite speech as a failure, falls back to browser, and disables Sarvam after 2 consecutive failures", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/status")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ sarvam: true }), { status: 200 })
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ text: "", confidence: 0, detectedLang: null }),
+          { status: 200 }
+        )
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    vi.spyOn(recorderMod, "recordWithSilenceDetection").mockResolvedValue({
+      blob: new Blob(["speech"], { type: "audio/webm" }),
+      speechMs: 900,
+      hadSpeech: true,
+      reason: "speech",
+      durationMs: 2800,
+      noiseLevel: 0.01,
+      threshold: 0.025,
+    });
+
+    class MockFallbackRecognition {
+      lang = "";
+      interimResults = false;
+      maxAlternatives = 1;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        this.onresult?.({
+          results: {
+            length: 1,
+            0: { isFinal: true, 0: { transcript: "address maathanum", confidence: 0.88 } },
+          },
+        });
+      }
+      stop() {}
+      abort() {}
+    }
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition =
+      MockFallbackRecognition;
+
+    const statuses: string[] = [];
+    const onSessionFallback = vi.fn();
+    const modes: string[] = [];
+
+    // 1st empty transcript despite speech -> immediate browser fallback with prompt
+    const res1 = await listenOnce("ta", {
+      onStatusMessage: (m) => statuses.push(m),
+      onSarvamSessionFallback: onSessionFallback,
+      onListeningModeChange: (m) => modes.push(m),
+    });
+
+    expect(res1).toEqual({ text: "address maathanum", confidence: 0.88 });
+    expect(statuses).toContain("Please say that once more.");
+    expect(modes).toEqual(["sarvam", "browser"]);
+    expect(isSarvamDisabledForSession()).toBe(false);
+    expect(onSessionFallback).not.toHaveBeenCalled();
+
+    // 2nd consecutive empty transcript despite speech -> disables Sarvam for session
+    const res2 = await listenOnce("ta", {
+      onStatusMessage: (m) => statuses.push(m),
+      onSarvamSessionFallback: onSessionFallback,
+    });
+    expect(res2).toEqual({ text: "address maathanum", confidence: 0.88 });
+    expect(isSarvamDisabledForSession()).toBe(true);
+    expect(onSessionFallback).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
   });
 });

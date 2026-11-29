@@ -22,15 +22,63 @@ function mapSarvamLanguageCode(code: string | undefined): Lang | null {
   return null;
 }
 
+function pickAudioFilename(mimeType: string): string {
+  const lower = mimeType.toLowerCase();
+  if (lower.includes("wav")) return "speech.wav";
+  if (lower.includes("ogg")) return "speech.ogg";
+  if (lower.includes("mp4")) return "speech.mp4";
+  return "speech.webm";
+}
+
+function extractSafeErrorMessage(rawBody: string, fallback: string): string {
+  if (!rawBody) return fallback;
+  try {
+    const parsed = JSON.parse(rawBody) as {
+      message?: unknown;
+      detail?: unknown;
+      error?: unknown;
+    };
+    if (
+      typeof parsed.error === "object" &&
+      parsed.error !== null &&
+      "message" in parsed.error &&
+      typeof (parsed.error as { message?: unknown }).message === "string"
+    ) {
+      return (parsed.error as { message: string }).message;
+    }
+    if (typeof parsed.error === "string" && parsed.error.trim()) {
+      return parsed.error.trim();
+    }
+    if (typeof parsed.message === "string" && parsed.message.trim()) {
+      return parsed.message.trim();
+    }
+    if (typeof parsed.detail === "string" && parsed.detail.trim()) {
+      return parsed.detail.trim();
+    }
+  } catch {
+    return rawBody.slice(0, 200);
+  }
+  return fallback;
+}
+
+class SarvamSttError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 /**
  * Calls Sarvam's Saaras REST API with automatic language detection and codemix mode.
+ * saaras:v4 accepts WebM/Opus, WAV, OGG, MP4, etc. with mode="codemix" and language_code="unknown".
  */
 async function callSarvamStt(
   audioFile: Blob,
   apiKey: string
 ): Promise<{ transcript: string; detectedLang: Lang | null }> {
   const outgoing = new FormData();
-  outgoing.append("file", audioFile, "speech.webm");
+  outgoing.append("file", audioFile, pickAudioFilename(audioFile.type));
   outgoing.append("model", "saaras:v4");
   outgoing.append("mode", "codemix");
   outgoing.append("language_code", "unknown");
@@ -49,7 +97,13 @@ async function callSarvamStt(
     });
 
     if (!response.ok) {
-      throw new Error(`Sarvam STT failed with status ${response.status}`);
+      const rawError = await response.text().catch(() => "");
+      const sarvamMessage = extractSafeErrorMessage(
+        rawError,
+        response.statusText || "Upstream error"
+      );
+      console.error(`Sarvam STT failed (${response.status}): ${sarvamMessage}`);
+      throw new SarvamSttError(response.status, sarvamMessage);
     }
 
     const data = (await response.json()) as {
@@ -87,8 +141,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const baseMime = (file.type || "audio/webm").split(";")[0].trim() || "audio/webm";
     const blob = new Blob([await file.arrayBuffer()], {
-      type: file.type || "audio/webm",
+      type: baseMime,
     });
 
     const result = await callSarvamStt(blob, apiKey);
@@ -102,9 +157,14 @@ export async function POST(request: Request) {
       },
       { status: 200 }
     );
-  } catch {
+  } catch (err) {
+    const upstreamStatus =
+      err instanceof SarvamSttError ? err.status : undefined;
     return NextResponse.json(
-      { error: "Speech recognition service unavailable" },
+      {
+        error: "Speech recognition service unavailable",
+        ...(upstreamStatus ? { upstreamStatus } : {}),
+      },
       { status: 502 }
     );
   }

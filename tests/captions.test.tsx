@@ -55,6 +55,7 @@ describe("Live voice captions & confidence flow", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     window.localStorage.clear();
+    window.history.replaceState({}, "", "/");
   });
 
   it("shows redacted interim caption, live audio bar, final 'Heard:' caption, and Edit resend", async () => {
@@ -174,5 +175,69 @@ describe("Live voice captions & confidence flow", () => {
         expect.anything()
       );
     });
+  });
+
+  it("shows 'Listening... speak now' in Sarvam mode and ?debug=1 metrics without transcript text", async () => {
+    window.history.replaceState({}, "", "/?debug=1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ sarvam: true, llm: false, vision: false }), {
+          status: 200,
+        })
+      )
+    );
+
+    let resolveListen!: (v: { text: string; confidence: number }) => void;
+    speechMocks.listenOnce.mockImplementationOnce(
+      (
+        _lang: string,
+        opts?: {
+          onListeningModeChange?: (m: "sarvam" | "browser") => void;
+          onAudioLevel?: (lvl: number) => void;
+          onDebug?: (info: Record<string, unknown>) => void;
+        }
+      ) =>
+        new Promise((resolve) => {
+          resolveListen = resolve;
+          opts?.onListeningModeChange?.("sarvam");
+          opts?.onAudioLevel?.(0.5);
+          opts?.onDebug?.({
+            speechMode: "sarvam",
+            lastSttStatus: 200,
+            recordingDurationMs: 2200,
+            speechDetected: true,
+            noiseLevel: 0.004,
+            threshold: 0.01,
+            transcriptLength: 14,
+            confidence: 0.9,
+          });
+        })
+    );
+
+    render(<HomePage />);
+    const debugPanel = await screen.findByLabelText("Speech debug panel");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+
+    expect(
+      await screen.findByText("Listening... speak now")
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      resolveListen({ text: "change address", confidence: 0.9 });
+    });
+
+    expect(debugPanel.textContent).toContain("Sarvam");
+    expect(debugPanel.textContent).toContain("200");
+    expect(debugPanel.textContent).toContain("2200 ms");
+    expect(debugPanel.textContent).toContain("0.0040");
+    expect(debugPanel.textContent).toContain("0.0100");
+    expect(debugPanel.textContent).toContain("14 chars");
+    expect(debugPanel.textContent).toContain("0.90");
+    expect(debugPanel.textContent).not.toContain("change address");
   });
 });

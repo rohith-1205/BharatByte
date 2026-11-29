@@ -21,11 +21,25 @@ export const SPEECH_LOCALE_MAP: Record<Lang, string> = {
 
 const CLIENT_SARVAM_TIMEOUT_MS = 9000;
 
+export interface SpeechDebugInfo {
+  speechMode: "sarvam" | "browser";
+  lastSttStatus: number | null;
+  recordingDurationMs: number | null;
+  speechDetected: boolean | null;
+  noiseLevel: number | null;
+  threshold: number | null;
+  transcriptLength: number;
+  confidence: number;
+}
+
 export interface ListenOptions {
   onPermissionDenied?: () => void;
   onSarvamSessionFallback?: () => void;
   onInterim?: (text: string) => void;
   onAudioLevel?: (level: number) => void;
+  onListeningModeChange?: (mode: "sarvam" | "browser") => void;
+  onStatusMessage?: (message: string) => void;
+  onDebug?: (info: Partial<SpeechDebugInfo>) => void;
 }
 
 export interface SpeakOptions {
@@ -38,6 +52,7 @@ export interface ListenResult {
   text: string;
   confidence: number;
   detectedLang?: Lang | null;
+  reason?: "no_speech";
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -154,6 +169,11 @@ async function listenWithBrowser(
 ): Promise<ListenResult> {
   const Ctor = getSpeechRecognitionCtor();
   if (!Ctor) {
+    options?.onDebug?.({
+      speechMode: "browser",
+      transcriptLength: 0,
+      confidence: 0,
+    });
     return { text: "", confidence: 0 };
   }
 
@@ -163,6 +183,11 @@ async function listenWithBrowser(
     const finish = (text: string, confidence: number) => {
       if (settled) return;
       settled = true;
+      options?.onDebug?.({
+        speechMode: "browser",
+        transcriptLength: text.length,
+        confidence,
+      });
       resolve({ text, confidence });
     };
 
@@ -242,11 +267,19 @@ async function listenWithBrowser(
   });
 }
 
+function pickAudioFilename(mimeType: string): string {
+  const lower = mimeType.toLowerCase();
+  if (lower.includes("wav")) return "speech.wav";
+  if (lower.includes("ogg")) return "speech.ogg";
+  if (lower.includes("mp4")) return "speech.mp4";
+  return "speech.webm";
+}
+
 async function listenWithSarvam(
   options?: ListenOptions
 ): Promise<ListenResult | null> {
   let permissionDenied = false;
-  const audioBlob = await recordWithSilenceDetection({
+  const recording = await recordWithSilenceDetection({
     onPermissionDenied: () => {
       permissionDenied = true;
       options?.onPermissionDenied?.();
@@ -254,10 +287,38 @@ async function listenWithSarvam(
     onLevel: options?.onAudioLevel,
   });
 
-  if (permissionDenied) {
+  if (permissionDenied || recording.reason === "permission_denied") {
+    options?.onDebug?.({
+      speechMode: "sarvam",
+      lastSttStatus: null,
+      recordingDurationMs: recording.durationMs,
+      speechDetected: false,
+      noiseLevel: recording.noiseLevel,
+      threshold: recording.threshold,
+      transcriptLength: 0,
+      confidence: 0,
+    });
     return { text: "", confidence: 0 };
   }
-  if (!audioBlob) {
+
+  if (!recording.hadSpeech) {
+    options?.onDebug?.({
+      speechMode: "sarvam",
+      lastSttStatus: null,
+      recordingDurationMs: recording.durationMs,
+      speechDetected: false,
+      noiseLevel: recording.noiseLevel,
+      threshold: recording.threshold,
+      transcriptLength: 0,
+      confidence: 0,
+    });
+    options?.onStatusMessage?.(
+      "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
+    );
+    return { text: "", confidence: 0, reason: "no_speech" };
+  }
+
+  if (!recording.blob) {
     return null;
   }
 
@@ -266,7 +327,11 @@ async function listenWithSarvam(
 
   try {
     const formData = new FormData();
-    formData.append("file", audioBlob, "speech.webm");
+    formData.append(
+      "file",
+      recording.blob,
+      pickAudioFilename(recording.blob.type || "audio/webm")
+    );
 
     const response = await fetch("/api/stt", {
       method: "POST",
@@ -274,7 +339,18 @@ async function listenWithSarvam(
       signal: controller.signal,
     });
     if (!response.ok) {
+      options?.onDebug?.({
+        speechMode: "sarvam",
+        lastSttStatus: response.status,
+        recordingDurationMs: recording.durationMs,
+        speechDetected: recording.hadSpeech,
+        noiseLevel: recording.noiseLevel,
+        threshold: recording.threshold,
+        transcriptLength: 0,
+        confidence: 0,
+      });
       recordSarvamFailure(options?.onSarvamSessionFallback);
+      options?.onStatusMessage?.("Please say that once more.");
       return null;
     }
 
@@ -285,7 +361,6 @@ async function listenWithSarvam(
       detectedLang?: Lang | null;
     };
 
-    recordSarvamSuccess();
     const rawText =
       typeof data.text === "string"
         ? data.text
@@ -293,12 +368,37 @@ async function listenWithSarvam(
           ? data.transcript
           : "";
     const safeText = redact(rawText).trim();
+
+    if (!safeText) {
+      options?.onDebug?.({
+        speechMode: "sarvam",
+        lastSttStatus: response.status,
+        recordingDurationMs: recording.durationMs,
+        speechDetected: recording.hadSpeech,
+        noiseLevel: recording.noiseLevel,
+        threshold: recording.threshold,
+        transcriptLength: 0,
+        confidence: 0,
+      });
+      recordSarvamFailure(options?.onSarvamSessionFallback);
+      options?.onStatusMessage?.("Please say that once more.");
+      return null;
+    }
+
+    recordSarvamSuccess();
     const confidence =
-      typeof data.confidence === "number"
-        ? data.confidence
-        : safeText
-          ? 0.9
-          : 0;
+      typeof data.confidence === "number" ? data.confidence : 0.9;
+
+    options?.onDebug?.({
+      speechMode: "sarvam",
+      lastSttStatus: response.status,
+      recordingDurationMs: recording.durationMs,
+      speechDetected: recording.hadSpeech,
+      noiseLevel: recording.noiseLevel,
+      threshold: recording.threshold,
+      transcriptLength: safeText.length,
+      confidence,
+    });
 
     return {
       text: safeText,
@@ -306,7 +406,18 @@ async function listenWithSarvam(
       detectedLang: data.detectedLang ?? null,
     };
   } catch {
+    options?.onDebug?.({
+      speechMode: "sarvam",
+      lastSttStatus: null,
+      recordingDurationMs: recording.durationMs,
+      speechDetected: recording.hadSpeech,
+      noiseLevel: recording.noiseLevel,
+      threshold: recording.threshold,
+      transcriptLength: 0,
+      confidence: 0,
+    });
     recordSarvamFailure(options?.onSarvamSessionFallback);
+    options?.onStatusMessage?.("Please say that once more.");
     return null;
   } finally {
     clearTimeout(timeout);
@@ -316,19 +427,21 @@ async function listenWithSarvam(
 /**
  * Listens for a single spoken utterance.
  * Uses Sarvam Saaras (/api/stt) when available and healthy; falls back to browser
- * SpeechRecognition on error, switching to browser for the session after 2 failures.
+ * SpeechRecognition on error or empty transcript, switching to browser for the session after 2 failures.
  */
 export async function listenOnce(
   lang: Lang,
   options?: ListenOptions
 ): Promise<ListenResult> {
   if (await isSarvamAvailable()) {
+    options?.onListeningModeChange?.("sarvam");
     const sarvamResult = await listenWithSarvam(options);
     if (sarvamResult !== null) {
       return sarvamResult;
     }
   }
 
+  options?.onListeningModeChange?.("browser");
   return listenWithBrowser(lang, options);
 }
 

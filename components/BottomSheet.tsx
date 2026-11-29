@@ -35,6 +35,8 @@ interface BottomSheetProps {
   instructionText: string;
   englishSubtitle?: string | null;
   isListening: boolean;
+  listeningMode?: "sarvam" | "browser";
+  listenNotice?: string | null;
   interimCaption?: string;
   lastHeardText?: string | null;
   heardLang?: Lang | null;
@@ -77,6 +79,8 @@ export function BottomSheet({
   instructionText,
   englishSubtitle = null,
   isListening,
+  listeningMode = "browser",
+  listenNotice = null,
   interimCaption = "",
   lastHeardText = null,
   heardLang = null,
@@ -120,6 +124,7 @@ export function BottomSheet({
 
   const hasCaptionArea =
     isListening ||
+    Boolean(listenNotice) ||
     Boolean(pendingConfirm) ||
     editingHeard ||
     Boolean(lastHeardText);
@@ -350,7 +355,11 @@ export function BottomSheet({
               <div className="space-y-1.5 rounded-2xl border border-[#E5DAC5] bg-cream p-3 text-[#1A1F36]">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug text-[#475569]">
-                    {interimCaption || "Listening..."}
+                    {interimCaption ||
+                      listenNotice ||
+                      (listeningMode === "sarvam"
+                        ? "Listening... speak now"
+                        : "Listening...")}
                   </p>
                   <span className="type-meta shrink-0 rounded-full border border-[#E5DAC5] bg-white px-2.5 py-0.5 font-bold text-indigo">
                     {LANG_DISPLAY[lang]}
@@ -458,6 +467,18 @@ export function BottomSheet({
             {!isListening &&
               !editingHeard &&
               !pendingConfirm &&
+              listenNotice && (
+                <div className="rounded-2xl border border-saffron bg-cream px-3 py-2 text-[#1A1F36]">
+                  <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug">
+                    {listenNotice}
+                  </p>
+                </div>
+              )}
+
+            {!isListening &&
+              !editingHeard &&
+              !pendingConfirm &&
+              !listenNotice &&
               lastHeardText && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5DAC5] bg-cream px-3 py-2 text-[#1A1F36]">
                   <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug">

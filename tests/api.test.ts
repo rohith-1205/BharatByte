@@ -159,6 +159,44 @@ describe("Speech & status API routes", () => {
     expect(await res.json()).toHaveProperty("error");
   });
 
+  it("POST /api/stt logs only status code and Sarvam error message on non-200 response", async () => {
+    process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: { message: "Unsupported audio encoding" },
+          }),
+          { status: 422 }
+        )
+      )
+    );
+
+    const form = new FormData();
+    form.append(
+      "file",
+      new Blob(["SENSITIVE_AUDIO_BYTES"], { type: "audio/webm;codecs=opus" }),
+      "a.webm"
+    );
+
+    const res = await postStt(
+      new Request("http://localhost/api/stt", { method: "POST", body: form })
+    );
+    expect(res.status).toBe(502);
+    const body = (await res.json()) as { error: string; upstreamStatus?: number };
+    expect(body.upstreamStatus).toBe(422);
+
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    const logged = String(errSpy.mock.calls[0]?.[0] ?? "");
+    expect(logged).toContain("422");
+    expect(logged).toContain("Unsupported audio encoding");
+    expect(logged).not.toContain("SENSITIVE_AUDIO_BYTES");
+    expect(logged).not.toContain("secret-sarvam-test-key");
+  });
+
   it("POST /api/tts calls Bulbul with warm speaker + pace 0.85, caches by text+lang hash, and returns 502 on error", async () => {
     process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
 

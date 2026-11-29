@@ -34,6 +34,7 @@ import { PhoneFrame } from "@/components/PhoneFrame";
 import { PilotConsent } from "@/components/PilotConsent";
 import { SafetyCard } from "@/components/SafetyCard";
 import { Settings } from "@/components/Settings";
+import { SpeechDebugPanel } from "@/components/SpeechDebugPanel";
 import { SuccessCard } from "@/components/SuccessCard";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
 import {
@@ -82,6 +83,7 @@ import {
   listenOnce,
   speak,
   stopAllSpeech,
+  type SpeechDebugInfo,
 } from "@/lib/speech";
 import type { Lang, LocalText, ScreenName } from "@/lib/types";
 
@@ -158,6 +160,21 @@ export default function HomePage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hasOpenedBubble, setHasOpenedBubble] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [listeningMode, setListeningMode] = useState<"sarvam" | "browser">(
+    "browser"
+  );
+  const [listenNotice, setListenNotice] = useState<string | null>(null);
+  const [debugEnabled, setDebugEnabled] = useState(false);
+  const [debugInfo, setDebugInfo] = useState<SpeechDebugInfo>({
+    speechMode: "browser",
+    lastSttStatus: null,
+    recordingDurationMs: null,
+    speechDetected: null,
+    noiseLevel: null,
+    threshold: null,
+    transcriptLength: 0,
+    confidence: 0,
+  });
   const [interimCaption, setInterimCaption] = useState("");
   const [lastHeardText, setLastHeardText] = useState<string | null>(null);
   const [heardLang, setHeardLang] = useState<Lang | null>(null);
@@ -198,6 +215,11 @@ export default function HomePage() {
       setPilotConsentOpen(true);
     }
 
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      setDebugEnabled(params.get("debug") === "1");
+    }
+
     const supported = isRecognitionSupported();
     setSpeechSupported(supported);
     if (!supported) {
@@ -207,9 +229,14 @@ export default function HomePage() {
     fetch("/api/status")
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { sarvam?: boolean; llm?: boolean; vision?: boolean } | null) => {
-        setSarvamConnected(Boolean(data?.sarvam));
+        const sarvamOn = Boolean(data?.sarvam);
+        setSarvamConnected(sarvamOn);
         setLlmAvailable(Boolean(data?.llm));
         setVisionAvailable(Boolean(data?.llm && data?.vision));
+        setDebugInfo((prev) => ({
+          ...prev,
+          speechMode: sarvamOn ? "sarvam" : "browser",
+        }));
       })
       .catch(() => {
         setSarvamConnected(false);
@@ -475,6 +502,7 @@ export default function HomePage() {
     detectedLang: Lang | null = null,
     usedTextFallback = false
   ) {
+    setListenNotice(null);
     setActivityTick((n) => n + 1);
     const prevState = engineState;
     const prevMode = engineState.mode;
@@ -510,6 +538,7 @@ export default function HomePage() {
 
   async function playDemoScenario(scenario: DemoScenario) {
     stopAllSpeech();
+    setListenNotice(null);
     demoRunIdRef.current += 1;
     const runId = demoRunIdRef.current;
 
@@ -648,12 +677,14 @@ export default function HomePage() {
     stopAllSpeech();
     setMicDenied(false);
     setPendingConfirm(null);
+    setListenNotice(null);
     setInterimCaption("");
     setAudioLevel(0);
+    setListeningMode(sarvamConnected && !usingBrowserVoice ? "sarvam" : "browser");
     setIsListening(true);
 
     let denied = false;
-    const { text, confidence, detectedLang } = await listenOnce(
+    const { text, confidence, detectedLang, reason } = await listenOnce(
       engineState.lang,
       {
         onPermissionDenied: () => {
@@ -670,6 +701,15 @@ export default function HomePage() {
         onAudioLevel: (level) => {
           setAudioLevel(level);
         },
+        onListeningModeChange: (mode) => {
+          setListeningMode(mode);
+        },
+        onStatusMessage: (message) => {
+          setListenNotice(message);
+        },
+        onDebug: (partial) => {
+          setDebugInfo((prev) => ({ ...prev, ...partial }));
+        },
       }
     );
     setIsListening(false);
@@ -680,8 +720,18 @@ export default function HomePage() {
       return;
     }
 
+    if (reason === "no_speech") {
+      setListenNotice(
+        (prev) =>
+          prev ||
+          "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
+      );
+      return;
+    }
+
     const safeFinal = redact(text).trim();
     if (safeFinal) {
+      setListenNotice(null);
       setLastHeardText(safeFinal);
       setHeardLang(detectedLang ?? engineState.lang);
     }
@@ -790,6 +840,7 @@ export default function HomePage() {
     setSafetyReason(null);
     setLastReplyKind(null);
     setPendingConfirm(null);
+    setListenNotice(null);
     setInterimCaption("");
     setLastHeardText(null);
     setHeardLang(null);
@@ -936,11 +987,10 @@ export default function HomePage() {
                     type="button"
                     onClick={() => applyLanguage(opt.code)}
                     aria-pressed={active}
-                    className={`type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border px-3 py-2 font-bold transition ${
-                      active
-                        ? "border-indigo bg-indigo text-white shadow-sm"
-                        : "border-[#E5DAC5] bg-cream text-[#1A1F36] hover:border-indigo"
-                    }`}
+                    className={`type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border px-3 py-2 font-bold transition ${active
+                      ? "border-indigo bg-indigo text-white shadow-sm"
+                      : "border-[#E5DAC5] bg-cream text-[#1A1F36] hover:border-indigo"
+                      }`}
                   >
                     <Globe className="h-4 w-4" aria-hidden="true" />
                     <span>{opt.label}</span>
@@ -1070,6 +1120,8 @@ export default function HomePage() {
                       instructionText={displayText}
                       englishSubtitle={displayEnglishText}
                       isListening={isListening}
+                      listeningMode={listeningMode}
+                      listenNotice={listenNotice}
                       interimCaption={interimCaption}
                       lastHeardText={lastHeardText}
                       heardLang={heardLang}
@@ -1128,146 +1180,148 @@ export default function HomePage() {
               )}
             />
 
-                        {!speechSupported && (
-                          <section
-                            aria-label="Browser voice notice"
-                            className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-                          >
-                            <div className="flex items-start gap-3">
-                              <Info
-                                className="mt-1 h-7 w-7 shrink-0 text-indigo"
-                                aria-hidden="true"
-                              />
-                              <p className="text-[20px] font-bold text-[#1A1F36]">
-                                Voice works best in Google Chrome. You can still type below.
-                              </p>
-                            </div>
-                            {!sheetOpen && (
-                              <TextFallbackBar
-                                inputId="browser-fallback-input"
-                                onSubmitText={(text) =>
-                                  void processUtterance(text, 1.0, null, true)
-                                }
-                                onDone={() => void processUtterance("done", 1.0)}
-                                onRepeat={() => void processUtterance("repeat", 1.0)}
-                                onHelp={() => void processUtterance("help me", 1.0)}
-                              />
-                            )}
-                          </section>
-                        )}
+            {!speechSupported && (
+              <section
+                aria-label="Browser voice notice"
+                className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+              >
+                <div className="flex items-start gap-3">
+                  <Info
+                    className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                    aria-hidden="true"
+                  />
+                  <p className="text-[20px] font-bold text-[#1A1F36]">
+                    Voice works best in Google Chrome. You can still type below.
+                  </p>
+                </div>
+                {!sheetOpen && (
+                  <TextFallbackBar
+                    inputId="browser-fallback-input"
+                    onSubmitText={(text) =>
+                      void processUtterance(text, 1.0, null, true)
+                    }
+                    onDone={() => void processUtterance("done", 1.0)}
+                    onRepeat={() => void processUtterance("repeat", 1.0)}
+                    onHelp={() => void processUtterance("help me", 1.0)}
+                  />
+                )}
+              </section>
+            )}
 
-                        {micDenied && (
-                          <section
-                            aria-label="Microphone permission help"
-                            className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-                          >
-                            <div className="flex items-start gap-3">
-                              <MicOff
-                                className="mt-1 h-7 w-7 shrink-0 text-indigo"
-                                aria-hidden="true"
-                              />
-                              <div className="space-y-1 text-[18px]">
-                                <p className="font-extrabold text-indigo">
-                                  Microphone access is turned off
-                                </p>
-                                <p className="font-medium text-[#1A1F36]">
-                                  To turn it on, tap the lock or microphone icon next to the
-                                  website address at the top of your browser, choose{" "}
-                                  <strong>Allow</strong> for Microphone, and try again — or
-                                  type below.
-                                </p>
-                              </div>
-                            </div>
-                            {!sheetOpen && (
-                              <TextFallbackBar
-                                inputId="mic-denied-fallback-input"
-                                onSubmitText={(text) =>
-                                  void processUtterance(text, 1.0, null, true)
-                                }
-                                onDone={() => void processUtterance("done", 1.0)}
-                                onRepeat={() => void processUtterance("repeat", 1.0)}
-                                onHelp={() => void processUtterance("help me", 1.0)}
-                              />
-                            )}
-                          </section>
-                        )}
+            {micDenied && (
+              <section
+                aria-label="Microphone permission help"
+                className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+              >
+                <div className="flex items-start gap-3">
+                  <MicOff
+                    className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                    aria-hidden="true"
+                  />
+                  <div className="space-y-1 text-[18px]">
+                    <p className="font-extrabold text-indigo">
+                      Microphone access is turned off
+                    </p>
+                    <p className="font-medium text-[#1A1F36]">
+                      To turn it on, tap the lock or microphone icon next to the
+                      website address at the top of your browser, choose{" "}
+                      <strong>Allow</strong> for Microphone, and try again — or
+                      type below.
+                    </p>
+                  </div>
+                </div>
+                {!sheetOpen && (
+                  <TextFallbackBar
+                    inputId="mic-denied-fallback-input"
+                    onSubmitText={(text) =>
+                      void processUtterance(text, 1.0, null, true)
+                    }
+                    onDone={() => void processUtterance("done", 1.0)}
+                    onRepeat={() => void processUtterance("repeat", 1.0)}
+                    onHelp={() => void processUtterance("help me", 1.0)}
+                  />
+                )}
+              </section>
+            )}
 
-                        {missingVoiceNote && !sheetOpen && (
-                          <div
-                            role="status"
-                            className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
-                          >
-                            {missingVoiceNote}
-                          </div>
-                        )}
-                      </div>
+            {missingVoiceNote && !sheetOpen && (
+              <div
+                role="status"
+                className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
+              >
+                {missingVoiceNote}
+              </div>
+            )}
+          </div>
 
-                      <div className="order-2 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
-                        <FeatureChips activeFeature={activeFeature} />
-                      </div>
+          <div className="order-2 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
+            <FeatureChips activeFeature={activeFeature} />
+          </div>
 
-                      <div className="order-3 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
-                        {pilotSession && (
-                          <section
-                            aria-label="Pilot test session status"
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
-                          >
-                            <div className="flex items-center gap-3">
-                              <ClipboardList
-                                className="h-6 w-6 shrink-0 text-[#0A6E62]"
-                                aria-hidden="true"
-                              />
-                              <div>
-                                <p className="text-[18px] font-extrabold text-indigo">
-                                  Pilot session active: {pilotSession.participantCode}
-                                </p>
-                                <p className="text-[18px] text-[#334155]">
-                                  Only anonymous counts are stored — no audio or transcripts.
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Link
-                                href="/pilot"
-                                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
-                              >
-                                <ClipboardList className="h-5 w-5" aria-hidden="true" />
-                                <span>Pilot results</span>
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={stopPilotSession}
-                                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
-                              >
-                                <Square className="h-5 w-5" aria-hidden="true" />
-                                <span>Stop pilot</span>
-                              </button>
-                            </div>
-                          </section>
-                        )}
+          <div className="order-3 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
+            {pilotSession && (
+              <section
+                aria-label="Pilot test session status"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
+              >
+                <div className="flex items-center gap-3">
+                  <ClipboardList
+                    className="h-6 w-6 shrink-0 text-[#0A6E62]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-[18px] font-extrabold text-indigo">
+                      Pilot session active: {pilotSession.participantCode}
+                    </p>
+                    <p className="text-[18px] text-[#334155]">
+                      Only anonymous counts are stored — no audio or transcripts.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/pilot"
+                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
+                  >
+                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                    <span>Pilot results</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={stopPilotSession}
+                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
+                  >
+                    <Square className="h-5 w-5" aria-hidden="true" />
+                    <span>Stop pilot</span>
+                  </button>
+                </div>
+              </section>
+            )}
 
                         <TranscriptPanel
                           entries={entries}
                           onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
                         />
+
+                        {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
                       </div>
 
-                      <div
-                        ref={demoSectionRef}
-                        className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
-                      >
-                        <DemoPanel
-                          activeScenarioId={activeDemoId}
-                          progressCurrent={demoProgress.current}
-                          progressTotal={demoProgress.total}
-                          onPlayScenario={(scenario) => void playDemoScenario(scenario)}
-                          onStopScenario={stopDemoPlayback}
-                        />
-                      </div>
-                    </main>
+          <div
+            ref={demoSectionRef}
+            className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
+          >
+            <DemoPanel
+              activeScenarioId={activeDemoId}
+              progressCurrent={demoProgress.current}
+              progressTotal={demoProgress.total}
+              onPlayScenario={(scenario) => void playDemoScenario(scenario)}
+              onStopScenario={stopDemoPlayback}
+            />
+          </div>
+        </main>
 
-                    <HowItWorksFooter />
-                  </div>
-              </MotionConfig>
-              );
+        <HowItWorksFooter />
+      </div>
+    </MotionConfig>
+  );
 }
