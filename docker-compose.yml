@@ -7,4 +7,6 @@ services:
       - "3000:3000"
     environment:
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - LLM_PROVIDER=${LLM_PROVIDER:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
     restart: unless-stopped

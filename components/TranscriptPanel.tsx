@@ -1,6 +1,7 @@
 /**
  * Live conversation transcript panel displayed beside the phone on wide screens
- * and below the phone on narrow screens. Shows user and BharatByte lines with language tags.
+ * and below the phone on narrow screens. Shows user and BharatByte lines with language tags
+ * and an optional "AI assist" badge when LLM interpretation assisted a turn.
  */
 "use client";
 
@@ -12,6 +13,7 @@ export interface TranscriptEntry {
   speaker: "user" | "assistant";
   text: string;
   lang: Lang;
+  usedAiAssist?: boolean;
 }
 
 interface TranscriptPanelProps {
@@ -57,13 +59,20 @@ export function TranscriptPanel({ entries }: TranscriptPanelProps) {
                     : "border-indigo/20 bg-[#F4F6FF]"
                 }`}
               >
-                <div className="mb-1 flex items-center justify-between gap-2">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[18px] font-extrabold text-indigo">
                     {isUser ? "You" : "BharatByte"}
                   </span>
-                  <span className="rounded-full bg-white px-3 py-0.5 text-[18px] font-bold text-[#1A1F36] ring-1 ring-indigo/20">
-                    {LANG_LABEL[entry.lang]}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {!isUser && entry.usedAiAssist && (
+                      <span className="rounded-full bg-saffron/30 px-2.5 py-0.5 text-[14px] font-extrabold text-[#1A1F36]">
+                        AI assist
+                      </span>
+                    )}
+                    <span className="rounded-full bg-white px-3 py-0.5 text-[18px] font-bold text-[#1A1F36] ring-1 ring-indigo/20">
+                      {LANG_LABEL[entry.lang]}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[18px] font-medium leading-relaxed text-[#1A1F36]">
                   {entry.text}

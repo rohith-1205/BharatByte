@@ -11,9 +11,13 @@ import { clearTtsCache } from "@/lib/ttsCache";
 
 describe("Speech & status API routes", () => {
   const originalSarvamKey = process.env.SARVAM_API_KEY;
+  const originalLlmKey = process.env.LLM_API_KEY;
+  const originalLlmProvider = process.env.LLM_PROVIDER;
 
   beforeEach(() => {
     delete process.env.SARVAM_API_KEY;
+    delete process.env.LLM_API_KEY;
+    delete process.env.LLM_PROVIDER;
     clearTtsCache();
   });
 
@@ -25,6 +29,16 @@ describe("Speech & status API routes", () => {
     } else {
       delete process.env.SARVAM_API_KEY;
     }
+    if (originalLlmKey !== undefined) {
+      process.env.LLM_API_KEY = originalLlmKey;
+    } else {
+      delete process.env.LLM_API_KEY;
+    }
+    if (originalLlmProvider !== undefined) {
+      process.env.LLM_PROVIDER = originalLlmProvider;
+    } else {
+      delete process.env.LLM_PROVIDER;
+    }
   });
 
   it("GET /api/health returns { ok: true }", async () => {
@@ -33,17 +47,20 @@ describe("Speech & status API routes", () => {
     expect(await res.json()).toEqual({ ok: true });
   });
 
-  it("GET /api/status returns { sarvam: false } when key is missing and never leaks key", async () => {
+  it("GET /api/status returns { sarvam, llm } booleans and never leaks keys", async () => {
     const res1 = await getStatus();
     expect(res1.status).toBe(200);
-    expect(await res1.json()).toEqual({ sarvam: false });
+    expect(await res1.json()).toEqual({ sarvam: false, llm: false });
 
     process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
+    process.env.LLM_PROVIDER = "gemini";
+    process.env.LLM_API_KEY = "secret-llm-test-key";
     const res2 = await getStatus();
     expect(res2.status).toBe(200);
     const bodyText = await res2.text();
-    expect(JSON.parse(bodyText)).toEqual({ sarvam: true });
+    expect(JSON.parse(bodyText)).toEqual({ sarvam: true, llm: true });
     expect(bodyText).not.toContain("secret-sarvam-test-key");
+    expect(bodyText).not.toContain("secret-llm-test-key");
   });
 
   it("POST /api/stt and /api/tts return 501 { error: 'key not set' } when SARVAM_API_KEY is missing", async () => {

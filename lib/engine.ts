@@ -1,9 +1,21 @@
 /**
- * Pure BharatByte conversation state machine supporting multiple fixed guides.
- * Contains zero React or browser APIs so every transition is deterministic and testable.
+ * Pure BharatByte conversation state machine supporting multiple fixed guides
+ * and an optional post-rule LLM interpretation fallback.
+ * Safety checks, redaction, and deterministic rules always run first.
  */
-import { detectCommand } from "@/lib/commands";
-import { getGuideById, swiggyChangeAddressGuide } from "@/lib/guides";
+import { detectCommand, type Command } from "@/lib/commands";
+import {
+  ALL_GUIDES,
+  getGuideById,
+  getStep,
+  swiggyChangeAddressGuide,
+} from "@/lib/guides";
+import {
+  InterpretOutputSchema,
+  type GuideSummary,
+  type InterpretOutput,
+  type InterpretRequestPayload,
+} from "@/lib/interpretSchema";
 import { matchAny, scorePhraseMatch } from "@/lib/matcher";
 import {
   MESSAGES,
@@ -56,6 +68,8 @@ export interface EngineResult {
   screen: string | null;
   showTextFallback: boolean;
   safetyReason?: SafetyReason | null;
+  needsLlmAssist?: boolean;
+  usedAiAssist?: boolean;
 }
 
 const SCREEN_DESCRIPTION_CUES = [
@@ -223,16 +237,174 @@ function resolvePreferredLanguage(
   };
 }
 
+function executeCommand(
+  baseState: EngineState,
+  activeGuide: Guide,
+  command: Command
+): EngineResult {
+  const { lang } = baseState;
+
+  if (command === "done") {
+    const nextIdx = baseState.stepIndex + 1;
+    if (nextIdx >= activeGuide.steps.length) {
+      const nextState: EngineState = {
+        ...baseState,
+        guideId: activeGuide.guide_id,
+        mode: "done",
+        mismatchCount: 0,
+      };
+      return {
+        state: nextState,
+        reply: {
+          text: MESSAGES.successDone[lang],
+          lang,
+          kind: "success",
+        },
+        highlightTarget: null,
+        screen: getCompletionScreen(activeGuide),
+        showTextFallback: false,
+      };
+    }
+
+    const nextStep = getStepAt(activeGuide, nextIdx);
+    const nextState: EngineState = {
+      ...baseState,
+      guideId: activeGuide.guide_id,
+      mode: "guiding",
+      stepIndex: nextIdx,
+      mismatchCount: 0,
+    };
+    return {
+      state: nextState,
+      reply: {
+        text: nextStep.instruction_text[lang],
+        lang,
+        kind: "instruction",
+      },
+      highlightTarget: nextStep.target,
+      screen: nextStep.screen,
+      showTextFallback: false,
+    };
+  }
+
+  if (command === "repeat") {
+    const step = getStepAt(activeGuide, baseState.stepIndex);
+    const nextState: EngineState = {
+      ...baseState,
+      guideId: activeGuide.guide_id,
+      mode: baseState.mode === "idle" ? "guiding" : baseState.mode,
+    };
+    return {
+      state: nextState,
+      reply: {
+        text: step.instruction_text[lang],
+        lang,
+        kind: "instruction",
+      },
+      highlightTarget: step.target,
+      screen: step.screen,
+      showTextFallback: false,
+    };
+  }
+
+  if (command === "simplify") {
+    const step = getStepAt(activeGuide, baseState.stepIndex);
+    const nextState: EngineState = {
+      ...baseState,
+      guideId: activeGuide.guide_id,
+      mode: baseState.mode === "idle" ? "guiding" : baseState.mode,
+    };
+    return {
+      state: nextState,
+      reply: {
+        text: step.simple_text[lang],
+        lang,
+        kind: "instruction",
+      },
+      highlightTarget: step.target,
+      screen: step.screen,
+      showTextFallback: false,
+    };
+  }
+
+  if (command === "back") {
+    const prevIdx = Math.max(0, baseState.stepIndex - 1);
+    const prevStep = getStepAt(activeGuide, prevIdx);
+    const nextState: EngineState = {
+      ...baseState,
+      guideId: activeGuide.guide_id,
+      mode: "guiding",
+      stepIndex: prevIdx,
+      mismatchCount: 0,
+    };
+    return {
+      state: nextState,
+      reply: {
+        text: prevStep.instruction_text[lang],
+        lang,
+        kind: "instruction",
+      },
+      highlightTarget: prevStep.target,
+      screen: prevStep.screen,
+      showTextFallback: false,
+    };
+  }
+
+  if (command === "stuck") {
+    const step = getStepAt(activeGuide, baseState.stepIndex);
+    const nextState: EngineState = {
+      ...baseState,
+      guideId: activeGuide.guide_id,
+      mode: "awaiting_screen",
+    };
+    return {
+      state: nextState,
+      reply: {
+        text: MESSAGES.stuckPrompt[lang],
+        lang,
+        kind: "clarify",
+      },
+      highlightTarget: step.target,
+      screen: step.screen,
+      showTextFallback: false,
+    };
+  }
+
+  // command === "help"
+  const nextState: EngineState = {
+    ...baseState,
+    mode: "handoff",
+  };
+  return {
+    state: nextState,
+    reply: {
+      text: MESSAGES.handoffMessage[lang],
+      lang,
+      kind: "handoff",
+    },
+    highlightTarget: null,
+    screen: null,
+    showTextFallback: false,
+  };
+}
+
 /**
- * Processes one user utterance deterministically following the exact 7-step order:
- * 1. Redact 4-8 digit numbers
- * 2. Handle empty / low-confidence retry
- * 3. Check situational safety rules
- * 4. Check multilingual commands
- * 5. Route idle utterances across all guides (clear match, either-or clarify, or all-apps clarify)
- * 6. Handle screen recovery strictly within the active guide's steps
- * 7. Fall back to clarifying with the current step instruction
- * Keeps replying in state.lang and switches only after two clear turns in another detectedLang.
+ * Builds the sanitized guide summary sent to /api/interpret.
+ */
+export function buildGuideSummaries(lang: Lang): GuideSummary[] {
+  return ALL_GUIDES.map((guide) => ({
+    guide_id: guide.guide_id,
+    title: guide.title[lang],
+    steps: guide.steps.map((step) => ({
+      step_id: step.step_id,
+      screen: step.screen,
+      expected_screen_keywords: step.expected_screen_keywords,
+    })),
+  }));
+}
+
+/**
+ * Processes one user utterance deterministically following the exact 7-step order.
  */
 export function handleUtterance(
   state: EngineState,
@@ -264,7 +436,6 @@ export function handleUtterance(
     };
   }
 
-  // Clear audio resets consecutive failCount and evaluates 2-turn language switching.
   const langResolution = resolvePreferredLanguage(state, detectedLang);
   const lang = langResolution.lang;
   const baseState: EngineState = {
@@ -275,7 +446,7 @@ export function handleUtterance(
     failCount: 0,
   };
 
-  // 3. Deterministic situational safety check (runs before commands/guides).
+  // 3. Deterministic situational safety check (runs before commands/guides/LLM).
   const safety = checkSafety(text);
   if (safety.risky) {
     const nextState: EngineState = {
@@ -301,149 +472,7 @@ export function handleUtterance(
   // 4. Multilingual command detection.
   const command = detectCommand(text);
   if (command) {
-    if (command === "done") {
-      const nextIdx = baseState.stepIndex + 1;
-      if (nextIdx >= activeGuide.steps.length) {
-        const nextState: EngineState = {
-          ...baseState,
-          guideId: activeGuide.guide_id,
-          mode: "done",
-          mismatchCount: 0,
-        };
-        return {
-          state: nextState,
-          reply: {
-            text: MESSAGES.successDone[lang],
-            lang,
-            kind: "success",
-          },
-          highlightTarget: null,
-          screen: getCompletionScreen(activeGuide),
-          showTextFallback: false,
-        };
-      }
-
-      const nextStep = getStepAt(activeGuide, nextIdx);
-      const nextState: EngineState = {
-        ...baseState,
-        guideId: activeGuide.guide_id,
-        mode: "guiding",
-        stepIndex: nextIdx,
-        mismatchCount: 0,
-      };
-      return {
-        state: nextState,
-        reply: {
-          text: nextStep.instruction_text[lang],
-          lang,
-          kind: "instruction",
-        },
-        highlightTarget: nextStep.target,
-        screen: nextStep.screen,
-        showTextFallback: false,
-      };
-    }
-
-    if (command === "repeat") {
-      const step = getStepAt(activeGuide, baseState.stepIndex);
-      const nextState: EngineState = {
-        ...baseState,
-        guideId: activeGuide.guide_id,
-        mode: baseState.mode === "idle" ? "guiding" : baseState.mode,
-      };
-      return {
-        state: nextState,
-        reply: {
-          text: step.instruction_text[lang],
-          lang,
-          kind: "instruction",
-        },
-        highlightTarget: step.target,
-        screen: step.screen,
-        showTextFallback: false,
-      };
-    }
-
-    if (command === "simplify") {
-      const step = getStepAt(activeGuide, baseState.stepIndex);
-      const nextState: EngineState = {
-        ...baseState,
-        guideId: activeGuide.guide_id,
-        mode: baseState.mode === "idle" ? "guiding" : baseState.mode,
-      };
-      return {
-        state: nextState,
-        reply: {
-          text: step.simple_text[lang],
-          lang,
-          kind: "instruction",
-        },
-        highlightTarget: step.target,
-        screen: step.screen,
-        showTextFallback: false,
-      };
-    }
-
-    if (command === "back") {
-      const prevIdx = Math.max(0, baseState.stepIndex - 1);
-      const prevStep = getStepAt(activeGuide, prevIdx);
-      const nextState: EngineState = {
-        ...baseState,
-        guideId: activeGuide.guide_id,
-        mode: "guiding",
-        stepIndex: prevIdx,
-        mismatchCount: 0,
-      };
-      return {
-        state: nextState,
-        reply: {
-          text: prevStep.instruction_text[lang],
-          lang,
-          kind: "instruction",
-        },
-        highlightTarget: prevStep.target,
-        screen: prevStep.screen,
-        showTextFallback: false,
-      };
-    }
-
-    if (command === "stuck") {
-      const step = getStepAt(activeGuide, baseState.stepIndex);
-      const nextState: EngineState = {
-        ...baseState,
-        guideId: activeGuide.guide_id,
-        mode: "awaiting_screen",
-      };
-      return {
-        state: nextState,
-        reply: {
-          text: MESSAGES.stuckPrompt[lang],
-          lang,
-          kind: "clarify",
-        },
-        highlightTarget: step.target,
-        screen: step.screen,
-        showTextFallback: false,
-      };
-    }
-
-    if (command === "help") {
-      const nextState: EngineState = {
-        ...baseState,
-        mode: "handoff",
-      };
-      return {
-        state: nextState,
-        reply: {
-          text: MESSAGES.handoffMessage[lang],
-          lang,
-          kind: "handoff",
-        },
-        highlightTarget: null,
-        screen: null,
-        showTextFallback: false,
-      };
-    }
+    return executeCommand(baseState, activeGuide, command);
   }
 
   // 5. Idle mode: route across all guides using detectGuide(text).
@@ -461,6 +490,7 @@ export function handleUtterance(
         highlightTarget: null,
         screen: null,
         showTextFallback: false,
+        needsLlmAssist: true,
       };
     }
 
@@ -479,6 +509,7 @@ export function handleUtterance(
         highlightTarget: null,
         screen: null,
         showTextFallback: false,
+        needsLlmAssist: true,
       };
     }
 
@@ -571,6 +602,7 @@ export function handleUtterance(
       highlightTarget: currentStep.target,
       screen: currentStep.screen,
       showTextFallback: false,
+      needsLlmAssist: true,
     };
   }
 
@@ -586,5 +618,142 @@ export function handleUtterance(
     highlightTarget: currentStep.target,
     screen: currentStep.screen,
     showTextFallback: false,
+    needsLlmAssist: true,
   };
+}
+
+/**
+ * Applies a validated LLM classification result strictly onto fixed JSON guides and commands.
+ * Returns null if confidence < 0.6, validation fails, or referenced guide/step does not exist.
+ */
+export function applyLlmInterpretation(
+  stateAfterRules: EngineState,
+  rawOutput: unknown
+): EngineResult | null {
+  const parsed = InterpretOutputSchema.safeParse(rawOutput);
+  if (!parsed.success) return null;
+
+  const data: InterpretOutput = parsed.data;
+  if (data.confidence < 0.6 || data.intent === "other") {
+    return null;
+  }
+
+  const { lang } = stateAfterRules;
+
+  if (data.intent === "start_task" && data.guide_id) {
+    const guide = getGuideById(data.guide_id);
+    if (!guide) return null;
+
+    const firstStep = getStepAt(guide, 0);
+    return {
+      state: {
+        ...stateAfterRules,
+        mode: "guiding",
+        guideId: guide.guide_id,
+        stepIndex: 0,
+        mismatchCount: 0,
+      },
+      reply: {
+        text: firstStep.instruction_text[lang],
+        lang,
+        kind: "instruction",
+      },
+      highlightTarget: firstStep.target,
+      screen: firstStep.screen,
+      showTextFallback: false,
+      usedAiAssist: true,
+    };
+  }
+
+  if (data.intent === "command" && data.command) {
+    const activeGuide = getActiveGuide(stateAfterRules.guideId);
+    const cmdResult = executeCommand(stateAfterRules, activeGuide, data.command);
+    return {
+      ...cmdResult,
+      usedAiAssist: true,
+    };
+  }
+
+  if (data.intent === "describe_screen" && data.matched_step_id) {
+    const activeGuide = getActiveGuide(
+      data.guide_id ?? stateAfterRules.guideId
+    );
+    const matchedStep = getStep(activeGuide, data.matched_step_id);
+    if (!matchedStep) return null;
+
+    const matchedIdx = activeGuide.steps.findIndex(
+      (s) => s.step_id === matchedStep.step_id
+    );
+    return {
+      state: {
+        ...stateAfterRules,
+        guideId: activeGuide.guide_id,
+        mode: "guiding",
+        stepIndex: matchedIdx >= 0 ? matchedIdx : 0,
+        mismatchCount: 0,
+      },
+      reply: {
+        text: formatScreenConfirmReply(
+          lang,
+          matchedStep.screen,
+          matchedStep.instruction_text[lang]
+        ),
+        lang,
+        kind: "confirm",
+      },
+      highlightTarget: matchedStep.target,
+      screen: matchedStep.screen,
+      showTextFallback: false,
+      usedAiAssist: true,
+    };
+  }
+
+  return null;
+}
+
+export type InterpretFn = (
+  payload: InterpretRequestPayload
+) => Promise<unknown | null>;
+
+/**
+ * Runs deterministic rules first (redaction, safety, commands, router, screen match),
+ * and calls the optional LLM interpreter ONLY when rules need assistance.
+ */
+export async function handleUtteranceWithAssist(
+  state: EngineState,
+  rawText: string,
+  confidence: number,
+  detectedLang: Lang | null = null,
+  interpretFn?: InterpretFn
+): Promise<EngineResult> {
+  const ruleResult = handleUtterance(state, rawText, confidence, detectedLang);
+
+  if (!ruleResult.needsLlmAssist || !interpretFn) {
+    return { ...ruleResult, usedAiAssist: false };
+  }
+
+  const activeGuide = getActiveGuide(ruleResult.state.guideId);
+  const currentStep = getStepAt(activeGuide, ruleResult.state.stepIndex);
+  const safeText = redact(rawText).trim();
+
+  try {
+    const llmOutput = await interpretFn({
+      text: safeText,
+      lang: ruleResult.state.lang,
+      activeGuideId: ruleResult.state.guideId,
+      currentStepId: ruleResult.state.mode === "idle" ? null : currentStep.step_id,
+      guides: buildGuideSummaries(ruleResult.state.lang),
+    });
+
+    if (llmOutput) {
+      const applied = applyLlmInterpretation(ruleResult.state, llmOutput);
+      if (applied) {
+        return applied;
+      }
+    }
+  } catch {
+    // Keep rule-based clarify reply cleanly on any interpreter error.
+  }
+
+  return { ...ruleResult, usedAiAssist: false };
 }

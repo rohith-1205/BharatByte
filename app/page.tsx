@@ -35,9 +35,11 @@ import { DEMO_PAUSE_MS, type DemoScenario } from "@/lib/demo";
 import {
   createInitialState,
   handleUtterance,
+  handleUtteranceWithAssist,
   type EngineResult,
   type EngineState,
 } from "@/lib/engine";
+import { requestLlmInterpretation } from "@/lib/interpretClient";
 import {
   getGuideById,
   swiggyChangeAddressGuide,
@@ -266,6 +268,7 @@ export default function HomePage() {
         speaker: "assistant",
         text: result.reply.text,
         lang: result.reply.lang,
+        usedAiAssist: result.usedAiAssist,
       });
       return next;
     });
@@ -277,11 +280,12 @@ export default function HomePage() {
     detectedLang: Lang | null = null
   ) {
     setActivityTick((n) => n + 1);
-    const result = handleUtterance(
+    const result = await handleUtteranceWithAssist(
       engineState,
       rawText,
       confidence,
-      detectedLang
+      detectedLang,
+      requestLlmInterpretation
     );
     if (result.state.lang !== prefs.lang) {
       const nextPrefs = { ...prefs, lang: result.state.lang };
