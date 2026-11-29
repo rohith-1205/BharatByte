@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/*
+ * Tailwind CSS v4 theme configuration for BharatByte.
+ * Defines the elder-friendly warm palette and base cream background.
+ */
+@theme {
+  --color-indigo: #2B3A8F;
+  --color-saffron: #F28C28;
+  --color-teal: #0E9F8E;
+  --color-rose: #D7263D;
+  --color-cream: #FFF8EE;
+}
+
+html,
+body {
+  background-color: #FFF8EE;
+  font-size: 18px;
+  line-height: 1.5;
+}

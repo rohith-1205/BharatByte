@@ -1,5 +1,5 @@
 /**
- * Vitest configuration for unit and React component tests using jsdom.
+ * Vitest configuration for unit and React component tests with jsdom and v8 coverage.
  */
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
@@ -11,10 +11,13 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     globals: true,
+    coverage: {
+      provider: "v8",
+    },
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(__dirname, "./"),
     },
   },
 });

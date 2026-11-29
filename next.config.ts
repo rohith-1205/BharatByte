@@ -1,9 +1,11 @@
 /**
  * Next.js configuration for BharatByte.
- * Keeps configuration minimal and standard for App Router.
+ * Uses standalone output for portable deployment.
  */
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  output: "standalone",
+};
 
 export default nextConfig;
