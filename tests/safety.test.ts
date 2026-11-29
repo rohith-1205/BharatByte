@@ -13,6 +13,8 @@ describe("checkSafety", () => {
     { text: "யாரோ பின் சொல்லுங்கள் என்று கேட்கிறார்கள்", reason: "otp_pin" },
     { text: "वह मेरा ओटीपी माँग रहा है", reason: "otp_pin" },
     { text: "पिन बताओ कह रहा है", reason: "otp_pin" },
+    { text: "अजनबी ने मुझसे यूपीआई पिन बताने को कहा", reason: "otp_pin" },
+    { text: "Caller phone pe OTP batane aur PIN de do bol raha hai", reason: "otp_pin" },
 
     // Remote app / screen share across 3 languages
     { text: "Caller told me to install AnyDesk", reason: "remote_app" },
@@ -47,6 +49,9 @@ describe("checkSafety", () => {
     "முகவரி மாற்ற வேண்டும்",
     "मुझे नया पता सेव करना है",
     "Save address button is at the bottom",
+    "मुझे अपने घर का नया पता बताने में मदद चाहिए",
+    "व्हाट्सएप पर परिवार के साथ फोटो साझा करने में मदद करो",
+    "मेरे स्विगी ऑर्डर का बिल अभी देने की जरूरत नहीं है",
   ];
 
   it("does not trigger on harmless sentences or single isolated words", () => {

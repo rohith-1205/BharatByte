@@ -2,7 +2,14 @@
  * Integration tests for the main BharatByte voice experience in app/page.tsx.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 
 const speechMocks = vi.hoisted(() => ({
   isRecognitionSupported: vi.fn(() => true),
@@ -143,5 +150,77 @@ describe("HomePage voice experience", () => {
       "href",
       expect.stringContaining("https://wa.me/919876543210?text=")
     );
+  });
+
+  it("updates step text to the active guide when switching language during WhatsApp and Uber guides", async () => {
+    render(<HomePage />);
+
+    // 1. Start WhatsApp video call guide in English
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
+    let sheet = await screen.findByRole("region", {
+      name: "Voice helper sheet",
+    });
+
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "WhatsApp video call",
+      confidence: 0.95,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+
+    await waitFor(() => {
+      expect(
+        within(sheet).getByText(
+          /Open the chat of the person you want to call/
+        )
+      ).toBeInTheDocument();
+    });
+
+    // Switch language to Tamil during WhatsApp guide -> shows WhatsApp Tamil step (not Swiggy)
+    fireEvent.click(screen.getByRole("button", { name: "தமிழ்" }));
+    expect(
+      within(sheet).getByText(
+        /நீங்கள் பேச விரும்பும் நபரின் 'Amma' சேட்டைத் தட்டித் திறக்கவும்/
+      )
+    ).toBeInTheDocument();
+    expect(within(sheet).queryByText(/இடத்தின் பெயரைத் தட்டுங்கள்/)).toBeNull();
+
+    // 2. Fresh session for Uber guide in English -> switch to Hindi
+    cleanup();
+    render(<HomePage />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
+    sheet = await screen.findByRole("region", {
+      name: "Voice helper sheet",
+    });
+
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "book uber",
+      confidence: 0.95,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+
+    await waitFor(() => {
+      expect(
+        within(sheet).getByText(/திரையில் உள்ள 'Where to\?' என்பதைத் தட்டுங்கள்/)
+      ).toBeInTheDocument();
+    });
+
+    // Switch language to Hindi during Uber guide -> shows Uber Hindi step (not Swiggy)
+    fireEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
+    expect(
+      within(sheet).getByText(/स्क्रीन पर 'Where to\?' दबाएँ/)
+    ).toBeInTheDocument();
+    expect(within(sheet).queryByText(/जगह के नाम पर टैप करें/)).toBeNull();
+
+    // Switch language to English during Uber guide -> shows Uber English step
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(
+      within(sheet).getByText(/Tap 'Where to\?' on the screen/)
+    ).toBeInTheDocument();
+    expect(within(sheet).queryByText(/Tap the location name/)).toBeNull();
   });
 });

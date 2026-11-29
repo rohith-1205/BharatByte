@@ -246,7 +246,9 @@ export default function HomePage() {
     if (engineState.mode === "idle") {
       setDisplayText(IDLE_PROMPT[lang]);
     } else if (engineState.mode === "guiding") {
-      const step = swiggyChangeAddressGuide.steps[engineState.stepIndex];
+      const active =
+        getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
+      const step = active.steps[engineState.stepIndex];
       if (step) setDisplayText(step.instruction_text[lang]);
     }
   }
