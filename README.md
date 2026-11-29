@@ -1,5 +1,7 @@
 # BharatByte
 
+[![CI](https://github.com/rohith-1205/BharatByte/actions/workflows/ci.yml/badge.svg)](https://github.com/rohith-1205/BharatByte/actions/workflows/ci.yml)
+
 **Fewer "How do I do this?" calls. More "How are you?" calls.**
 
 Millions of elderly Indians get stuck inside everyday smartphone apps—a moved button, an unexpected popup, or a confusing form—and end up either waiting for family to pick up the phone or trusting a stranger who asks for an OTP. **BharatByte** is a voice-first web prototype for the *"India Runs on Voice"* hackathon that helps elders change a delivery address on a simulated Swiggy screen in Tamil, Hindi, English, or mixed speech, recovers calmly when the screen looks different, warns against common phone scams, and can draft a WhatsApp message to family when real human help is needed.
