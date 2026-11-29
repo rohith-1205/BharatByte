@@ -14,13 +14,30 @@ import {
 } from "@/lib/interpretSchema";
 import { redact } from "@/lib/redact";
 
-const SYSTEM_PROMPT =
-  "You classify what an elderly user said into JSON only. Never write instructions or advice. Allowed intents: start_task, command, describe_screen, other.";
+const SYSTEM_PROMPT = `You label what an elderly Indian user said to a phone-help assistant. They may speak English, Tamil, Hindi or a mix, informally. Return JSON only. Never write instructions or advice.
+You get: the utterance, the active guide, the current step's instruction, and every guide's steps.
+Decide in this order:
+1. User wants to quit, stop, cancel, go home, or leave the task -> intent=command, command=exit.
+2. User wants a different task than the active one (e.g. 'change address in Swiggy' during Uber) -> intent=start_task, guide_id=that guide.
+3. User says the current step is finished, OR describes the RESULT the current step asked for (e.g. step 'Open the chat of the person' + user 'chat is open'; step 'You are calling now' + user 'I ended the call' / 'they picked up'; step 'Tap Where to?' + user names a destination like 'I want to go to Lakshmi Mills') -> intent=command, command=done.
+4. User describes what is on screen and it matches a step's screen -> intent=describe_screen, matched_step_id.
+5. User asks to hear again -> command=repeat. Doesn't understand -> simplify. Wants previous step -> back. Says they are stuck/can't find it -> stuck. Asks for family/help -> help.
+6. Idle and asks for a task -> start_task with guide_id.
+7. Otherwise intent=other.
+Set confidence 0.8-1.0 when clear, 0.6-0.8 when likely, below 0.6 when guessing.
+
+Examples:
+- utterance: "Go back to home page", currentStepInstruction: "Tap 'Add address'..." -> {"intent":"command","guide_id":null,"command":"exit","matched_step_id":null,"confidence":0.95}
+- utterance: "I wanna change address in Swiggy", activeGuideId: "uber_book_ride" -> {"intent":"start_task","guide_id":"swiggy_change_address","command":null,"matched_step_id":null,"confidence":0.95}
+- utterance: "Chat is open, what now?", currentStepInstruction: "Open the chat of the person you want to call..." -> {"intent":"command","guide_id":null,"command":"done","matched_step_id":null,"confidence":0.92}
+- utterance: "I want to go to Lakshmi Mills", currentStepInstruction: "Tap 'Where to?' on the screen." -> {"intent":"command","guide_id":null,"command":"done","matched_step_id":null,"confidence":0.85}
+- utterance: "I see Home, Work and Add address", activeGuideId: "swiggy_change_address" -> {"intent":"describe_screen","guide_id":"swiggy_change_address","command":null,"matched_step_id":"step_02","confidence":0.9}
+- utterance: "samajh nahi aa raha", activeGuideId: "uber_book_ride" -> {"intent":"command","guide_id":null,"command":"simplify","matched_step_id":null,"confidence":0.92}`;
 
 const OUTPUT_KEYS_HINT =
-  'Return ONLY a JSON object with keys: intent ("start_task"|"command"|"describe_screen"|"other"), guide_id (string or null), command ("done"|"repeat"|"simplify"|"back"|"stuck"|"help" or null), matched_step_id (string or null), confidence (number 0-1).';
+  'Return ONLY a JSON object with keys: intent ("start_task"|"command"|"describe_screen"|"other"), guide_id (string or null), command ("done"|"repeat"|"simplify"|"back"|"stuck"|"help"|"exit" or null), matched_step_id (string or null), confidence (number 0-1).';
 
-const FULL_SYSTEM_PROMPT = `${SYSTEM_PROMPT} ${OUTPUT_KEYS_HINT}`;
+const FULL_SYSTEM_PROMPT = `${SYSTEM_PROMPT}\n${OUTPUT_KEYS_HINT}`;
 
 const NULLABLE_STRING = { anyOf: [{ type: "string" }, { type: "null" }] };
 
@@ -62,6 +79,7 @@ function buildUserPrompt(payload: InterpretRequestPayload): string {
     lang: payload.lang,
     activeGuideId: payload.activeGuideId,
     currentStepId: payload.currentStepId,
+    currentStepInstruction: payload.currentStepInstruction ?? null,
     guides: payload.guides,
   });
 }

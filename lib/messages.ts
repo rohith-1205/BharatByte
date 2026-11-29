@@ -56,6 +56,11 @@ export const MESSAGES = {
     ta: "இந்தத் திரை மிகவும் வித்தியாசமாகத் தெரிகிறது. உங்கள் குடும்பத்தினருக்கு WhatsApp செய்தி அனுப்பி உதவி கேட்கலாமா?",
     hi: "यह स्क्रीन काफी अलग दिख रही है। क्या आप मदद के लिए अपने परिवार को व्हाट्सऐप संदेश भेजना चाहेंगे?",
   },
+  exitTask: {
+    en: "Okay, I've stopped. Tell me what you'd like to do next.",
+    ta: "சரி, நிறுத்திவிட்டேன். அடுத்து என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்.",
+    hi: "ठीक है, मैंने रोक दिया। बताइए अब आप क्या करना चाहते हैं।",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {

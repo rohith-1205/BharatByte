@@ -117,7 +117,7 @@ const LANGUAGE_OPTIONS: Array<{ code: Lang; label: string }> = [
   { code: "hi", label: "हिन्दी" },
 ];
 
-const SILENCE_TIMEOUT_MS = 20_000;
+const SILENCE_TIMEOUT_MS = 30_000;
 
 const SHORT_GUIDE_TITLE: Record<string, string> = {
   swiggy_change_address: "Change address",
@@ -208,6 +208,7 @@ export default function HomePage() {
 
   const entryCounter = useRef(0);
   const demoRunIdRef = useRef(0);
+  const lastNudgedStepRef = useRef<string | null>(null);
   const phoneSectionRef = useRef<HTMLDivElement | null>(null);
   const demoSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -326,7 +327,7 @@ export default function HomePage() {
     }
   }, [prefs.largerText]);
 
-  // Gently encourage the user if silent for 20 seconds while guiding (paused during demo playback).
+  // Gently encourage the user if silent for 30 seconds while guiding (once per step, skipped on waiting steps/demos).
   useEffect(() => {
     if (
       engineState.mode !== "guiding" ||
@@ -336,7 +337,19 @@ export default function HomePage() {
       return;
     }
 
+    const active = engineState.guideId ? getGuideById(engineState.guideId) : null;
+    const step = active ? active.steps[engineState.stepIndex] : null;
+    if (step?.screen === "wa_calling") {
+      return;
+    }
+
+    const stepKey = `${engineState.guideId ?? "none"}:${engineState.stepIndex}`;
+    if (lastNudgedStepRef.current === stepKey) {
+      return;
+    }
+
     const timer = setTimeout(() => {
+      lastNudgedStepRef.current = stepKey;
       const nudgeText = SILENCE_NUDGE[engineState.lang];
       setDisplayText(nudgeText);
       setEntries((prev) => [
@@ -356,6 +369,7 @@ export default function HomePage() {
     };
   }, [
     engineState.mode,
+    engineState.guideId,
     engineState.stepIndex,
     engineState.lang,
     isListening,
@@ -586,6 +600,7 @@ export default function HomePage() {
     stopAllAudio();
     setListenNotice(null);
     setScamFlagged(false);
+    lastNudgedStepRef.current = null;
     demoRunIdRef.current += 1;
     const runId = demoRunIdRef.current;
 
@@ -905,6 +920,7 @@ export default function HomePage() {
 
   function handleRestart() {
     stopDemoPlayback();
+    lastNudgedStepRef.current = null;
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
     setScamFlagged(false);

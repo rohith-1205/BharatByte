@@ -12,7 +12,8 @@ export type Command =
   | "simplify"
   | "back"
   | "stuck"
-  | "help";
+  | "help"
+  | "exit";
 
 export const COMMAND_PHRASES: Record<Command, string[]> = {
   done: [
@@ -21,6 +22,25 @@ export const COMMAND_PHRASES: Record<Command, string[]> = {
     "ok done",
     "all done",
     "completed",
+    "it's open",
+    "it is open",
+    "opened",
+    "is open",
+    "chat is open",
+    "ended the call",
+    "call ended",
+    "i ended",
+    "cut the call",
+    "typed it",
+    "i typed",
+    "selected",
+    "i selected",
+    "booked",
+    "it's booked",
+    "khul gaya",
+    "thirandhuchu",
+    "open aachu",
+    "call mudinjiduchu",
     "aachu",
     "mudinjiduchu",
     "mudinjidhu",
@@ -115,6 +135,31 @@ export const COMMAND_PHRASES: Record<Command, string[]> = {
     "मदद करो",
     "मदद चाहिए",
   ],
+  exit: [
+    "go home",
+    "go to home",
+    "home page",
+    "go back home",
+    "main page",
+    "stop",
+    "cancel",
+    "exit",
+    "quit",
+    "leave it",
+    "i'm done with this",
+    "vendam",
+    "venam",
+    "podhum",
+    "bas",
+    "rehne do",
+    "chhodo",
+    "band karo",
+    "வேண்டாம்",
+    "போதும்",
+    "बस",
+    "रहने दो",
+    "छोड़ो",
+  ],
 };
 
 /**
@@ -131,8 +176,10 @@ export function detectCommand(text: string): Command | null {
   for (const [command, phrases] of Object.entries(COMMAND_PHRASES) as Array<
     [Command, string[]]
   >) {
+    // Require exact phrase boundaries for "exit" so opposite words (e.g. "வேண்டும்" vs "வேண்டாம்") never fuzzy-match.
+    const maxRatio = command === "exit" ? 0 : 0.25;
     for (const phrase of phrases) {
-      const score = scorePhraseMatch(normText, phrase);
+      const score = scorePhraseMatch(normText, phrase, maxRatio);
       if (!score) continue;
 
       if (

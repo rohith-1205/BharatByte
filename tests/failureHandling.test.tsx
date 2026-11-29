@@ -166,7 +166,7 @@ describe("Failure handling", () => {
     ).toBeInTheDocument();
   });
 
-  it("gently nudges after 20 seconds of silence while guiding", async () => {
+  it("gently nudges after 30 seconds of silence while guiding (once per step)", async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
@@ -187,9 +187,18 @@ describe("Failure handling", () => {
       await Promise.resolve();
     });
 
-    // Advance 20 seconds while guiding
+    // Advance 20 seconds -> should not nudge yet (threshold is 30s)
     await act(async () => {
       vi.advanceTimersByTime(20_000);
+      await Promise.resolve();
+    });
+    expect(
+      screen.queryByText("Take your time. Say 'repeat' to hear the step again.")
+    ).toBeNull();
+
+    // Advance remaining 10 seconds -> nudges once at 30s
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
       await Promise.resolve();
     });
 

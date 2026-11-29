@@ -385,6 +385,26 @@ function executeCommand(
     };
   }
 
+  if (command === "exit") {
+    return {
+      state: {
+        ...baseState,
+        mode: "idle",
+        guideId: null,
+        stepIndex: 0,
+        mismatchCount: 0,
+      },
+      reply: {
+        text: MESSAGES.exitTask[lang],
+        lang,
+        kind: "clarify",
+      },
+      highlightTarget: null,
+      screen: "phone_home",
+      showTextFallback: false,
+    };
+  }
+
   // command === "help"
   const nextState: EngineState = {
     ...baseState,
@@ -414,6 +434,7 @@ export function buildGuideSummaries(lang: Lang): GuideSummary[] {
       step_id: step.step_id,
       screen: step.screen,
       expected_screen_keywords: step.expected_screen_keywords,
+      instruction: step.instruction_text.en,
     })),
   }));
 }
@@ -523,7 +544,14 @@ export function handleUtterance(
     }
   }
 
-  if (command) {
+  if (
+    command &&
+    !(
+      command === "exit" &&
+      baseState.mode === "idle" &&
+      detectGuide(text).length > 0
+    )
+  ) {
     return executeCommand(baseState, activeGuide, command);
   }
 
@@ -794,6 +822,8 @@ export async function handleUtteranceWithAssist(
       lang: ruleResult.state.lang,
       activeGuideId: ruleResult.state.guideId,
       currentStepId: ruleResult.state.mode === "idle" ? null : currentStep.step_id,
+      currentStepInstruction:
+        ruleResult.state.mode === "idle" ? null : currentStep.instruction_text.en,
       guides: buildGuideSummaries(ruleResult.state.lang),
     });
 
