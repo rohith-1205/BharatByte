@@ -259,6 +259,74 @@ function executeCommand(
 ): EngineResult {
   const { lang } = baseState;
 
+  if (command === "exit") {
+    return {
+      state: {
+        ...baseState,
+        mode: "idle",
+        guideId: null,
+        stepIndex: 0,
+        mismatchCount: 0,
+      },
+      reply: {
+        text: MESSAGES.exitTask[lang],
+        lang,
+        kind: "clarify",
+      },
+      highlightTarget: null,
+      screen: "phone_home",
+      showTextFallback: false,
+    };
+  }
+
+  if (command === "help") {
+    const nextState: EngineState = {
+      ...baseState,
+      mode: "handoff",
+    };
+    return {
+      state: nextState,
+      reply: {
+        text: MESSAGES.handoffMessage[lang],
+        lang,
+        kind: "handoff",
+      },
+      highlightTarget: null,
+      screen: null,
+      showTextFallback: false,
+    };
+  }
+
+  // While in safety alert mode, never let "done"/"repeat"/etc. bypass the warning.
+  if (baseState.mode === "safety") {
+    return {
+      state: baseState,
+      reply: {
+        text: formatSafetyReply(lang, null),
+        lang,
+        kind: "safety",
+      },
+      highlightTarget: null,
+      screen: null,
+      showTextFallback: false,
+    };
+  }
+
+  // When idle with no active guide chosen yet, do not silently jump into Swiggy steps.
+  if (baseState.mode === "idle" && !baseState.guideId) {
+    return {
+      state: baseState,
+      reply: {
+        text: MESSAGES.idleClarifyAll[lang],
+        lang,
+        kind: "clarify",
+      },
+      highlightTarget: null,
+      screen: null,
+      showTextFallback: false,
+    };
+  }
+
   if (command === "done") {
     const nextIdx = baseState.stepIndex + 1;
     if (nextIdx >= activeGuide.steps.length) {
@@ -385,33 +453,9 @@ function executeCommand(
     };
   }
 
-  if (command === "exit") {
-    return {
-      state: {
-        ...baseState,
-        mode: "idle",
-        guideId: null,
-        stepIndex: 0,
-        mismatchCount: 0,
-      },
-      reply: {
-        text: MESSAGES.exitTask[lang],
-        lang,
-        kind: "clarify",
-      },
-      highlightTarget: null,
-      screen: "phone_home",
-      showTextFallback: false,
-    };
-  }
-
-  // command === "help"
-  const nextState: EngineState = {
-    ...baseState,
-    mode: "handoff",
-  };
+  // Fallback unreachable for exhaustive Command union; preserve handoff safety net.
   return {
-    state: nextState,
+    state: { ...baseState, mode: "handoff" },
     reply: {
       text: MESSAGES.handoffMessage[lang],
       lang,
@@ -555,13 +599,34 @@ export function handleUtterance(
     return executeCommand(baseState, activeGuide, command);
   }
 
-  // 5. Idle mode: route across all guides using detectGuide(text).
-  if (baseState.mode === "idle") {
+  // Keep safety mode active until acknowledged or escalated to family help/exit.
+  if (baseState.mode === "safety") {
+    return {
+      state: baseState,
+      reply: {
+        text: formatSafetyReply(lang, null),
+        lang,
+        kind: "safety",
+      },
+      highlightTarget: null,
+      screen: null,
+      showTextFallback: false,
+    };
+  }
+
+  // 5. Idle or post-completion mode: route across all guides using detectGuide(text).
+  if (baseState.mode === "idle" || baseState.mode === "done") {
     const matches = detectGuide(text);
 
     if (matches.length === 0) {
       return {
-        state: baseState,
+        state: {
+          ...baseState,
+          mode: "idle",
+          guideId: null,
+          stepIndex: 0,
+          mismatchCount: 0,
+        },
         reply: {
           text: MESSAGES.idleClarifyAll[lang],
           lang,
@@ -576,7 +641,13 @@ export function handleUtterance(
 
     if (matches.length >= 2 && matches[0].score - matches[1].score < 0.15) {
       return {
-        state: baseState,
+        state: {
+          ...baseState,
+          mode: "idle",
+          guideId: null,
+          stepIndex: 0,
+          mismatchCount: 0,
+        },
         reply: {
           text: formatEitherOrClarify(
             lang,

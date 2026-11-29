@@ -140,4 +140,42 @@ describe("Conversation understanding & exit command", () => {
     const json = await res.json();
     expect(InterpretOutputSchema.parse(json)).toEqual(exitPayload);
   });
+
+  it("does not jump into Swiggy on 'done'/'repeat' while idle, starts new tasks from 'done' mode, and locks 'safety' mode", () => {
+    // 1. Idle + "Chat is open" or "repeat" -> stays idle, does NOT start Swiggy Step 2
+    const idleDone = handleUtterance(
+      createInitialState("en"),
+      "Chat is open, what should I do now?",
+      0.95
+    );
+    expect(idleDone.state.mode).toBe("idle");
+    expect(idleDone.state.guideId).toBeNull();
+
+    const idleRepeat = handleUtterance(createInitialState("ta"), "repeat", 0.95);
+    expect(idleRepeat.state.mode).toBe("idle");
+    expect(idleRepeat.state.guideId).toBeNull();
+
+    // 2. Done mode + "I wish to book a cab." -> starts Uber right away
+    const waDoneState = {
+      ...createInitialState("en"),
+      mode: "done" as const,
+      guideId: "whatsapp_video_call",
+      stepIndex: 3,
+    };
+    const nextTask = handleUtterance(waDoneState, "I wish to book a cab.", 0.95);
+    expect(nextTask.state.mode).toBe("guiding");
+    expect(nextTask.state.guideId).toBe("uber_book_ride");
+    expect(nextTask.state.stepIndex).toBe(0);
+
+    // 3. Safety mode + "done" -> stays in safety mode (never bypassed)
+    const safetyState = handleUtterance(
+      createInitialState("en"),
+      "Caller asked for my OTP right now",
+      0.95
+    );
+    expect(safetyState.state.mode).toBe("safety");
+    const stillSafe = handleUtterance(safetyState.state, "done", 0.95);
+    expect(stillSafe.state.mode).toBe("safety");
+    expect(stillSafe.reply.kind).toBe("safety");
+  });
 });

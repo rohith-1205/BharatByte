@@ -352,12 +352,17 @@ export default function HomePage() {
       lastNudgedStepRef.current = stepKey;
       const nudgeText = SILENCE_NUDGE[engineState.lang];
       setDisplayText(nudgeText);
+      setDisplayEnglishText(
+        engineState.lang !== "en" ? SILENCE_NUDGE.en : null
+      );
       setEntries((prev) => [
         ...prev,
         {
           id: nextEntryId(),
           speaker: "assistant",
           text: nudgeText,
+          englishSubtitle:
+            engineState.lang !== "en" ? SILENCE_NUDGE.en : null,
           lang: engineState.lang,
         },
       ]);
@@ -456,7 +461,6 @@ export default function HomePage() {
   }
 
   function resolveEnglishReplySubtitle(
-    prevState: EngineState,
     result: EngineResult,
     safeUserText: string
   ): string | null {
@@ -483,8 +487,22 @@ export default function HomePage() {
       return formatScreenConfirmReply("en", step.screen, step.instruction_text.en);
     }
 
-    return handleUtterance({ ...prevState, lang: "en" }, safeUserText, 1.0, "en")
-      .reply.text;
+    const lang = result.reply.lang;
+    if (result.reply.text === MESSAGES.exitTask[lang]) return MESSAGES.exitTask.en;
+    if (result.reply.text === MESSAGES.idleClarifyAll[lang]) {
+      return MESSAGES.idleClarifyAll.en;
+    }
+    if (result.reply.text === MESSAGES.stuckPrompt[lang]) {
+      return MESSAGES.stuckPrompt.en;
+    }
+    if (result.reply.text === MESSAGES.screenMismatchClarify[lang]) {
+      return MESSAGES.screenMismatchClarify.en;
+    }
+    if (result.reply.text === MESSAGES.retryLowConfidence[lang]) {
+      return MESSAGES.retryLowConfidence.en;
+    }
+
+    return result.state.guideId ? step.instruction_text.en : MESSAGES.idleClarifyAll.en;
   }
 
   function applyEngineResult(
@@ -498,7 +516,6 @@ export default function HomePage() {
     const safeUserText = redact(rawText).trim();
     const trace = buildTurnTrace(prevState, result, safeUserText);
     const replyEnglish = resolveEnglishReplySubtitle(
-      prevState,
       result,
       safeUserText
     );
@@ -572,9 +589,11 @@ export default function HomePage() {
       requestLlmInterpretation
     );
     if (result.state.lang !== prefs.lang) {
-      const nextPrefs = { ...prefs, lang: result.state.lang };
-      setPrefs(nextPrefs);
-      savePrefs(nextPrefs);
+      setPrefs((prev) => {
+        const nextPrefs = { ...prev, lang: result.state.lang };
+        savePrefs(nextPrefs);
+        return nextPrefs;
+      });
     }
     applyEngineResult(prevState, result, rawText, false, "You said");
 
