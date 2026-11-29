@@ -33,14 +33,14 @@ export function PhoneFrame({
   }
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex w-full flex-col items-center">
       <p className="mb-3 text-[18px] font-bold text-indigo">
         Simulated app for demonstration
       </p>
 
       <div
         aria-label="Simulated phone screen"
-        className="relative flex min-h-[780px] w-full max-w-[390px] flex-col overflow-hidden rounded-[44px] border-[6px] border-[#1A1F36] bg-white shadow-2xl"
+        className="relative flex min-h-[680px] w-full flex-col overflow-hidden rounded-[40px] border-[6px] border-[#1A1F36] bg-white shadow-2xl sm:min-h-[780px] sm:max-w-[390px] sm:rounded-[44px]"
       >
         {/* Phone top notch & status header */}
         <div className="flex flex-col items-center bg-[#1A1F36] pb-3 pt-2 text-white">

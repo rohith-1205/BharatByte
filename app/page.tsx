@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Check,
   Globe,
   Info,
   MicOff,
@@ -446,6 +447,7 @@ export default function HomePage() {
                 >
                   <Globe className="h-5 w-5" aria-hidden="true" />
                   <span>{opt.label}</span>
+                  {active && <Check className="h-5 w-5" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -480,7 +482,7 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-8 px-4 py-8 lg:grid-cols-12">
-        <div className="flex justify-center lg:col-span-5">
+        <div className="w-full lg:col-span-5">
           <PhoneFrame
             screen={uiScreen}
             highlightTarget={highlightTarget}

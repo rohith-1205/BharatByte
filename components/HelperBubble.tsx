@@ -38,9 +38,12 @@ export function HelperBubble({ constraintsRef, onOpen }: HelperBubbleProps) {
           onOpen();
         }
       }}
-      className="absolute bottom-5 right-5 z-20 flex h-16 w-16 cursor-grab items-center justify-center rounded-full border-4 border-white bg-saffron text-[#1A1F36] shadow-xl active:cursor-grabbing"
+      className="absolute bottom-5 right-5 z-20 flex h-16 w-16 cursor-grab flex-col items-center justify-center rounded-full border-4 border-white bg-saffron text-[#1A1F36] shadow-xl active:cursor-grabbing"
     >
-      <Mic className="h-7 w-7" aria-hidden="true" />
+      <Mic className="h-6 w-6" aria-hidden="true" />
+      <span aria-hidden="true" className="text-[12px] font-extrabold leading-none">
+        Help
+      </span>
     </motion.button>
   );
 }

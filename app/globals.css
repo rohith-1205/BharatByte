@@ -2,7 +2,7 @@
 
 /*
  * Tailwind CSS v4 theme configuration for BharatByte.
- * Defines the elder-friendly warm palette and base cream background.
+ * Defines the elder-friendly warm palette, base typography, and visible focus outlines.
  */
 @theme {
   --color-indigo: #2B3A8F;
@@ -15,6 +15,20 @@
 html,
 body {
   background-color: #FFF8EE;
+  color: #1A1F36;
   font-size: 18px;
   line-height: 1.5;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #2B3A8F;
+  outline-offset: 3px;
+}
+
+.bg-rose button:focus-visible,
+.bg-rose a:focus-visible {
+  outline-color: #FFF8EE;
 }

@@ -92,7 +92,7 @@ export function BottomSheet({
               type="button"
               onClick={onCollapse}
               aria-label="Collapse voice helper"
-              className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1 text-[18px] font-bold ${
+              className={`inline-flex min-h-[56px] items-center gap-1 rounded-full px-4 py-2 text-[18px] font-bold ${
                 isSafety ? "bg-white/20 text-white" : "bg-cream text-indigo"
               }`}
             >
@@ -141,13 +141,16 @@ export function BottomSheet({
                   ? { duration: 1.1, repeat: Infinity }
                   : { duration: 0.2 }
               }
-              className={`flex h-[88px] w-[88px] items-center justify-center rounded-full border-4 border-white shadow-lg ${
+              className={`flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full border-4 border-white shadow-lg ${
                 isListening
                   ? "bg-teal text-[#062B27]"
                   : "bg-indigo text-white"
               }`}
             >
-              <Mic className="h-10 w-10" aria-hidden="true" />
+              <Mic className="h-8 w-8" aria-hidden="true" />
+              <span aria-hidden="true" className="text-[14px] font-extrabold leading-tight">
+                {isListening ? "Stop" : "Speak"}
+              </span>
             </motion.button>
             <span className="mt-1 text-[18px] font-bold">
               {isListening ? "Listening..." : "Tap mic to speak"}
