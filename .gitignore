@@ -12,7 +12,7 @@
 .env
 .env.local
 .env*.local
-.env.example
+
 
 # Coverage & debug
 /coverage
