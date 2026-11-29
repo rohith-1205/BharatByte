@@ -12,6 +12,7 @@ import type { Lang } from "@/lib/types";
 
 const SARVAM_TTS_URL = "https://api.sarvam.ai/text-to-speech";
 const TTS_TIMEOUT_MS = 8000;
+const MAX_TTS_TEXT_CHARS = 500;
 
 const LANG_CODE_MAP: Record<Lang, string> = {
   en: "en-IN",
@@ -80,7 +81,14 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json()) as { text?: string; lang?: Lang };
-    const safeText = redact(typeof body.text === "string" ? body.text : "").trim();
+    const rawText = typeof body.text === "string" ? body.text : "";
+    if (rawText.length > MAX_TTS_TEXT_CHARS) {
+      return NextResponse.json(
+        { error: "Text must be 500 characters or less" },
+        { status: 413 }
+      );
+    }
+    const safeText = redact(rawText).trim();
     if (!safeText) {
       return NextResponse.json({ error: "Text is required" }, { status: 400 });
     }

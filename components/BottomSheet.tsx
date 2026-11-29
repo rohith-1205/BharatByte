@@ -157,8 +157,8 @@ export function BottomSheet({
     e.target.value = "";
     if (!file) return;
 
-    if (file.size > 4 * 1024 * 1024) {
-      setLocalError("Image must be 4 MB or smaller.");
+    if (file.size > 2 * 1024 * 1024) {
+      setLocalError("Image must be 2 MB or smaller.");
       return;
     }
 

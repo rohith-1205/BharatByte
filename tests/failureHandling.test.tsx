@@ -166,7 +166,7 @@ describe("Failure handling", () => {
     ).toBeInTheDocument();
   });
 
-  it("gently nudges after 30 seconds of silence while guiding (once per step)", async () => {
+  it("gently nudges after 25 seconds of silence while guiding (once per step, keeping step text)", async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
@@ -187,7 +187,7 @@ describe("Failure handling", () => {
       await Promise.resolve();
     });
 
-    // Advance 20 seconds -> should not nudge yet (threshold is 30s)
+    // Advance 20 seconds -> should not nudge yet (threshold is 25s)
     await act(async () => {
       vi.advanceTimersByTime(20_000);
       await Promise.resolve();
@@ -196,15 +196,29 @@ describe("Failure handling", () => {
       screen.queryByText("Take your time. Say 'repeat' to hear the step again.")
     ).toBeNull();
 
-    // Advance remaining 10 seconds -> nudges once at 30s
+    // Advance remaining 5 seconds -> nudges once at 25s
     await act(async () => {
-      vi.advanceTimersByTime(10_000);
+      vi.advanceTimersByTime(5_000);
       await Promise.resolve();
     });
 
     expect(
-      screen.getByText("Take your time. Say 'repeat' to hear the step again.")
-    ).toBeInTheDocument();
+      screen.getAllByText(
+        "Take your time. Say 'repeat' to hear the step again."
+      )
+    ).toHaveLength(1);
+
+    // Repeating same step should NOT nudge a second time on the same step
+    fireEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await Promise.resolve();
+    });
+    expect(
+      screen.getAllByText(
+        "Take your time. Say 'repeat' to hear the step again."
+      )
+    ).toHaveLength(1);
   });
 
   it("falls back silently to browser speech on Sarvam network error with one console warning and no transcript", async () => {

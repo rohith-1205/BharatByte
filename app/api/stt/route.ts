@@ -12,6 +12,7 @@ import type { Lang } from "@/lib/types";
 
 const SARVAM_STT_URL = "https://api.sarvam.ai/speech-to-text";
 const STT_TIMEOUT_MS = 8000;
+const MAX_STT_AUDIO_BYTES = 1 * 1024 * 1024;
 
 function mapSarvamLanguageCode(code: string | undefined): Lang | null {
   if (!code) return null;
@@ -141,8 +142,16 @@ export async function POST(request: Request) {
       );
     }
 
+    const audioBuffer = await file.arrayBuffer();
+    if (audioBuffer.byteLength > MAX_STT_AUDIO_BYTES) {
+      return NextResponse.json(
+        { error: "Audio file must be 1 MB or smaller" },
+        { status: 413 }
+      );
+    }
+
     const baseMime = (file.type || "audio/webm").split(";")[0].trim() || "audio/webm";
-    const blob = new Blob([await file.arrayBuffer()], {
+    const blob = new Blob([audioBuffer], {
       type: baseMime,
     });
 

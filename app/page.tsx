@@ -58,6 +58,7 @@ import {
   type ReplyKind,
 } from "@/lib/engine";
 import { requestLlmInterpretation } from "@/lib/interpretClient";
+import type { InterpretRequestPayload } from "@/lib/interpretSchema";
 import {
   getGuideById,
   swiggyChangeAddressGuide,
@@ -123,7 +124,7 @@ const LANGUAGE_OPTIONS: Array<{ code: Lang; label: string }> = [
   { code: "hi", label: "हिन्दी" },
 ];
 
-const SILENCE_TIMEOUT_MS = 30_000;
+const SILENCE_TIMEOUT_MS = 25_000;
 
 const SHORT_GUIDE_TITLE: Record<string, string> = {
   swiggy_change_address: "Change address",
@@ -150,6 +151,7 @@ export default function HomePage() {
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
   const [sarvamConnected, setSarvamConnected] = useState(false);
   const [llmAvailable, setLlmAvailable] = useState(false);
+  const [llmSucceeded, setLlmSucceeded] = useState(false);
   const [visionAvailable, setVisionAvailable] = useState(false);
   const [modeInfoOpen, setModeInfoOpen] = useState(false);
   const [isReadingScreenshot, setIsReadingScreenshot] = useState(false);
@@ -333,7 +335,7 @@ export default function HomePage() {
     }
   }, [prefs.largerText]);
 
-  // Gently encourage the user if silent for 30 seconds while guiding (once per step, skipped on waiting steps/demos).
+  // Gently encourage the user if silent for 25 seconds while guiding (once per step, never overwrites step text).
   useEffect(() => {
     if (
       engineState.mode !== "guiding" ||
@@ -357,10 +359,6 @@ export default function HomePage() {
     const timer = setTimeout(() => {
       lastNudgedStepRef.current = stepKey;
       const nudgeText = SILENCE_NUDGE[engineState.lang];
-      setDisplayText(nudgeText);
-      setDisplayEnglishText(
-        engineState.lang !== "en" ? SILENCE_NUDGE.en : null
-      );
       setEntries((prev) => [
         ...prev,
         {
@@ -410,7 +408,10 @@ export default function HomePage() {
     if (engineState.mode === "idle") {
       setDisplayText(IDLE_PROMPT[lang]);
       setDisplayEnglishText(lang !== "en" ? IDLE_PROMPT.en : null);
-    } else if (engineState.mode === "guiding") {
+    } else if (
+      engineState.mode === "guiding" ||
+      engineState.mode === "awaiting_screen"
+    ) {
       const active =
         getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
       const step = active.steps[engineState.stepIndex];
@@ -576,6 +577,17 @@ export default function HomePage() {
     });
   }
 
+  const interpretWithBadge = useCallback(
+    async (payload: InterpretRequestPayload) => {
+      const output = await requestLlmInterpretation(payload);
+      if (output !== null) {
+        setLlmSucceeded(true);
+      }
+      return output;
+    },
+    []
+  );
+
   async function processUtterance(
     rawText: string,
     confidence: number,
@@ -592,7 +604,7 @@ export default function HomePage() {
       rawText,
       confidence,
       detectedLang,
-      requestLlmInterpretation
+      interpretWithBadge
     );
     if (result.state.lang !== prefs.lang) {
       setPrefs((prev) => {
@@ -623,6 +635,7 @@ export default function HomePage() {
 
   async function playDemoScenario(scenario: DemoScenario) {
     stopAllAudio();
+    setEntries([]);
     setListenNotice(null);
     setScamFlagged(false);
     lastNudgedStepRef.current = null;
@@ -1020,6 +1033,24 @@ export default function HomePage() {
     ? `Showing text because this device has no ${LANGUAGE_NAME[missingVoiceLang]} voice`
     : null;
 
+  // Ensure a running guide always shows its current step instruction rather than the idle prompt.
+  const isGuideActive =
+    Boolean(activeGuide) &&
+    (engineState.mode === "guiding" || engineState.mode === "awaiting_screen");
+  const sheetInstructionText =
+    isGuideActive &&
+    currentStep &&
+    (!displayText || displayText === IDLE_PROMPT[engineState.lang])
+      ? currentStep.instruction_text[engineState.lang]
+      : displayText;
+  const sheetEnglishText =
+    isGuideActive &&
+    currentStep &&
+    engineState.lang !== "en" &&
+    (!displayEnglishText || displayEnglishText === IDLE_PROMPT.en)
+      ? currentStep.instruction_text.en
+      : displayEnglishText;
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-cream text-[#1A1F36]">
@@ -1029,10 +1060,17 @@ export default function HomePage() {
             onComplete={(updated) => {
               setPrefs(updated);
               setEngineState((prev) => ({ ...prev, lang: updated.lang }));
-              setDisplayText(IDLE_PROMPT[updated.lang]);
-              setDisplayEnglishText(
-                updated.lang !== "en" ? IDLE_PROMPT.en : null
-              );
+              if (engineState.mode === "idle") {
+                setDisplayText(IDLE_PROMPT[updated.lang]);
+                setDisplayEnglishText(
+                  updated.lang !== "en" ? IDLE_PROMPT.en : null
+                );
+              } else if (currentStep) {
+                setDisplayText(currentStep.instruction_text[updated.lang]);
+                setDisplayEnglishText(
+                  updated.lang !== "en" ? currentStep.instruction_text.en : null
+                );
+              }
               setOnboardingOpen(false);
               if (pendingVoiceAfterOnboarding) {
                 setPendingVoiceAfterOnboarding(false);
@@ -1052,7 +1090,7 @@ export default function HomePage() {
               if (!updated.demoMode) {
                 stopDemoPlayback();
               }
-              if (updated.pilotMode && !pilotSession) {
+              if (updated.pilotMode && !pilotSession && !pilotConsentOpen) {
                 setPilotConsentOpen(true);
               } else if (!updated.pilotMode && pilotSession) {
                 const ended: PilotSession = {
@@ -1062,7 +1100,9 @@ export default function HomePage() {
                 savePilotSession(ended);
                 setPilotSession(null);
               }
-              applyLanguage(updated.lang);
+              if (updated.lang !== prefs.lang) {
+                applyLanguage(updated.lang);
+              }
             }}
             onClose={() => setSettingsOpen(false)}
           />
@@ -1076,11 +1116,11 @@ export default function HomePage() {
         />
 
         <header className="bg-white/95 shadow-sm">
-          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <BharatByteMark className="h-8 w-8 shrink-0" />
-                <h1 className="type-body text-[calc(22px*var(--text-scale))] font-extrabold tracking-tight text-indigo">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <BharatByteMark className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" />
+                <h1 className="type-body text-[calc(20px*var(--text-scale))] font-extrabold tracking-tight text-indigo sm:text-[calc(22px*var(--text-scale))]">
                   BharatByte
                 </h1>
                 <button
@@ -1088,7 +1128,7 @@ export default function HomePage() {
                   onClick={() => setModeInfoOpen((prev) => !prev)}
                   aria-expanded={modeInfoOpen}
                   aria-label="Voice and AI mode status"
-                  className="type-meta inline-flex min-h-[44px] items-center gap-2 rounded-full border border-teal/50 bg-teal/10 px-3 py-1 font-extrabold text-[#062B27] transition hover:border-teal"
+                  className="type-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-teal/50 bg-teal/10 px-2.5 py-1 text-[13px] font-extrabold text-[#062B27] transition hover:border-teal sm:gap-2 sm:px-3 sm:text-[14px]"
                 >
                   <span>
                     {sarvamConnected
@@ -1098,19 +1138,19 @@ export default function HomePage() {
                   {llmAvailable && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-indigo px-2 py-0.5 text-[12px] font-bold text-white">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
-                      <span>AI assist on</span>
+                      <span>{llmSucceeded ? "AI assist on" : "AI key set"}</span>
                     </span>
                   )}
                 </button>
               </div>
-              <p className="type-meta font-semibold text-[#0A6E62]">
+              <p className="type-meta hidden font-semibold text-[#0A6E62] md:block">
                 Fewer &apos;How do I do this?&apos; calls. More &apos;How are
                 you?&apos; calls.
               </p>
             </div>
 
             <div
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-wrap items-center gap-1.5 sm:gap-2"
               role="group"
               aria-label="Choose language"
             >
@@ -1122,7 +1162,7 @@ export default function HomePage() {
                     type="button"
                     onClick={() => applyLanguage(opt.code)}
                     aria-pressed={active}
-                    className={`type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border px-3 py-2 font-bold transition ${active
+                    className={`type-chip inline-flex min-h-[56px] items-center gap-1 rounded-2xl border px-2.5 py-1.5 font-bold transition sm:gap-1.5 sm:px-3 sm:py-2 ${active
                       ? "border-indigo bg-indigo text-white shadow-sm"
                       : "border-[#E5DAC5] bg-cream text-[#1A1F36] hover:border-indigo"
                       }`}
@@ -1138,7 +1178,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handleTryDemoClick}
-                  className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl bg-saffron px-3.5 py-2 font-extrabold text-[#1A1F36] shadow-sm"
+                  className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl bg-saffron px-3 py-1.5 font-extrabold text-[#1A1F36] shadow-sm sm:px-3.5 sm:py-2"
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
                   <span>Try demo</span>
@@ -1149,7 +1189,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setSettingsOpen(true)}
                 aria-label="Open settings"
-                className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border border-[#E5DAC5] bg-white px-3.5 py-2 font-bold text-indigo hover:border-indigo"
+                className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border border-[#E5DAC5] bg-white px-3 py-1.5 font-bold text-indigo hover:border-indigo sm:px-3.5 sm:py-2"
               >
                 <SettingsIcon className="h-4 w-4" aria-hidden="true" />
                 <span>Settings</span>
@@ -1252,8 +1292,8 @@ export default function HomePage() {
                       lang={engineState.lang}
                       stepIndex={engineState.stepIndex}
                       totalSteps={activeGuide ? activeGuide.steps.length : 0}
-                      instructionText={displayText}
-                      englishSubtitle={displayEnglishText}
+                      instructionText={sheetInstructionText}
+                      englishSubtitle={sheetEnglishText}
                       isListening={isListening}
                       listeningMode={listeningMode}
                       listenNotice={listenNotice}
@@ -1394,11 +1434,11 @@ export default function HomePage() {
             )}
           </div>
 
-          <div className="order-2 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
+          <div className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
             <FeatureChips activeFeature={activeFeature} />
           </div>
 
-          <div className="order-3 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
+          <div className="order-2 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
             {pilotSession && (
               <section
                 aria-label="Pilot test session status"
@@ -1448,7 +1488,7 @@ export default function HomePage() {
 
           <div
             ref={demoSectionRef}
-            className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
+            className="order-3 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
           >
             <DemoPanel
               activeScenarioId={activeDemoId}

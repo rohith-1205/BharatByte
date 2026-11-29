@@ -41,6 +41,7 @@ const FULL_SYSTEM_PROMPT = `${SYSTEM_PROMPT}\n${OUTPUT_KEYS_HINT}`;
 
 const NULLABLE_STRING = { anyOf: [{ type: "string" }, { type: "null" }] };
 
+const MAX_INTERPRET_TEXT_CHARS = 500;
 const INTERPRET_TIMEOUT_MS = 5000;
 const ANTHROPIC_MODEL = "claude-haiku-5-5";
 const GEMINI_MODEL = "gemini-2.5-flash-lite";
@@ -284,6 +285,12 @@ export async function POST(request: Request) {
     body = (await request.json()) as InterpretRequestPayload;
     if (typeof body.text !== "string" || !body.text.trim()) {
       return NextResponse.json({ error: "Text is required" }, { status: 400 });
+    }
+    if (body.text.length > MAX_INTERPRET_TEXT_CHARS) {
+      return NextResponse.json(
+        { error: "Text must be 500 characters or less" },
+        { status: 413 }
+      );
     }
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });

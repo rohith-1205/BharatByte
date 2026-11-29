@@ -145,6 +145,10 @@ describe("Optional LLM interpretation", () => {
       makeInterpretReq("I see a button", "swiggy_change_address")
     );
     expect(unknownStepRes.status).toBe(502);
+
+    // Text > 500 chars -> 413
+    const longRes = await postInterpret(makeInterpretReq("x".repeat(501)));
+    expect(longRes.status).toBe(413);
   });
 
   it("uses valid LLM result (>=0.6), ignores invalid/unknown/low-confidence, and runs safety before LLM", async () => {

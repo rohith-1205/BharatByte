@@ -71,11 +71,12 @@ describe("BharatByte redesigned workspace", () => {
     expect(screen.getByText("Waiting for a callback")).toBeInTheDocument();
     expect(screen.getByText("Scams strike in that moment")).toBeInTheDocument();
 
-    // 3. Mode badge from /api/status + click explanation
+    // 3. Mode badge from /api/status + click explanation (shows "AI key set" before /api/interpret succeeds)
     await waitFor(() => {
       expect(screen.getByText("Sarvam voice connected")).toBeInTheDocument();
-      expect(screen.getByText("AI assist on")).toBeInTheDocument();
+      expect(screen.getByText("AI key set")).toBeInTheDocument();
     });
+    expect(screen.queryByText("AI assist on")).toBeNull();
     fireEvent.click(
       screen.getByRole("button", { name: "Voice and AI mode status" })
     );
@@ -98,13 +99,60 @@ describe("BharatByte redesigned workspace", () => {
       screen.getByRole("link", { name: /Cyber-fraud helpline: 1930/i })
     ).toHaveAttribute("href", "tel:1930");
 
-    // 6. Larger text accessibility toggle in Settings
+    // 6. Larger text accessibility toggle autosaves even when closing without Save Settings
     fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
     fireEvent.click(screen.getByLabelText("Larger text"));
-    fireEvent.click(screen.getByRole("button", { name: "Save Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
     expect(document.documentElement.getAttribute("data-larger-text")).toBe(
       "true"
     );
+  });
+
+  it("upgrades mode badge from 'AI key set' to 'AI assist on' only after /api/interpret succeeds", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/status")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ sarvam: false, llm: true, vision: false }),
+              { status: 200 }
+            )
+          );
+        }
+        if (url.includes("/api/interpret")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                intent: "start_task",
+                guide_id: "uber_book_ride",
+                command: null,
+                matched_step_id: null,
+                confidence: 0.9,
+              }),
+              { status: 200 }
+            )
+          );
+        }
+        return Promise.resolve(new Response("{}", { status: 404 }));
+      })
+    );
+
+    render(<HomePage />);
+    expect(await screen.findByText("AI key set")).toBeInTheDocument();
+    expect(screen.queryByText("AI assist on")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "I need to reach Apollo hospital",
+      confidence: 0.95,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+
+    expect(await screen.findByText("AI assist on")).toBeInTheDocument();
   });
 
   it("illuminates feature chips live and shows the Under the hood pipeline trace", async () => {

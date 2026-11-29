@@ -1,7 +1,7 @@
 /**
  * POST /api/vision
  * Optional screenshot-reading route for the "What do you see?" recovery step.
- * Accepts one png/jpg/webp image (<= 4 MB), never saves it, extracts only visible
+ * Accepts one png/jpg/webp image (<= 2 MB), never saves it, extracts only visible
  * button/title words via structured JSON output validated with Zod, and redacts
  * any 4-8 digit numbers before returning { visible_words }.
  */
@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { redact } from "@/lib/redact";
 
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const VISION_TIMEOUT_MS = 8000;
 
 const ALLOWED_MIME_TYPES: Record<string, "image/png" | "image/jpeg" | "image/webp"> =
@@ -207,7 +207,7 @@ export async function POST(request: Request) {
   }
   if (buffer.byteLength > MAX_IMAGE_BYTES) {
     return NextResponse.json(
-      { error: "Image must be 4 MB or smaller" },
+      { error: "Image must be 2 MB or smaller" },
       { status: 413 }
     );
   }

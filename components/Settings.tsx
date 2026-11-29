@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -31,6 +31,15 @@ const LANG_OPTIONS: Array<{ code: Lang; label: string }> = [
   { code: "en", label: "English" },
 ];
 
+function sanitizePrefs(next: UserPrefs): UserPrefs {
+  return {
+    ...next,
+    onboarded: true,
+    contactName: next.contactName.trim(),
+    contactPhone: next.contactPhone.trim(),
+  };
+}
+
 export function Settings({
   isOpen,
   prefs,
@@ -40,16 +49,25 @@ export function Settings({
 }: SettingsProps) {
   const [draft, setDraft] = useState<UserPrefs>(prefs);
 
+  useEffect(() => {
+    if (isOpen) {
+      setDraft(prefs);
+    }
+  }, [isOpen, prefs]);
+
   if (!isOpen) return null;
+
+  function updateSetting(updater: (prev: UserPrefs) => UserPrefs) {
+    const next = updater(draft);
+    setDraft(next);
+    const cleaned = sanitizePrefs(next);
+    savePrefs(cleaned);
+    onSave(cleaned);
+  }
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const cleaned: UserPrefs = {
-      ...draft,
-      onboarded: true,
-      contactName: draft.contactName.trim(),
-      contactPhone: draft.contactPhone.trim(),
-    };
+    const cleaned = sanitizePrefs(draft);
     savePrefs(cleaned);
     onSave(cleaned);
     onClose();
@@ -93,7 +111,7 @@ export function Settings({
                 <button
                   key={opt.code}
                   type="button"
-                  onClick={() => setDraft((p) => ({ ...p, lang: opt.code }))}
+                  onClick={() => updateSetting((p) => ({ ...p, lang: opt.code }))}
                   aria-pressed={active}
                   className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 text-[18px] font-bold ${
                     active
@@ -127,7 +145,7 @@ export function Settings({
               type="text"
               value={draft.contactName}
               onChange={(e) =>
-                setDraft((p) => ({ ...p, contactName: e.target.value }))
+                updateSetting((p) => ({ ...p, contactName: e.target.value }))
               }
               className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
             />
@@ -145,7 +163,7 @@ export function Settings({
               type="tel"
               value={draft.contactPhone}
               onChange={(e) =>
-                setDraft((p) => ({ ...p, contactPhone: e.target.value }))
+                updateSetting((p) => ({ ...p, contactPhone: e.target.value }))
               }
               placeholder="e.g. 919876543210"
               className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
@@ -157,7 +175,10 @@ export function Settings({
               type="checkbox"
               checked={draft.contactConsent}
               onChange={(e) =>
-                setDraft((p) => ({ ...p, contactConsent: e.target.checked }))
+                updateSetting((p) => ({
+                  ...p,
+                  contactConsent: e.target.checked,
+                }))
               }
               className="mt-1 h-6 w-6 shrink-0 accent-indigo"
             />
@@ -176,7 +197,7 @@ export function Settings({
             aria-label="Larger text"
             checked={draft.largerText}
             onChange={(e) =>
-              setDraft((p) => ({ ...p, largerText: e.target.checked }))
+              updateSetting((p) => ({ ...p, largerText: e.target.checked }))
             }
             className="h-6 w-6 shrink-0 accent-indigo"
           />
@@ -189,7 +210,7 @@ export function Settings({
             type="checkbox"
             checked={draft.demoMode}
             onChange={(e) =>
-              setDraft((p) => ({ ...p, demoMode: e.target.checked }))
+              updateSetting((p) => ({ ...p, demoMode: e.target.checked }))
             }
             className="h-6 w-6 shrink-0 accent-indigo"
           />
@@ -203,7 +224,7 @@ export function Settings({
               type="checkbox"
               checked={draft.pilotMode}
               onChange={(e) =>
-                setDraft((p) => ({ ...p, pilotMode: e.target.checked }))
+                updateSetting((p) => ({ ...p, pilotMode: e.target.checked }))
               }
               className="h-6 w-6 shrink-0 accent-indigo"
             />

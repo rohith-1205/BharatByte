@@ -121,8 +121,9 @@ describe("Demo mode", () => {
     expect(
       screen.getByRole("heading", { name: "Calling Amma..." })
     ).toBeInTheDocument();
+    expect(screen.getByText("Amma-ku video call pannanum")).toBeInTheDocument();
 
-    // Uber Hindi (5 utterances -> 4 pauses)
+    // Starting Uber Hindi clears Live Conversation from WhatsApp Tamil first
     fireEvent.click(screen.getByRole("button", { name: "6. Uber (Hindi)" }));
     for (let i = 0; i < 5; i += 1) {
       await act(async () => {
@@ -138,5 +139,6 @@ describe("Demo mode", () => {
     expect(
       screen.getByRole("heading", { name: "Ride confirmed" })
     ).toBeInTheDocument();
+    expect(screen.queryByText("Amma-ku video call pannanum")).toBeNull();
   });
 });

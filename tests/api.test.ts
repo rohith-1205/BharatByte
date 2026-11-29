@@ -159,6 +159,31 @@ describe("Speech & status API routes", () => {
     expect(await res.json()).toHaveProperty("error");
   });
 
+  it("POST /api/tts returns 413 for text > 500 chars and POST /api/stt returns 413 for audio > 1 MB", async () => {
+    process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
+
+    const longTtsRes = await postTts(
+      new Request("http://localhost/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: "a".repeat(501), lang: "en" }),
+      })
+    );
+    expect(longTtsRes.status).toBe(413);
+
+    const bigAudio = new Uint8Array(1 * 1024 * 1024 + 10);
+    const sttForm = new FormData();
+    sttForm.append(
+      "file",
+      new Blob([bigAudio], { type: "audio/webm" }),
+      "big.webm"
+    );
+    const bigSttRes = await postStt(
+      new Request("http://localhost/api/stt", { method: "POST", body: sttForm })
+    );
+    expect(bigSttRes.status).toBe(413);
+  });
+
   it("POST /api/stt logs only status code and Sarvam error message on non-200 response", async () => {
     process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -290,7 +315,7 @@ describe("Speech & status API routes", () => {
     );
     expect(badTypeRes.status).toBe(400);
 
-    const bigBytes = new Uint8Array(4 * 1024 * 1024 + 10);
+    const bigBytes = new Uint8Array(2 * 1024 * 1024 + 10);
     const bigForm = new FormData();
     bigForm.append(
       "image",
