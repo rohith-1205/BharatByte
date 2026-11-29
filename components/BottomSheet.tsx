@@ -2,11 +2,14 @@
  * Voice helper BottomSheet sliding up over the bottom half of the simulated phone.
  * Houses the 88px pulsing mic button, >=24px instruction text, "Step X of 4" progress,
  * Repeat / Pause / Help buttons (>=56px tall with icon + label), optional missing-voice
- * note, TextFallbackBar when showTextFallback is true, and a collapse handle.
+ * note, optional "Share a screenshot" control during "What do you see?", TextFallbackBar,
+ * and a collapse handle.
  */
 "use client";
 
+import { useRef, useState } from "react";
 import {
+  Camera,
   ChevronDown,
   HelpCircle,
   Mic,
@@ -29,6 +32,10 @@ interface BottomSheetProps {
   isListening: boolean;
   showTextFallback: boolean;
   missingVoiceNote: string | null;
+  visionAvailable?: boolean;
+  isReadingScreenshot?: boolean;
+  screenshotError?: string | null;
+  onShareScreenshot?: (file: File) => void;
   onCollapse: () => void;
   onMicTap: () => void;
   onDone: () => void;
@@ -47,6 +54,10 @@ export function BottomSheet({
   isListening,
   showTextFallback,
   missingVoiceNote,
+  visionAvailable = false,
+  isReadingScreenshot = false,
+  screenshotError = null,
+  onShareScreenshot,
   onCollapse,
   onMicTap,
   onDone,
@@ -55,11 +66,29 @@ export function BottomSheet({
   onHelp,
   onSubmitText,
 }: BottomSheetProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+
   const isSafety = mode === "safety";
+  const showScreenshotOption = mode === "awaiting_screen" && visionAvailable;
   const progressLabel =
     mode === "done"
       ? `Step ${totalSteps} of ${totalSteps}`
       : `Step ${Math.min(stepIndex + 1, totalSteps)} of ${totalSteps}`;
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (file.size > 4 * 1024 * 1024) {
+      setLocalError("Image must be 4 MB or smaller.");
+      return;
+    }
+
+    setLocalError(null);
+    onShareScreenshot?.(file);
+  }
 
   return (
     <AnimatePresence>
@@ -119,6 +148,41 @@ export function BottomSheet({
             )}
           </div>
 
+          {/* Optional screenshot upload inside "What do you see?" step */}
+          {showScreenshotOption && (
+            <div className="my-2 space-y-2 rounded-2xl border-2 border-teal bg-cream p-3">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label="Choose screenshot image"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+              <button
+                type="button"
+                disabled={isReadingScreenshot}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-4 py-2 text-[18px] font-extrabold text-[#062B27] disabled:opacity-60"
+              >
+                <Camera className="h-6 w-6" aria-hidden="true" />
+                <span>
+                  {isReadingScreenshot
+                    ? "Reading screenshot..."
+                    : "Share a screenshot"}
+                </span>
+              </button>
+              <p className="text-[18px] font-medium text-[#1A1F36]">
+                Your screenshot is only used to find your step and is not saved.
+              </p>
+              {(localError || screenshotError) && (
+                <p className="text-[18px] font-bold text-indigo">
+                  {localError || screenshotError}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Giant 88px pulsing mic button */}
           <div className="my-3 flex flex-col items-center">
             <motion.button
@@ -148,7 +212,10 @@ export function BottomSheet({
               }`}
             >
               <Mic className="h-8 w-8" aria-hidden="true" />
-              <span aria-hidden="true" className="text-[14px] font-extrabold leading-tight">
+              <span
+                aria-hidden="true"
+                className="text-[14px] font-extrabold leading-tight"
+              >
                 {isListening ? "Stop" : "Speak"}
               </span>
             </motion.button>

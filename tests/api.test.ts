@@ -7,6 +7,7 @@ import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getStatus } from "@/app/api/status/route";
 import { POST as postStt } from "@/app/api/stt/route";
 import { POST as postTts } from "@/app/api/tts/route";
+import { POST as postVision } from "@/app/api/vision/route";
 import { clearTtsCache } from "@/lib/ttsCache";
 
 describe("Speech & status API routes", () => {
@@ -47,10 +48,14 @@ describe("Speech & status API routes", () => {
     expect(await res.json()).toEqual({ ok: true });
   });
 
-  it("GET /api/status returns { sarvam, llm } booleans and never leaks keys", async () => {
+  it("GET /api/status returns { sarvam, llm, vision } booleans and never leaks keys", async () => {
     const res1 = await getStatus();
     expect(res1.status).toBe(200);
-    expect(await res1.json()).toEqual({ sarvam: false, llm: false });
+    expect(await res1.json()).toEqual({
+      sarvam: false,
+      llm: false,
+      vision: false,
+    });
 
     process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
     process.env.LLM_PROVIDER = "gemini";
@@ -58,7 +63,11 @@ describe("Speech & status API routes", () => {
     const res2 = await getStatus();
     expect(res2.status).toBe(200);
     const bodyText = await res2.text();
-    expect(JSON.parse(bodyText)).toEqual({ sarvam: true, llm: true });
+    expect(JSON.parse(bodyText)).toEqual({
+      sarvam: true,
+      llm: true,
+      vision: true,
+    });
     expect(bodyText).not.toContain("secret-sarvam-test-key");
     expect(bodyText).not.toContain("secret-llm-test-key");
   });
@@ -209,5 +218,105 @@ describe("Speech & status API routes", () => {
     });
     const res3 = await postTts(req3);
     expect(res3.status).toBe(502);
+  });
+
+  it("POST /api/vision returns 501 when missing key, enforces type/4MB limit, validates with zod, and redacts digits", async () => {
+    const formNoKey = new FormData();
+    formNoKey.append(
+      "image",
+      new Blob(["pngbytes"], { type: "image/png" }),
+      "screen.png"
+    );
+    const noKeyRes = await postVision(
+      new Request("http://localhost/api/vision", {
+        method: "POST",
+        body: formNoKey,
+      })
+    );
+    expect(noKeyRes.status).toBe(501);
+
+    process.env.LLM_PROVIDER = "gemini";
+    process.env.LLM_API_KEY = "secret-llm-test-key";
+
+    const badTypeForm = new FormData();
+    badTypeForm.append(
+      "image",
+      new Blob(["txt"], { type: "text/plain" }),
+      "notes.txt"
+    );
+    const badTypeRes = await postVision(
+      new Request("http://localhost/api/vision", {
+        method: "POST",
+        body: badTypeForm,
+      })
+    );
+    expect(badTypeRes.status).toBe(400);
+
+    const bigBytes = new Uint8Array(4 * 1024 * 1024 + 10);
+    const bigForm = new FormData();
+    bigForm.append(
+      "image",
+      new Blob([bigBytes], { type: "image/png" }),
+      "big.png"
+    );
+    const bigRes = await postVision(
+      new Request("http://localhost/api/vision", {
+        method: "POST",
+        body: bigForm,
+      })
+    );
+    expect(bigRes.status).toBe(413);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        visible_words: [
+                          "Select a location",
+                          "Home",
+                          "Work",
+                          "Add address",
+                          "OTP 482910",
+                        ],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      )
+    );
+
+    const validForm = new FormData();
+    validForm.append(
+      "image",
+      new Blob(["pngdata"], { type: "image/png" }),
+      "screen.png"
+    );
+    const validRes = await postVision(
+      new Request("http://localhost/api/vision", {
+        method: "POST",
+        body: validForm,
+      })
+    );
+    expect(validRes.status).toBe(200);
+    const data = await validRes.json();
+    expect(data.visible_words).toEqual([
+      "Select a location",
+      "Home",
+      "Work",
+      "Add address",
+      "OTP [REDACTED]",
+    ]);
   });
 });

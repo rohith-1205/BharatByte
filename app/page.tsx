@@ -91,6 +91,9 @@ export default function HomePage() {
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
   const [hydrated, setHydrated] = useState(false);
   const [sarvamConnected, setSarvamConnected] = useState(false);
+  const [visionAvailable, setVisionAvailable] = useState(false);
+  const [isReadingScreenshot, setIsReadingScreenshot] = useState(false);
+  const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -132,11 +135,13 @@ export default function HomePage() {
 
     fetch("/api/status")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { sarvam?: boolean } | null) => {
+      .then((data: { sarvam?: boolean; llm?: boolean; vision?: boolean } | null) => {
         setSarvamConnected(Boolean(data?.sarvam));
+        setVisionAvailable(Boolean(data?.llm && data?.vision));
       })
       .catch(() => {
         setSarvamConnected(false);
+        setVisionAvailable(false);
       });
 
     return () => {
@@ -387,6 +392,46 @@ export default function HomePage() {
     setActivityTick((n) => n + 1);
   }
 
+  async function handleShareScreenshot(file: File) {
+    setScreenshotError(null);
+    setIsReadingScreenshot(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file, file.name);
+
+      const response = await fetch("/api/vision", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        setScreenshotError(
+          "Could not read that screenshot. Please tell me one or two button names."
+        );
+        return;
+      }
+
+      const data = (await response.json()) as { visible_words?: string[] };
+      const words = Array.isArray(data.visible_words) ? data.visible_words : [];
+      const joined = words.join(" ").trim();
+      if (!joined) {
+        setScreenshotError(
+          "No clear button words found. Please tell me what you see."
+        );
+        return;
+      }
+
+      await processUtterance(joined, 1.0);
+    } catch {
+      setScreenshotError(
+        "Could not read that screenshot. Please tell me one or two button names."
+      );
+    } finally {
+      setIsReadingScreenshot(false);
+    }
+  }
+
   function returnToCurrentGuideStep() {
     const active = getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
     const step = active.steps[engineState.stepIndex] ?? active.steps[0];
@@ -554,6 +599,10 @@ export default function HomePage() {
                   isListening={isListening}
                   showTextFallback={showTextFallback}
                   missingVoiceNote={missingVoiceNote}
+                  visionAvailable={visionAvailable}
+                  isReadingScreenshot={isReadingScreenshot}
+                  screenshotError={screenshotError}
+                  onShareScreenshot={(file) => void handleShareScreenshot(file)}
                   onCollapse={() => setSheetOpen(false)}
                   onMicTap={() => void handleMicTap()}
                   onDone={() => void processUtterance("done", 1.0)}
