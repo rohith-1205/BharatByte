@@ -1,0 +1,122 @@
+{
+  "app_id": "swiggy",
+  "guide_id": "swiggy_change_address",
+  "guide_version": "1.0",
+  "title": {
+    "en": "Change Swiggy Delivery Address",
+    "ta": "Swiggy டெலிவரி முகவரியை மாற்றுவது எப்படி",
+    "hi": "Swiggy पर डिलीवरी पता कैसे बदलें"
+  },
+  "start_phrases": [
+    "address",
+    "change address",
+    "new address",
+    "swiggy address",
+    "delivery address",
+    "address maathanum",
+    "address mathanum",
+    "mugavari",
+    "முகவரி",
+    "முகவரி மாற்ற",
+    "पता",
+    "पता बदलना",
+    "address badalna",
+    "naya address"
+  ],
+  "steps": [
+    {
+      "step_id": "step_01",
+      "screen": "swiggy_home",
+      "target": "location_header",
+      "instruction_text": {
+        "en": "Tap the location name at the very top. Tell me when it's done, or tell me what you see.",
+        "ta": "திரையின் மேலே உள்ள இடத்தின் பெயரைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "स्क्रीन के सबसे ऊपर जगह के नाम पर टैप करें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+      },
+      "simple_text": {
+        "en": "Tap the location name at the top.",
+        "ta": "மேலே உள்ள இடத்தின் பெயரைத் தட்டுங்கள்.",
+        "hi": "ऊपर जगह के नाम पर टैप करें।"
+      },
+      "expected_screen_keywords": [
+        "Home",
+        "Search",
+        "Swiggy",
+        "Restaurants",
+        "Delivering to"
+      ],
+      "completion_signal": "user_says_done",
+      "next_step": "step_02"
+    },
+    {
+      "step_id": "step_02",
+      "screen": "address_list",
+      "target": "add_address_btn",
+      "instruction_text": {
+        "en": "Tap 'Add address' below the saved addresses. Tell me when it's done, or tell me what you see.",
+        "ta": "சேமித்த முகவரிகளுக்குக் கீழே உள்ள 'Add address' ஐ அழுத்துங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "सहेजे गए पतों के नीचे 'Add address' दबाएँ। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+      },
+      "simple_text": {
+        "en": "Tap 'Add address' at the bottom.",
+        "ta": "கீழே உள்ள 'Add address' ஐ அழுத்துங்கள்.",
+        "hi": "नीचे 'Add address' दबाएँ।"
+      },
+      "expected_screen_keywords": [
+        "Home",
+        "Work",
+        "Add address",
+        "Saved addresses"
+      ],
+      "completion_signal": "user_says_done",
+      "next_step": "step_03"
+    },
+    {
+      "step_id": "step_03",
+      "screen": "address_form",
+      "target": "house_input",
+      "instruction_text": {
+        "en": "Type your house or flat number in the first box, then your area. Tell me when it's done, or tell me what you see.",
+        "ta": "முதல் பெட்டியில் உங்கள் வீடு அல்லது பிளாட் எண்ணை எழுதி, பிறகு உங்கள் பகுதியை எழுதுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "पहले बॉक्स में अपना मकान या फ्लैट नंबर लिखें, फिर अपना इलाका लिखें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+      },
+      "simple_text": {
+        "en": "Type your house number first, then your area.",
+        "ta": "முதலில் வீட்டு எண்ணையும், பிறகு பகுதியையும் எழுதுங்கள்.",
+        "hi": "पहले मकान नंबर, फिर अपना इलाका लिखें।"
+      },
+      "expected_screen_keywords": [
+        "House",
+        "Flat",
+        "Area",
+        "Save address"
+      ],
+      "completion_signal": "user_says_done",
+      "next_step": "step_04"
+    },
+    {
+      "step_id": "step_04",
+      "screen": "address_form",
+      "target": "save_address_btn",
+      "instruction_text": {
+        "en": "Tap 'Save address' at the bottom. Tell me when it's done, or tell me what you see.",
+        "ta": "கீழே உள்ள 'Save address' ஐ அழுத்துங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "नीचे 'Save address' दबाएँ। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+      },
+      "simple_text": {
+        "en": "Tap 'Save address' at the bottom.",
+        "ta": "கீழே உள்ள 'Save address' ஐ அழுத்துங்கள்.",
+        "hi": "नीचे 'Save address' दबाएँ।"
+      },
+      "expected_screen_keywords": [
+        "Save address",
+        "House",
+        "Area",
+        "Home",
+        "Work"
+      ],
+      "completion_signal": "user_says_done",
+      "next_step": null
+    }
+  ]
+}
