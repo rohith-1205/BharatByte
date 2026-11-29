@@ -1,0 +1,10 @@
+# Docker Compose configuration for running BharatByte on port 3000.
+# Works out of the box when no .env file is present.
+services:
+  bharatbyte:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+    restart: unless-stopped

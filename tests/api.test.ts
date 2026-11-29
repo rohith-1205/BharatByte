@@ -3,6 +3,7 @@
  * Unit tests for /api/status, /api/stt, and /api/tts routes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getStatus } from "@/app/api/status/route";
 import { POST as postStt } from "@/app/api/stt/route";
 import { POST as postTts } from "@/app/api/tts/route";
@@ -21,6 +22,12 @@ describe("Speech & status API routes", () => {
     } else {
       delete process.env.SARVAM_API_KEY;
     }
+  });
+
+  it("GET /api/health returns { ok: true }", async () => {
+    const res = await getHealth();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
   });
 
   it("GET /api/status returns { sarvam: false } when key is missing and never leaks key", async () => {

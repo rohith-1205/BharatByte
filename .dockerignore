@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env*
+coverage
+test-results
+playwright-report
+*.lcov
+npm-debug.log*
+.DS_Store
+Thumbs.db
