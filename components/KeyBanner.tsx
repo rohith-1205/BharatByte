@@ -16,9 +16,9 @@ export function KeyBanner({ visible, onDismiss }: KeyBannerProps) {
   return (
     <div
       role="status"
-      className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-teal bg-white px-4 py-3 text-[#1A1F36] shadow-sm"
+      className="mx-auto mb-3 flex max-w-[1200px] flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#E5DAC5] bg-white px-4 py-3 text-[#1A1F36] shadow-[0_2px_12px_rgba(43,58,143,0.05)]"
     >
-      <div className="flex items-center gap-2 text-[18px] font-semibold">
+      <div className="type-body flex items-center gap-2 font-semibold">
         <Info className="h-6 w-6 shrink-0 text-[#0A6E62]" aria-hidden="true" />
         <span>Running in free browser-voice mode. Demo mode available.</span>
       </div>

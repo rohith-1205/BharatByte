@@ -1,6 +1,7 @@
 /**
- * Original BharatByte emblem: voice waves inside a rounded speech badge.
- * Used in the header, floating helper bubble, and assistant chat messages.
+ * Original SVG mark for BharatByte: an indigo speech bubble whose tail extends
+ * into a small guiding path line, with a warm saffron dot ("voice that guides the way").
+ * Used in the header, floating bubble, chat turns, footer, and favicon.
  */
 "use client";
 
@@ -8,7 +9,7 @@ interface BharatByteMarkProps {
   className?: string;
 }
 
-export function BharatByteMark({ className = "h-7 w-7" }: BharatByteMarkProps) {
+export function BharatByteMark({ className = "h-8 w-8" }: BharatByteMarkProps) {
   return (
     <svg
       viewBox="0 0 36 36"
@@ -16,17 +17,19 @@ export function BharatByteMark({ className = "h-7 w-7" }: BharatByteMarkProps) {
       aria-hidden="true"
       className={className}
     >
-      <rect width="36" height="36" rx="11" fill="#2B3A8F" />
       <path
-        d="M18 8C12.477 8 8 12.1 8 17.16c0 2.68 1.26 5.09 3.27 6.76l-.94 4.08 4.24-2.02c1.07.31 2.22.48 3.43.48 5.523 0 10-4.1 10-9.3C28 12.1 23.523 8 18 8Z"
-        fill="#F28C28"
+        d="M18 5.5C11.373 5.5 6 10.18 6 15.95c0 3.05 1.5 5.8 3.92 7.72-.22 2.48-1.3 4.65-3.38 6.33 3.05-.36 5.66-1.56 7.66-3.25 1.2.3 2.48.46 3.8.46 6.627 0 12-4.68 12-10.45C30 10.18 24.627 5.5 18 5.5Z"
+        fill="#2B3A8F"
       />
+      {/* Tail path line guiding outward */}
       <path
-        d="M14 14.5v5.3M18 12.2v9.8M22 15.2v3.9"
-        stroke="#FFFFFF"
+        d="M6.8 30.2c4.4-.55 7.8-2.3 10.4-5.1"
+        stroke="#2B3A8F"
         strokeWidth="2.4"
         strokeLinecap="round"
       />
+      {/* Warm saffron beacon dot */}
+      <circle cx="18" cy="15.8" r="3.6" fill="#F28C28" />
     </svg>
   );
 }

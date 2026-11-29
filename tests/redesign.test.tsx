@@ -97,6 +97,14 @@ describe("BharatByte redesigned workspace", () => {
     expect(
       screen.getByRole("link", { name: /Cyber-fraud helpline: 1930/i })
     ).toHaveAttribute("href", "tel:1930");
+
+    // 6. Larger text accessibility toggle in Settings
+    fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
+    fireEvent.click(screen.getByLabelText("Larger text"));
+    fireEvent.click(screen.getByRole("button", { name: "Save Settings" }));
+    expect(document.documentElement.getAttribute("data-larger-text")).toBe(
+      "true"
+    );
   });
 
   it("illuminates feature chips live and shows the Under the hood pipeline trace", async () => {

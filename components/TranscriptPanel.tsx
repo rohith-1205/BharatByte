@@ -1,12 +1,13 @@
 /**
  * Live conversation panel styled as a right/left chat thread with BharatByteMark,
- * safety (rose) & success (teal) turn styling, clickable empty-state example chips,
- * and an "Under the hood" toggle showing the deterministic code-vs-AI pipeline trace.
+ * gentle Framer Motion bubble slide-in animations, safety (rose) & success (teal)
+ * turn styling, clickable empty-state example chips, and an "Under the hood" toggle.
  */
 "use client";
 
 import { useState } from "react";
 import { Cpu, MessageSquare } from "lucide-react";
+import { motion } from "framer-motion";
 import { BharatByteMark } from "@/components/BharatByteMark";
 import type { ReplyKind } from "@/lib/engine";
 import type { Lang } from "@/lib/types";
@@ -55,14 +56,12 @@ export function TranscriptPanel({
   return (
     <section
       aria-label="Conversation transcript"
-      className="flex w-full flex-col rounded-3xl border-2 border-indigo/20 bg-white p-6 shadow-lg"
+      className="bb-card flex w-full flex-col"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-cream pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DAC5] pb-4">
         <div className="flex items-center gap-3">
           <MessageSquare className="h-7 w-7 text-indigo" aria-hidden="true" />
-          <h2 className="text-[24px] font-extrabold text-indigo">
-            Live Conversation
-          </h2>
+          <h2 className="type-section text-indigo">Live Conversation</h2>
         </div>
 
         <button
@@ -70,10 +69,10 @@ export function TranscriptPanel({
           onClick={() => setShowUnderHood((prev) => !prev)}
           aria-pressed={showUnderHood}
           aria-label="Toggle under the hood trace"
-          className={`inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 px-4 py-2 text-[16px] font-extrabold transition ${
+          className={`type-chip inline-flex min-h-[48px] items-center gap-2 rounded-2xl border px-4 py-2 font-extrabold transition ${
             showUnderHood
               ? "border-indigo bg-indigo text-white shadow-sm"
-              : "border-indigo/25 bg-cream text-indigo hover:border-indigo"
+              : "border-[#E5DAC5] bg-cream text-indigo hover:border-indigo"
           }`}
         >
           <Cpu className="h-5 w-5" aria-hidden="true" />
@@ -82,8 +81,8 @@ export function TranscriptPanel({
       </div>
 
       {entries.length === 0 ? (
-        <div className="mt-5 space-y-4">
-          <p className="text-[18px] font-medium text-[#1A1F36]/85">
+        <div className="mt-6 space-y-4">
+          <p className="type-body font-medium text-[#1A1F36]/85">
             Tap the saffron bubble on the phone, pick a story below, or try one
             of these phrases right now:
           </p>
@@ -94,7 +93,7 @@ export function TranscriptPanel({
                 type="button"
                 onClick={() => onExampleClick?.(phrase)}
                 aria-label={`Try phrase: ${phrase}`}
-                className="inline-flex min-h-[56px] items-center rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-2 text-[18px] font-bold text-indigo transition hover:border-indigo hover:bg-indigo hover:text-white"
+                className="type-body inline-flex min-h-[56px] items-center rounded-2xl border border-[#E5DAC5] bg-cream px-4 py-2 font-bold text-indigo transition hover:border-indigo hover:bg-indigo hover:text-white"
               >
                 {phrase}
               </button>
@@ -109,23 +108,26 @@ export function TranscriptPanel({
             const isSuccess = !isUser && entry.replyKind === "success";
 
             const bubbleStyle = isUser
-              ? "border-saffron/70 bg-cream text-[#1A1F36]"
+              ? "border-[#E8B878] bg-cream text-[#1A1F36]"
               : isSafety
-                ? "border-rose bg-[#FFF1F3] text-[#1A1F36]"
+                ? "border-2 border-rose bg-[#FFF1F3] text-[#1A1F36]"
                 : isSuccess
                   ? "border-teal bg-teal/15 text-[#062B27]"
-                  : "border-indigo/20 bg-[#F4F6FF] text-[#1A1F36]";
+                  : "border-[#DCE2FA] bg-[#F4F6FF] text-[#1A1F36]";
 
             return (
-              <li
+              <motion.li
                 key={entry.id}
+                initial={{ opacity: 0, x: isUser ? 14 : -14 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
                 className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
               >
                 <div
-                  className={`w-full max-w-[92%] rounded-2xl border-2 p-4 ${bubbleStyle}`}
+                  className={`w-full max-w-[92%] rounded-[16px] border p-4 ${bubbleStyle}`}
                 >
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-[18px] font-extrabold text-indigo">
+                    <span className="type-body inline-flex items-center gap-2 font-extrabold text-indigo">
                       {!isUser && <BharatByteMark className="h-6 w-6" />}
                       <span>
                         {isUser
@@ -136,24 +138,24 @@ export function TranscriptPanel({
 
                     <div className="flex items-center gap-2">
                       {!isUser && entry.usedAiAssist && (
-                        <span className="rounded-full bg-saffron/30 px-2.5 py-0.5 text-[14px] font-extrabold text-[#1A1F36]">
+                        <span className="type-meta rounded-full bg-saffron/30 px-2.5 py-0.5 font-extrabold text-[#1A1F36]">
                           AI assist
                         </span>
                       )}
-                      <span className="rounded-full bg-white px-3 py-0.5 text-[16px] font-bold text-[#1A1F36] ring-1 ring-indigo/20">
+                      <span className="type-chip rounded-full border border-[#E5DAC5] bg-white px-3 py-0.5 font-bold text-[#1A1F36]">
                         {LANG_LABEL[entry.lang]}
                       </span>
                     </div>
                   </div>
 
-                  <p className="text-[18px] font-medium leading-relaxed">
+                  <p className="type-body font-medium leading-relaxed">
                     {entry.text}
                   </p>
 
                   {showUnderHood && !isUser && entry.trace && (
                     <div
                       aria-label="Turn decision pipeline"
-                      className="mt-3 rounded-xl border border-indigo/20 bg-white/90 px-3 py-2 text-[14px] font-semibold text-[#1A1F36]"
+                      className="type-meta mt-3 rounded-xl border border-[#E5DAC5] bg-white/95 px-3 py-2 font-semibold text-[#1A1F36]"
                     >
                       <span className="text-indigo">Heard (redacted):</span>{" "}
                       {entry.trace.heardRedacted} {" -> "}
@@ -166,7 +168,7 @@ export function TranscriptPanel({
                     </div>
                   )}
                 </div>
-              </li>
+              </motion.li>
             );
           })}
         </ul>

@@ -1,7 +1,7 @@
 /**
  * Floating 64px saffron helper bubble over the simulated phone screen.
- * Shows the BharatByte mark and a gentle pulsing "Stuck? Tap and speak." tooltip
- * on first load. Supports Framer Motion drag within phone container bounds.
+ * Displays the BharatByte SVG mark, visible "Help" text label, and a gentle
+ * pulsing "Stuck? Tap and speak." tooltip on first load.
  */
 "use client";
 
@@ -23,13 +23,13 @@ export function HelperBubble({
   const wasDraggedRef = useRef(false);
 
   return (
-    <div className="pointer-events-none absolute inset-x-4 bottom-5 z-20 flex items-end justify-end gap-2.5">
+    <div className="pointer-events-none absolute inset-x-4 bottom-5 z-20 flex items-end justify-end gap-2">
       {showTooltip && (
         <motion.div
           role="status"
           animate={{ scale: [1, 1.03, 1] }}
-          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          className="pointer-events-auto rounded-2xl border-2 border-indigo bg-white px-3.5 py-2 text-[16px] font-extrabold text-indigo shadow-lg"
+          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+          className="type-chip pointer-events-auto rounded-2xl border border-[#E5DAC5] bg-white px-4 py-2 font-extrabold text-indigo shadow-[0_4px_14px_rgba(43,58,143,0.12)]"
         >
           Stuck? Tap and speak.
         </motion.div>
@@ -56,9 +56,12 @@ export function HelperBubble({
             onOpen();
           }
         }}
-        className="pointer-events-auto flex h-16 w-16 shrink-0 cursor-grab items-center justify-center rounded-full border-4 border-white bg-saffron shadow-xl active:cursor-grabbing"
+        className="pointer-events-auto flex h-16 w-16 shrink-0 cursor-grab flex-col items-center justify-center rounded-full border-4 border-white bg-saffron text-[#1A1F36] shadow-xl active:cursor-grabbing"
       >
-        <BharatByteMark className="h-9 w-9" />
+        <BharatByteMark className="h-7 w-7" />
+        <span className="text-[11px] font-extrabold leading-none text-[#1A1F36]">
+          Help
+        </span>
       </motion.button>
     </div>
   );

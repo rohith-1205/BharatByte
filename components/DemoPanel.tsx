@@ -2,7 +2,7 @@
  * Demo mode persona story cards panel.
  * Displays the clear disclosure "Demo mode: sample utterances, no microphone needed."
  * and story cards for Kamala, Ramesh, Mixed speech, Scam, WhatsApp, and Uber
- * with avatar initials, language & feature badges, live progress bar, and Play/Stop actions.
+ * using consistent 16px-radius, 24px-padding white cards with 1px warm borders.
  */
 "use client";
 
@@ -41,7 +41,7 @@ export const STORY_META: Record<DemoScenario["id"], StoryMeta> = {
   },
   scam: {
     initials: "K",
-    avatarBg: "bg-rose text-white",
+    avatarBg: "bg-saffron text-[#1A1F36]",
     persona: "A scam call · Someone asks for the OTP · Tamil",
     langBadge: "Tamil",
     featureBadge: "Keep me safe",
@@ -78,16 +78,11 @@ export function DemoPanel({
   onStopScenario,
 }: DemoPanelProps) {
   return (
-    <section
-      aria-label="Demo mode scenarios"
-      className="rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section aria-label="Demo mode scenarios" className="bb-card space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-[22px] font-extrabold text-indigo">
-            Try a Persona Story
-          </h2>
-          <p className="text-[18px] font-bold text-[#1A1F36]/80">
+          <h2 className="type-section text-indigo">Try a Persona Story</h2>
+          <p className="type-body mt-1 font-bold text-[#1A1F36]/80">
             Demo mode: sample utterances, no microphone needed.
           </p>
         </div>
@@ -97,7 +92,7 @@ export function DemoPanel({
             type="button"
             onClick={onStopScenario}
             aria-label="Stop Demo"
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo bg-cream px-4 py-2 text-[18px] font-bold text-indigo"
+            className="type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo bg-cream px-4 py-2 font-bold text-indigo"
           >
             <Square className="h-5 w-5" aria-hidden="true" />
             <span>Stop Demo</span>
@@ -105,7 +100,7 @@ export function DemoPanel({
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {DEMO_SCENARIOS.map((scenario) => {
           const meta = STORY_META[scenario.id];
           const isRunning = activeScenarioId === scenario.id;
@@ -117,28 +112,28 @@ export function DemoPanel({
           return (
             <article
               key={scenario.id}
-              className={`flex flex-col justify-between gap-3 rounded-2xl border-2 p-4 transition ${
+              className={`flex flex-col justify-between gap-4 rounded-[16px] border p-4 transition ${
                 isRunning
                   ? "border-teal bg-teal/10 shadow-sm"
-                  : "border-indigo/20 bg-cream"
+                  : "border-[#E5DAC5] bg-cream"
               }`}
             >
               <div className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[18px] font-extrabold shadow-sm ${meta.avatarBg}`}
+                  className={`type-body flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-extrabold shadow-sm ${meta.avatarBg}`}
                 >
                   {meta.initials}
                 </span>
                 <div className="min-w-0 flex-1 space-y-2">
-                  <p className="text-[18px] font-extrabold leading-snug text-[#1A1F36]">
+                  <p className="type-body font-extrabold leading-snug text-[#1A1F36]">
                     {meta.persona}
                   </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[14px] font-bold text-indigo ring-1 ring-indigo/20">
+                  <div className="flex flex-wrap gap-2">
+                    <span className="type-meta rounded-full border border-[#E5DAC5] bg-white px-2.5 py-0.5 font-bold text-indigo">
                       {meta.langBadge}
                     </span>
-                    <span className="rounded-full bg-indigo/10 px-2.5 py-0.5 text-[14px] font-bold text-indigo">
+                    <span className="type-meta rounded-full bg-indigo/10 px-2.5 py-0.5 font-bold text-indigo">
                       {meta.featureBadge}
                     </span>
                   </div>
@@ -147,7 +142,7 @@ export function DemoPanel({
 
               {isRunning && (
                 <div className="space-y-1.5">
-                  <div className="flex justify-between text-[14px] font-bold text-[#062B27]">
+                  <div className="type-meta flex justify-between font-bold text-[#062B27]">
                     <span>Playing story</span>
                     <span>
                       Turn {progressCurrent} of {progressTotal}
@@ -168,7 +163,7 @@ export function DemoPanel({
                     type="button"
                     onClick={onStopScenario}
                     aria-label={`Stop ${scenario.label}`}
-                    className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-indigo bg-white px-4 py-2 text-[18px] font-extrabold text-indigo"
+                    className="type-body inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-indigo bg-white px-4 py-2 font-extrabold text-indigo"
                   >
                     <Square className="h-5 w-5" aria-hidden="true" />
                     <span>Stop</span>
@@ -178,7 +173,7 @@ export function DemoPanel({
                     type="button"
                     onClick={() => onPlayScenario(scenario)}
                     aria-label={scenario.label}
-                    className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-extrabold text-white shadow-sm hover:brightness-110"
+                    className="type-body inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-indigo px-4 py-2 font-extrabold text-white shadow-sm hover:brightness-110"
                   >
                     <Play className="h-5 w-5" aria-hidden="true" />
                     <span>Play</span>

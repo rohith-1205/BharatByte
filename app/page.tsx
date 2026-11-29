@@ -19,7 +19,7 @@ import {
   Sparkles,
   Square,
 } from "lucide-react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import { BharatByteMark } from "@/components/BharatByteMark";
 import { BottomSheet } from "@/components/BottomSheet";
 import { DemoPanel } from "@/components/DemoPanel";
@@ -218,6 +218,16 @@ export default function HomePage() {
     [prefs.demoMode]
   );
 
+  // Sync accessible 1.25x text-scale attribute on <html> whenever largerText changes.
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute(
+        "data-larger-text",
+        prefs.largerText ? "true" : "false"
+      );
+    }
+  }, [prefs.largerText]);
+
   // Gently encourage the user if silent for 20 seconds while guiding (paused during demo playback).
   useEffect(() => {
     if (
@@ -271,9 +281,11 @@ export default function HomePage() {
     setActivityTick((n) => n + 1);
     setEngineState((prev) => ({ ...prev, lang }));
 
-    const nextPrefs = { ...prefs, lang };
-    setPrefs(nextPrefs);
-    savePrefs(nextPrefs);
+    setPrefs((prev) => {
+      const nextPrefs = { ...prev, lang };
+      savePrefs(nextPrefs);
+      return nextPrefs;
+    });
 
     if (engineState.mode === "idle") {
       setDisplayText(IDLE_PROMPT[lang]);
@@ -680,7 +692,8 @@ export default function HomePage() {
     : null;
 
   return (
-    <div className="min-h-screen bg-cream text-[#1A1F36]">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-cream text-[#1A1F36]">
       {hydrated && !prefs.onboarded && (
         <Onboarding
           initialPrefs={prefs}
@@ -725,13 +738,13 @@ export default function HomePage() {
         onDecline={handlePilotDecline}
       />
 
-      <header className="border-b-2 border-indigo/15 bg-white/95 px-4 py-4 shadow-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+      <header className="bg-white/95 shadow-sm">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <BharatByteMark className="h-11 w-11 shrink-0" />
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-[28px] font-extrabold tracking-tight text-indigo">
+                <h1 className="type-section tracking-tight text-indigo">
                   BharatByte
                 </h1>
                 <button
@@ -739,7 +752,7 @@ export default function HomePage() {
                   onClick={() => setModeInfoOpen((prev) => !prev)}
                   aria-expanded={modeInfoOpen}
                   aria-label="Voice and AI mode status"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-teal/50 bg-teal/10 px-3.5 py-1 text-[16px] font-extrabold text-[#062B27] transition hover:border-teal"
+                  className="type-chip inline-flex min-h-[44px] items-center gap-2 rounded-full border border-teal/50 bg-teal/10 px-3.5 py-1 font-extrabold text-[#062B27] transition hover:border-teal"
                 >
                   <span>
                     {sarvamConnected
@@ -747,14 +760,14 @@ export default function HomePage() {
                       : "Free browser voice"}
                   </span>
                   {llmAvailable && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo px-2.5 py-0.5 text-[14px] font-bold text-white">
+                    <span className="type-meta inline-flex items-center gap-1 rounded-full bg-indigo px-2.5 py-0.5 font-bold text-white">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>AI assist on</span>
                     </span>
                   )}
                 </button>
               </div>
-              <p className="text-[18px] font-semibold text-[#0A6E62]">
+              <p className="type-body font-semibold text-[#0A6E62]">
                 Fewer &apos;How do I do this?&apos; calls. More &apos;How are
                 you?&apos; calls.
               </p>
@@ -774,10 +787,11 @@ export default function HomePage() {
                   type="button"
                   onClick={() => applyLanguage(opt.code)}
                   aria-pressed={active}
-                  className={`inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-4 py-2 text-[18px] font-bold transition ${active
-                    ? "border-indigo bg-indigo text-white shadow"
-                    : "border-indigo/30 bg-cream text-[#1A1F36] hover:border-indigo"
-                    }`}
+                  className={`type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl border px-4 py-2 font-bold transition ${
+                    active
+                      ? "border-indigo bg-indigo text-white shadow-sm"
+                      : "border-[#E5DAC5] bg-cream text-[#1A1F36] hover:border-indigo"
+                  }`}
                 >
                   <Globe className="h-5 w-5" aria-hidden="true" />
                   <span>{opt.label}</span>
@@ -790,7 +804,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={handleTryDemoClick}
-                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-saffron px-4 py-2 text-[18px] font-extrabold text-[#1A1F36] shadow"
+                className="type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-saffron px-4 py-2 font-extrabold text-[#1A1F36] shadow-sm"
               >
                 <Play className="h-5 w-5" aria-hidden="true" />
                 <span>Try demo</span>
@@ -801,7 +815,7 @@ export default function HomePage() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open settings"
-              className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-white px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
+              className="type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl border border-[#E5DAC5] bg-white px-4 py-2 font-bold text-indigo hover:border-indigo"
             >
               <SettingsIcon className="h-5 w-5" aria-hidden="true" />
               <span>Settings</span>
@@ -809,37 +823,45 @@ export default function HomePage() {
           </div>
         </div>
 
-        {modeInfoOpen && (
-          <div
-            role="status"
-            className="mx-auto mt-3 max-w-6xl rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-3 text-[16px] font-semibold text-[#1A1F36]"
-          >
-            <p>
-              <strong>Keyless mode:</strong> Runs out of the box with zero API
-              keys using browser speech and deterministic code rules.
-            </p>
-            <p>
-              <strong>Enhanced mode:</strong> Optional <code>SARVAM_API_KEY</code>{" "}
-              upgrades Indian-language speech, and optional{" "}
-              <code>LLM_API_KEY</code> helps classify unclear phrasing or screen
-              photos—never deciding safety or steps.
-            </p>
-          </div>
-        )}
+        <div className="px-4 sm:px-6">
+          {modeInfoOpen && (
+            <div
+              role="status"
+              className="type-chip mx-auto mb-3 max-w-[1200px] rounded-[16px] border border-[#E5DAC5] bg-cream px-4 py-3 font-semibold text-[#1A1F36]"
+            >
+              <p>
+                <strong>Keyless mode:</strong> Runs out of the box with zero API
+                keys using browser speech and deterministic code rules.
+              </p>
+              <p>
+                <strong>Enhanced mode:</strong> Optional{" "}
+                <code>SARVAM_API_KEY</code> upgrades Indian-language speech, and
+                optional <code>LLM_API_KEY</code> helps classify unclear
+                phrasing or screen photos—never deciding safety or steps.
+              </p>
+            </div>
+          )}
 
-        <KeyBanner
-          visible={!sarvamConnected && !bannerDismissed}
-          onDismiss={() => setBannerDismissed(true)}
+          <KeyBanner
+            visible={!sarvamConnected && !bannerDismissed}
+            onDismiss={() => setBannerDismissed(true)}
+          />
+
+          {usingBrowserVoice && (
+            <div
+              role="status"
+              className="type-body mx-auto mb-3 max-w-[1200px] rounded-[16px] border border-[#E5DAC5] bg-white px-4 py-2 font-bold text-indigo shadow-sm"
+            >
+              Using browser voice
+            </div>
+          )}
+        </div>
+
+        {/* Subtle saffron-to-teal gradient ribbon under the header */}
+        <div
+          aria-hidden="true"
+          className="mt-2 h-[3px] w-full bg-gradient-to-r from-saffron via-[#F28C28] to-teal"
         />
-
-        {usingBrowserVoice && (
-          <div
-            role="status"
-            className="mx-auto mt-3 max-w-6xl rounded-2xl border-2 border-saffron bg-white px-4 py-2 text-[18px] font-bold text-indigo shadow-sm"
-          >
-            Using browser voice
-          </div>
-        )}
       </header>
 
       <HeroSection
@@ -847,7 +869,7 @@ export default function HomePage() {
         onTryVoice={handleTryVoice}
       />
 
-      <main className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-6 px-4 py-8 lg:grid-cols-12">
+      <main className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12">
         <div
           ref={phoneSectionRef}
           className="order-1 w-full space-y-4 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:row-span-4"
@@ -1070,6 +1092,7 @@ export default function HomePage() {
       </main>
 
       <HowItWorksFooter />
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

@@ -138,11 +138,11 @@ export function BottomSheet({
                 <span>Safety Warning</span>
               </div>
             )}
-            <p className="text-[24px] font-extrabold leading-snug">
+            <p className="type-instruction leading-snug">
               {instructionText}
             </p>
             {missingVoiceNote && (
-              <p className="mt-2 rounded-xl bg-cream px-3 py-2 text-[18px] font-semibold text-indigo">
+              <p className="type-body mt-2 rounded-xl bg-cream px-3 py-2 font-semibold text-indigo">
                 {missingVoiceNote}
               </p>
             )}

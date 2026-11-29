@@ -168,6 +168,20 @@ export function Settings({
           </label>
         </div>
 
+        {/* Larger text accessibility toggle (1.25x scale) */}
+        <label className="type-body flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-indigo/20 bg-cream px-4 py-3 font-bold">
+          <span>Larger text (1.25x scale)</span>
+          <input
+            type="checkbox"
+            aria-label="Larger text"
+            checked={draft.largerText}
+            onChange={(e) =>
+              setDraft((p) => ({ ...p, largerText: e.target.checked }))
+            }
+            className="h-6 w-6 shrink-0 accent-indigo"
+          />
+        </label>
+
         {/* Demo mode toggle */}
         <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-indigo/20 bg-cream px-4 py-3 text-[18px] font-bold">
           <span>Demo mode (one-tap sample voice phrases)</span>
