@@ -6,7 +6,7 @@
 "use client";
 
 import { useRef, type ReactNode, type RefObject } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { AddressForm } from "@/components/screens/AddressForm";
 import { AddressList } from "@/components/screens/AddressList";
 import { Saved } from "@/components/screens/Saved";
@@ -59,42 +59,39 @@ export function PhoneFrame({
           ref={viewportRef}
           className="relative flex-1 overflow-hidden bg-cream p-4"
         >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={screen}
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.18 }}
-            >
-              {screen === "swiggy_home" && (
-                <SwiggyHome
-                  highlightTarget={highlightTarget}
-                  onSelectLocation={() => navigate("address_list")}
-                />
-              )}
+          <motion.div
+            key={screen}
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            {screen === "swiggy_home" && (
+              <SwiggyHome
+                highlightTarget={highlightTarget}
+                onSelectLocation={() => navigate("address_list")}
+              />
+            )}
 
-              {screen === "address_list" && (
-                <AddressList
-                  highlightTarget={highlightTarget}
-                  onAddAddress={() => navigate("address_form")}
-                  onBack={() => navigate("swiggy_home")}
-                />
-              )}
+            {screen === "address_list" && (
+              <AddressList
+                highlightTarget={highlightTarget}
+                onAddAddress={() => navigate("address_form")}
+                onBack={() => navigate("swiggy_home")}
+              />
+            )}
 
-              {screen === "address_form" && (
-                <AddressForm
-                  highlightTarget={highlightTarget}
-                  onSaveAddress={() => navigate("saved")}
-                  onBack={() => navigate("address_list")}
-                />
-              )}
+            {screen === "address_form" && (
+              <AddressForm
+                highlightTarget={highlightTarget}
+                onSaveAddress={() => navigate("saved")}
+                onBack={() => navigate("address_list")}
+              />
+            )}
 
-              {screen === "saved" && (
-                <Saved onBackHome={() => navigate("swiggy_home")} />
-              )}
-            </motion.div>
-          </AnimatePresence>
+            {screen === "saved" && (
+              <Saved onBackHome={() => navigate("swiggy_home")} />
+            )}
+          </motion.div>
 
           {overlay?.(viewportRef)}
         </div>

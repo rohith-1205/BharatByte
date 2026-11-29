@@ -1,15 +1,22 @@
 /**
  * BharatByte Main Page.
  * Coordinates Onboarding, Settings, KeyBanner, PhoneFrame, HelperBubble, BottomSheet,
- * SafetyCard, FamilyHandoff, SuccessCard, TranscriptPanel, failure fallbacks,
+ * SafetyCard, FamilyHandoff, SuccessCard, DemoPanel, TranscriptPanel, failure fallbacks,
  * 20-second silence encouragement, lib/engine, and lib/speech.
  */
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Globe, Info, Mic, MicOff, Settings as SettingsIcon } from "lucide-react";
+import {
+  Globe,
+  Info,
+  MicOff,
+  Play,
+  Settings as SettingsIcon,
+} from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { BottomSheet } from "@/components/BottomSheet";
+import { DemoPanel } from "@/components/DemoPanel";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
 import { HelperBubble } from "@/components/HelperBubble";
 import { KeyBanner } from "@/components/KeyBanner";
@@ -23,12 +30,15 @@ import {
   TranscriptPanel,
   type TranscriptEntry,
 } from "@/components/TranscriptPanel";
+import { DEMO_PAUSE_MS, type DemoScenario } from "@/lib/demo";
 import {
   createInitialState,
   handleUtterance,
+  type EngineResult,
   type EngineState,
 } from "@/lib/engine";
 import { swiggyChangeAddressGuide } from "@/lib/guides";
+import { SCREEN_NAMES } from "@/lib/messages";
 import {
   DEFAULT_PREFS,
   loadPrefs,
@@ -44,7 +54,6 @@ import {
   stopAllSpeech,
 } from "@/lib/speech";
 import type { Lang, LocalText, ScreenName } from "@/lib/types";
-import { SCREEN_NAMES } from "@/lib/messages";
 
 const IDLE_PROMPT: LocalText = {
   en: "Tap the mic and say 'Change address' to begin.",
@@ -70,13 +79,6 @@ const LANGUAGE_OPTIONS: Array<{ code: Lang; label: string }> = [
   { code: "hi", label: "हिन्दी" },
 ];
 
-const DEMO_PHRASES = [
-  { label: "Change address", text: "Change address" },
-  { label: "Done", text: "done" },
-  { label: "I'm stuck", text: "I'm stuck" },
-  { label: "OTP scam test", text: "Someone is asking for my OTP" },
-];
-
 const SILENCE_TIMEOUT_MS = 20_000;
 
 export default function HomePage() {
@@ -94,6 +96,7 @@ export default function HomePage() {
   const [highlightTarget, setHighlightTarget] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
 
   const [speechSupported, setSpeechSupported] = useState(true);
   const [micDenied, setMicDenied] = useState(false);
@@ -104,6 +107,7 @@ export default function HomePage() {
   const [activityTick, setActivityTick] = useState(0);
 
   const entryCounter = useRef(0);
+  const demoRunIdRef = useRef(0);
 
   // Restore saved preferences, check recognition support, and inspect /api/status.
   useEffect(() => {
@@ -129,6 +133,7 @@ export default function HomePage() {
       });
 
     return () => {
+      demoRunIdRef.current += 1;
       stopAllSpeech();
     };
   }, []);
@@ -138,21 +143,22 @@ export default function HomePage() {
     return `entry-${entryCounter.current}`;
   }, []);
 
-  const speakWithVoiceCheck = useCallback(
-    async (text: string, lang: Lang) => {
-      setMissingVoiceLang(null);
-      await speak(text, lang, {
-        onMissingVoice: () => {
-          setMissingVoiceLang(lang);
-        },
-      });
-    },
-    []
-  );
+  const speakWithVoiceCheck = useCallback(async (text: string, lang: Lang) => {
+    setMissingVoiceLang(null);
+    await speak(text, lang, {
+      onMissingVoice: () => {
+        setMissingVoiceLang(lang);
+      },
+    });
+  }, []);
 
-  // Gently encourage the user if silent for 20 seconds while guiding.
+  // Gently encourage the user if silent for 20 seconds while guiding (paused during demo playback).
   useEffect(() => {
-    if (engineState.mode !== "guiding" || isListening) {
+    if (
+      engineState.mode !== "guiding" ||
+      isListening ||
+      activeDemoId !== null
+    ) {
       return;
     }
 
@@ -179,13 +185,20 @@ export default function HomePage() {
     engineState.stepIndex,
     engineState.lang,
     isListening,
+    activeDemoId,
     activityTick,
     nextEntryId,
     speakWithVoiceCheck,
   ]);
 
-  function applyLanguage(lang: Lang) {
+  function stopDemoPlayback() {
+    demoRunIdRef.current += 1;
+    setActiveDemoId(null);
     stopAllSpeech();
+  }
+
+  function applyLanguage(lang: Lang) {
+    stopDemoPlayback();
     setIsListening(false);
     setMissingVoiceLang(null);
     setActivityTick((n) => n + 1);
@@ -203,10 +216,12 @@ export default function HomePage() {
     }
   }
 
-  async function processUtterance(rawText: string, confidence: number) {
-    setActivityTick((n) => n + 1);
+  function applyEngineResult(
+    result: EngineResult,
+    rawText: string,
+    isDemo: boolean
+  ) {
     const safeUserText = redact(rawText).trim();
-    const result = handleUtterance(engineState, rawText, confidence);
 
     setEngineState(result.state);
     setSafetyReason(result.safetyReason ?? null);
@@ -230,7 +245,7 @@ export default function HomePage() {
         next.push({
           id: nextEntryId(),
           speaker: "user",
-          text: safeUserText,
+          text: isDemo ? `(demo) user said: ${safeUserText}` : safeUserText,
           lang: result.state.lang,
         });
       }
@@ -242,11 +257,61 @@ export default function HomePage() {
       });
       return next;
     });
+  }
 
+  async function processUtterance(rawText: string, confidence: number) {
+    setActivityTick((n) => n + 1);
+    const result = handleUtterance(engineState, rawText, confidence);
+    applyEngineResult(result, rawText, false);
     await speakWithVoiceCheck(result.reply.text, result.reply.lang);
   }
 
+  async function playDemoScenario(scenario: DemoScenario) {
+    stopAllSpeech();
+    demoRunIdRef.current += 1;
+    const runId = demoRunIdRef.current;
+
+    let currentState = createInitialState(scenario.lang);
+    setEngineState(currentState);
+    setSafetyReason(null);
+    setUiScreen("swiggy_home");
+    setHighlightTarget(null);
+    setSheetOpen(true);
+    setActiveDemoId(scenario.id);
+    setDisplayText(IDLE_PROMPT[scenario.lang]);
+
+    for (let i = 0; i < scenario.utterances.length; i += 1) {
+      if (demoRunIdRef.current !== runId) return;
+
+      const utterance = scenario.utterances[i];
+      const result = handleUtterance(currentState, utterance, 1.0);
+      currentState = result.state;
+      applyEngineResult(result, utterance, true);
+
+      await speakWithVoiceCheck(result.reply.text, result.reply.lang);
+
+      if (demoRunIdRef.current !== runId) return;
+
+      if (i < scenario.utterances.length - 1) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, DEMO_PAUSE_MS);
+        });
+      }
+    }
+
+    if (demoRunIdRef.current === runId) {
+      setActiveDemoId(null);
+    }
+  }
+
+  function handleTryDemoClick() {
+    const nextPrefs = { ...prefs, demoMode: true };
+    setPrefs(nextPrefs);
+    savePrefs(nextPrefs);
+  }
+
   async function handleMicTap() {
+    stopDemoPlayback();
     setActivityTick((n) => n + 1);
     if (isListening) {
       stopAllSpeech();
@@ -281,7 +346,7 @@ export default function HomePage() {
   }
 
   function handlePause() {
-    stopAllSpeech();
+    stopDemoPlayback();
     setIsListening(false);
     setActivityTick((n) => n + 1);
   }
@@ -303,7 +368,7 @@ export default function HomePage() {
   }
 
   function handleRestart() {
-    stopAllSpeech();
+    stopDemoPlayback();
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
     setUiScreen("swiggy_home");
@@ -340,6 +405,9 @@ export default function HomePage() {
           sarvamConnected={sarvamConnected}
           onSave={(updated) => {
             setPrefs(updated);
+            if (!updated.demoMode) {
+              stopDemoPlayback();
+            }
             applyLanguage(updated.lang);
           }}
           onClose={() => setSettingsOpen(false)}
@@ -371,17 +439,27 @@ export default function HomePage() {
                   type="button"
                   onClick={() => applyLanguage(opt.code)}
                   aria-pressed={active}
-                  className={`inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-4 py-2 text-[18px] font-bold transition ${
-                    active
-                      ? "border-indigo bg-indigo text-white shadow"
-                      : "border-indigo/30 bg-cream text-[#1A1F36] hover:border-indigo"
-                  }`}
+                  className={`inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-4 py-2 text-[18px] font-bold transition ${active
+                    ? "border-indigo bg-indigo text-white shadow"
+                    : "border-indigo/30 bg-cream text-[#1A1F36] hover:border-indigo"
+                    }`}
                 >
                   <Globe className="h-5 w-5" aria-hidden="true" />
                   <span>{opt.label}</span>
                 </button>
               );
             })}
+
+            {!prefs.demoMode && (
+              <button
+                type="button"
+                onClick={handleTryDemoClick}
+                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-saffron px-4 py-2 text-[18px] font-extrabold text-[#1A1F36] shadow"
+              >
+                <Play className="h-5 w-5" aria-hidden="true" />
+                <span>Try demo</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -472,6 +550,14 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-4 lg:col-span-7">
+          {prefs.demoMode && (
+            <DemoPanel
+              activeScenarioId={activeDemoId}
+              onPlayScenario={(scenario) => void playDemoScenario(scenario)}
+              onStopScenario={stopDemoPlayback}
+            />
+          )}
+
           {!speechSupported && (
             <section
               aria-label="Browser voice notice"
@@ -539,30 +625,6 @@ export default function HomePage() {
             >
               {missingVoiceNote}
             </div>
-          )}
-
-          {prefs.demoMode && (
-            <section
-              aria-label="Demo mode quick phrases"
-              className="rounded-3xl border-2 border-saffron bg-white p-4 shadow"
-            >
-              <p className="mb-3 text-[18px] font-extrabold text-indigo">
-                Demo Mode: Tap a phrase to simulate voice
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {DEMO_PHRASES.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => void processUtterance(item.text, 1.0)}
-                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-2 text-[18px] font-bold text-[#1A1F36]"
-                  >
-                    <Mic className="h-5 w-5 text-indigo" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
           )}
 
           <TranscriptPanel entries={entries} />
