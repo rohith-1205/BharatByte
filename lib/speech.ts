@@ -5,6 +5,10 @@
  * switches to browser voice for the rest of the session and triggers the UI notice callback.
  * Never logs raw transcripts or audio anywhere.
  */
+import {
+  playDemoAudioIfPresent,
+  stopDemoAudio,
+} from "@/lib/demoAudio";
 import { recordWithSilenceDetection } from "@/lib/recorder";
 import { redact } from "@/lib/redact";
 import type { Lang } from "@/lib/types";
@@ -25,6 +29,7 @@ export interface ListenOptions {
 export interface SpeakOptions {
   onMissingVoice?: () => void;
   onSarvamSessionFallback?: () => void;
+  preferDemoAudio?: boolean;
 }
 
 export interface ListenResult {
@@ -292,6 +297,8 @@ export async function listenOnce(
 }
 
 function stopActiveSpeech(): void {
+  stopDemoAudio();
+
   if (activeAudioElement) {
     try {
       activeAudioElement.pause();
@@ -442,6 +449,11 @@ export async function speak(
 
   const safeText = redact(text).trim();
   if (!safeText) return;
+
+  if (options?.preferDemoAudio) {
+    const playedDemo = await playDemoAudioIfPresent(safeText, lang);
+    if (playedDemo) return;
+  }
 
   if (await isSarvamAvailable()) {
     const played = await speakWithSarvam(safeText, lang, options);

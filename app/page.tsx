@@ -148,17 +148,21 @@ export default function HomePage() {
     return `entry-${entryCounter.current}`;
   }, []);
 
-  const speakWithVoiceCheck = useCallback(async (text: string, lang: Lang) => {
-    setMissingVoiceLang(null);
-    await speak(text, lang, {
-      onMissingVoice: () => {
-        setMissingVoiceLang(lang);
-      },
-      onSarvamSessionFallback: () => {
-        setUsingBrowserVoice(true);
-      },
-    });
-  }, []);
+  const speakWithVoiceCheck = useCallback(
+    async (text: string, lang: Lang, forceDemoAudio = false) => {
+      setMissingVoiceLang(null);
+      await speak(text, lang, {
+        preferDemoAudio: forceDemoAudio || prefs.demoMode,
+        onMissingVoice: () => {
+          setMissingVoiceLang(lang);
+        },
+        onSarvamSessionFallback: () => {
+          setUsingBrowserVoice(true);
+        },
+      });
+    },
+    [prefs.demoMode]
+  );
 
   // Gently encourage the user if silent for 20 seconds while guiding (paused during demo playback).
   useEffect(() => {
@@ -310,7 +314,7 @@ export default function HomePage() {
       currentState = result.state;
       applyEngineResult(result, utterance, true);
 
-      await speakWithVoiceCheck(result.reply.text, result.reply.lang);
+      await speakWithVoiceCheck(result.reply.text, result.reply.lang, true);
 
       if (demoRunIdRef.current !== runId) return;
 

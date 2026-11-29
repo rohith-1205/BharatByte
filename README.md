@@ -17,7 +17,8 @@ docker compose up
 Then open **http://localhost:3000** in **Google Chrome**.
 
 - **No API keys required:** BharatByte starts and runs the full core flow offline/keyless using the browser Web Speech API (`SpeechRecognition` + `speechSynthesis`) and deterministic rule-based matching.
-- **Optional Sarvam upgrade:** To improve Indian-language speech recognition and synthesis, copy `.env.example` to `.env` and set `SARVAM_API_KEY`. If omitted, the app runs normally in free browser-voice mode.
+- **Pre-generated demo audio:** Demo mode reply audio is pre-generated with Sarvam Bulbul via `npm run demo:audio` (`scripts/generate-demo-audio.ts`) into `public/demo/audio/` with a `manifest.json` index so demo scenarios sound natural even without API keys (falling back to the normal speech path for any uncached line).
+- **Optional Sarvam upgrade:** To improve live Indian-language speech recognition and synthesis, copy `.env.example` to `.env` and set `SARVAM_API_KEY`. If omitted, the app runs normally in free browser-voice mode.
 - **Local dev without Docker:** `npm install && npm run dev` (or `npm test` to run the Vitest suite).
 
 ---
