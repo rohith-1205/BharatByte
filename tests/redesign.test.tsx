@@ -186,4 +186,75 @@ describe("BharatByte redesigned workspace", () => {
       expect(familyCard).toHaveAttribute("data-feature-active", "true");
     });
   });
+
+  it("defers Onboarding until voice is tapped and shows a single SuccessCard without stacked BottomSheet on completion", async () => {
+    window.localStorage.setItem(
+      "bharatbyte_prefs_v1",
+      JSON.stringify({
+        onboarded: false,
+        lang: "en",
+        contactName: "",
+        contactPhone: "",
+        contactConsent: false,
+        demoMode: false,
+        pilotMode: false,
+        largerText: false,
+      })
+    );
+
+    render(<HomePage />);
+
+    // First load shows Hero immediately, NOT onboarding dialog
+    expect(
+      screen.getByText(
+        "When an app confuses your parents, BharatByte talks them through it."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Welcome to BharatByte setup" })
+    ).toBeNull();
+
+    // Tapping "Try it with your voice" opens onboarding for first-time user
+    fireEvent.click(screen.getByRole("button", { name: "Try it with your voice" }));
+    expect(
+      screen.getByRole("dialog", { name: "Welcome to BharatByte setup" })
+    ).toBeInTheDocument();
+
+    // Choose Hindi in onboarding -> opens Voice helper sheet with Hindi + English subtitle
+    fireEvent.click(screen.getByRole("button", { name: "हिंदी" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start BharatByte" }));
+
+    const sheet = await screen.findByRole("region", {
+      name: "Voice helper sheet",
+    });
+    expect(
+      within(sheet).getByText(
+        "Tap the mic and ask about Swiggy address, WhatsApp video call, or Uber."
+      )
+    ).toBeInTheDocument();
+
+    // Complete 4-step guide -> only SuccessCard shows (BottomSheet hidden on done)
+    speechMocks.listenOnce
+      .mockResolvedValueOnce({ text: "change address", confidence: 0.95 })
+      .mockResolvedValueOnce({ text: "done", confidence: 0.95 })
+      .mockResolvedValueOnce({ text: "done", confidence: 0.95 })
+      .mockResolvedValueOnce({ text: "done", confidence: 0.95 })
+      .mockResolvedValueOnce({ text: "done", confidence: 0.95 });
+
+    for (let i = 0; i < 5; i += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+      await waitFor(() =>
+        expect(speechMocks.speak).toHaveBeenCalledTimes(i + 1)
+      );
+    }
+
+    expect(
+      screen.getByRole("region", { name: "Success card" })
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", { name: "Voice helper sheet" })
+      ).toBeNull();
+    });
+  });
 });

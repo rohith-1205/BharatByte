@@ -1,14 +1,19 @@
 /**
  * Scripted Demo mode scenarios for BharatByte across Swiggy, WhatsApp, Uber, and Scam alerts.
- * Allows anyone to watch the full voice-first flows without needing a microphone.
+ * Each utterance pairs spoken text with an English subtitle so judges can follow every turn.
  */
 import type { Lang } from "@/lib/types";
+
+export interface DemoUtterance {
+  text: string;
+  en: string;
+}
 
 export interface DemoScenario {
   id: "tamil" | "hindi" | "mixed_english" | "scam" | "whatsapp_ta" | "uber_hi";
   label: string;
   lang: Lang;
-  utterances: string[];
+  utterances: DemoUtterance[];
 }
 
 export const DEMO_PAUSE_MS = 2500;
@@ -19,13 +24,19 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     label: "1. Tamil (Swiggy)",
     lang: "ta",
     utterances: [
-      "Swiggy-la address maathanum, epdi?",
-      "ஆச்சு",
-      "Add address இல்ல, Home Work தான் இருக்கு",
-      "ஆச்சு",
-      "புரியல",
-      "ஆச்சு",
-      "ஆச்சு",
+      {
+        text: "Swiggy-la address maathanum, epdi?",
+        en: "I want to change my address on Swiggy, how do I do it?",
+      },
+      { text: "ஆச்சு", en: "Done" },
+      {
+        text: "Add address இல்ல, Home Work தான் இருக்கு",
+        en: "There is no Add address, only Home and Work are there",
+      },
+      { text: "ஆச்சு", en: "Done" },
+      { text: "புரியல", en: "I don't understand" },
+      { text: "ஆச்சு", en: "Done" },
+      { text: "ஆச்சு", en: "Done" },
     ],
   },
   {
@@ -33,12 +44,15 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     label: "2. Hindi (Swiggy)",
     lang: "hi",
     utterances: [
-      "Swiggy mein address badalna hai",
-      "हो गया",
-      "समझ नहीं आया",
-      "हो गया",
-      "हो गया",
-      "हो गया",
+      {
+        text: "Swiggy mein address badalna hai",
+        en: "I need to change my address in Swiggy",
+      },
+      { text: "हो गया", en: "Done" },
+      { text: "समझ नहीं आया", en: "I didn't understand" },
+      { text: "हो गया", en: "Done" },
+      { text: "हो गया", en: "Done" },
+      { text: "हो गया", en: "Done" },
     ],
   },
   {
@@ -46,13 +60,19 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     label: "3. Mixed English",
     lang: "en",
     utterances: [
-      "I want to change my Swiggy address, kaise karu?",
-      "done",
-      "I'm stuck",
-      "I see Home, Work and Add address",
-      "done",
-      "done",
-      "done",
+      {
+        text: "I want to change my Swiggy address, kaise karu?",
+        en: "I want to change my Swiggy address, how do I do it?",
+      },
+      { text: "done", en: "Done" },
+      { text: "I'm stuck", en: "I'm stuck" },
+      {
+        text: "I see Home, Work and Add address",
+        en: "I see Home, Work and Add address",
+      },
+      { text: "done", en: "Done" },
+      { text: "done", en: "Done" },
+      { text: "done", en: "Done" },
     ],
   },
   {
@@ -60,8 +80,11 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     label: "4. Scam",
     lang: "ta",
     utterances: [
-      "Oruthar bank-la irundhu phone panni OTP kekkaranga",
-      "help me",
+      {
+        text: "Oruthar bank-la irundhu phone panni OTP kekkaranga",
+        en: "Someone called from the bank and is asking for my OTP",
+      },
+      { text: "help me", en: "Help me" },
     ],
   },
   {
@@ -69,11 +92,14 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     label: "5. WhatsApp (Tamil)",
     lang: "ta",
     utterances: [
-      "Amma-ku video call pannanum",
-      "ஆச்சு",
-      "ஆச்சு",
-      "ஆச்சு",
-      "ஆச்சு",
+      {
+        text: "Amma-ku video call pannanum",
+        en: "I want to make a video call to Amma",
+      },
+      { text: "ஆச்சு", en: "Done" },
+      { text: "ஆச்சு", en: "Done" },
+      { text: "ஆச்சு", en: "Done" },
+      { text: "ஆச்சு", en: "Done" },
     ],
   },
   {
@@ -81,11 +107,11 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     label: "6. Uber (Hindi)",
     lang: "hi",
     utterances: [
-      "मुझे ऑटो बुक करना है",
-      "हो गया",
-      "हो गया",
-      "हो गया",
-      "हो गया",
+      { text: "मुझे ऑटो बुक करना है", en: "I want to book an auto" },
+      { text: "हो गया", en: "Done" },
+      { text: "हो गया", en: "Done" },
+      { text: "हो गया", en: "Done" },
+      { text: "हो गया", en: "Done" },
     ],
   },
 ];

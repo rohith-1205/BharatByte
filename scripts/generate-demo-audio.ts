@@ -59,7 +59,7 @@ export function collectDemoReplyLines(): DemoReplyLine[] {
   for (const scenario of DEMO_SCENARIOS) {
     let state = createInitialState(scenario.lang);
     for (const utterance of scenario.utterances) {
-      const result = handleUtterance(state, utterance, 1.0);
+      const result = handleUtterance(state, utterance.text, 1.0);
       state = result.state;
       add(result.reply.lang, result.reply.text);
     }

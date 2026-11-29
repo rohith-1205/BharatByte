@@ -1,11 +1,12 @@
 /**
  * Framer Motion pulsing saffron (#F28C28) glow ring wrapper.
  * Adds both an animated glow and a dashed outline + "Tap here" badge so
- * highlighting never relies on colour alone.
+ * highlighting never relies on colour alone, and scrolls the active target
+ * inside the phone viewport so it sits cleanly above the bottom sheet.
  */
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowDown } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -15,8 +16,29 @@ interface HighlightWrapProps {
 }
 
 export function HighlightWrap({ active, children }: HighlightWrapProps) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const node = wrapRef.current;
+    if (!node) return;
+
+    const scrollParent = node.closest(
+      '[data-phone-scroll="true"]'
+    ) as HTMLElement | null;
+
+    if (scrollParent && typeof scrollParent.scrollTo === "function") {
+      const targetTop = Math.max(0, node.offsetTop - 16);
+      scrollParent.scrollTo({ top: targetTop, behavior: "smooth" });
+      return;
+    }
+
+    node.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [active]);
+
   return (
     <motion.div
+      ref={wrapRef}
       data-highlighted={active ? "true" : "false"}
       className={`relative rounded-2xl ${
         active ? "border-2 border-dashed border-indigo p-0.5" : ""

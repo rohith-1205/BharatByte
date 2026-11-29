@@ -18,6 +18,7 @@ import {
   Settings as SettingsIcon,
   Sparkles,
   Square,
+  X,
 } from "lucide-react";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { BharatByteMark } from "@/components/BharatByteMark";
@@ -28,7 +29,6 @@ import { FeatureChips, type ActiveFeatureId } from "@/components/FeatureChips";
 import { HelperBubble } from "@/components/HelperBubble";
 import { HeroSection } from "@/components/HeroSection";
 import { HowItWorksFooter } from "@/components/HowItWorksFooter";
-import { KeyBanner } from "@/components/KeyBanner";
 import { Onboarding } from "@/components/Onboarding";
 import { PhoneFrame } from "@/components/PhoneFrame";
 import { PilotConsent } from "@/components/PilotConsent";
@@ -56,7 +56,13 @@ import {
   getGuideById,
   swiggyChangeAddressGuide,
 } from "@/lib/guides";
-import { APP_DISPLAY_NAMES, SCREEN_NAMES } from "@/lib/messages";
+import {
+  APP_DISPLAY_NAMES,
+  MESSAGES,
+  SCREEN_NAMES,
+  formatSafetyReply,
+  formatScreenConfirmReply,
+} from "@/lib/messages";
 import {
   createPilotSession,
   recordPilotTurn,
@@ -120,9 +126,14 @@ const STORY_SPEAKER_LABEL: Record<DemoScenario["id"], string> = {
   uber_hi: "Ramesh said",
 };
 
+const EXAMPLE_USER_SUBTITLES: Record<string, string> = {
+  "Swiggy address maathanum": "I want to change my Swiggy address",
+  "Amma-ku video call pannanum": "I want to make a video call to Amma",
+  "मुझे ऑटो बुक करना है": "I want to book an auto",
+};
+
 export default function HomePage() {
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
-  const [hydrated, setHydrated] = useState(false);
   const [sarvamConnected, setSarvamConnected] = useState(false);
   const [llmAvailable, setLlmAvailable] = useState(false);
   const [visionAvailable, setVisionAvailable] = useState(false);
@@ -130,6 +141,9 @@ export default function HomePage() {
   const [isReadingScreenshot, setIsReadingScreenshot] = useState(false);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [pendingVoiceAfterOnboarding, setPendingVoiceAfterOnboarding] =
+    useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pilotSession, setPilotSession] = useState<PilotSession | null>(null);
   const [pilotConsentOpen, setPilotConsentOpen] = useState(false);
@@ -153,6 +167,9 @@ export default function HomePage() {
   const [missingVoiceLang, setMissingVoiceLang] = useState<Lang | null>(null);
   const [showTextFallback, setShowTextFallback] = useState(false);
   const [displayText, setDisplayText] = useState<string>(IDLE_PROMPT.en);
+  const [displayEnglishText, setDisplayEnglishText] = useState<string | null>(
+    null
+  );
   const [entries, setEntries] = useState<TranscriptEntry[]>([]);
   const [activityTick, setActivityTick] = useState(0);
 
@@ -167,10 +184,10 @@ export default function HomePage() {
     setPrefs(saved);
     setEngineState((prev) => ({ ...prev, lang: saved.lang }));
     setDisplayText(IDLE_PROMPT[saved.lang]);
+    setDisplayEnglishText(saved.lang !== "en" ? IDLE_PROMPT.en : null);
     if (saved.pilotMode) {
       setPilotConsentOpen(true);
     }
-    setHydrated(true);
 
     const supported = isRecognitionSupported();
     setSpeechSupported(supported);
@@ -289,11 +306,15 @@ export default function HomePage() {
 
     if (engineState.mode === "idle") {
       setDisplayText(IDLE_PROMPT[lang]);
+      setDisplayEnglishText(lang !== "en" ? IDLE_PROMPT.en : null);
     } else if (engineState.mode === "guiding") {
       const active =
         getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
       const step = active.steps[engineState.stepIndex];
-      if (step) setDisplayText(step.instruction_text[lang]);
+      if (step) {
+        setDisplayText(step.instruction_text[lang]);
+        setDisplayEnglishText(lang !== "en" ? step.instruction_text.en : null);
+      }
     }
   }
 
@@ -342,15 +363,57 @@ export default function HomePage() {
     };
   }
 
+  function resolveEnglishReplySubtitle(
+    prevState: EngineState,
+    result: EngineResult,
+    safeUserText: string
+  ): string | null {
+    if (result.reply.lang === "en") return null;
+
+    if (result.reply.kind === "safety") {
+      return formatSafetyReply("en", result.safetyReason ?? null);
+    }
+    if (result.reply.kind === "handoff") {
+      return MESSAGES.handoffMessage.en;
+    }
+    if (result.reply.kind === "success") {
+      return MESSAGES.successDone.en;
+    }
+
+    const active = getGuideById(result.state.guideId) ?? swiggyChangeAddressGuide;
+    const step = active.steps[result.state.stepIndex] ?? active.steps[0];
+
+    if (result.reply.kind === "instruction") {
+      const cmd = detectCommand(safeUserText);
+      return cmd === "simplify" ? step.simple_text.en : step.instruction_text.en;
+    }
+    if (result.reply.kind === "confirm") {
+      return formatScreenConfirmReply("en", step.screen, step.instruction_text.en);
+    }
+
+    return handleUtterance({ ...prevState, lang: "en" }, safeUserText, 1.0, "en")
+      .reply.text;
+  }
+
   function applyEngineResult(
     prevState: EngineState,
     result: EngineResult,
     rawText: string,
     isDemo: boolean,
-    speakerLabel?: string
+    speakerLabel?: string,
+    userEnglishSubtitle?: string | null
   ) {
     const safeUserText = redact(rawText).trim();
     const trace = buildTurnTrace(prevState, result, safeUserText);
+    const replyEnglish = resolveEnglishReplySubtitle(
+      prevState,
+      result,
+      safeUserText
+    );
+    const computedUserSub =
+      userEnglishSubtitle ??
+      EXAMPLE_USER_SUBTITLES[safeUserText] ??
+      null;
 
     setEngineState(result.state);
     setSafetyReason(result.safetyReason ?? null);
@@ -368,6 +431,7 @@ export default function HomePage() {
     }
     setShowTextFallback((prev) => prev || result.showTextFallback);
     setDisplayText(result.reply.text);
+    setDisplayEnglishText(replyEnglish);
 
     setEntries((prev) => {
       const next = [...prev];
@@ -376,7 +440,9 @@ export default function HomePage() {
           id: nextEntryId(),
           speaker: "user",
           speakerLabel: speakerLabel ?? "You said",
-          text: isDemo ? `(demo) user said: ${safeUserText}` : safeUserText,
+          isDemo,
+          text: safeUserText,
+          englishSubtitle: computedUserSub,
           lang: result.state.lang,
         });
       }
@@ -384,6 +450,7 @@ export default function HomePage() {
         id: nextEntryId(),
         speaker: "assistant",
         text: result.reply.text,
+        englishSubtitle: replyEnglish,
         lang: result.reply.lang,
         replyKind: result.reply.kind,
         usedAiAssist: result.usedAiAssist,
@@ -448,21 +515,23 @@ export default function HomePage() {
     setActiveDemoId(scenario.id);
     setDemoProgress({ current: 0, total: scenario.utterances.length });
     setDisplayText(IDLE_PROMPT[scenario.lang]);
+    setDisplayEnglishText(scenario.lang !== "en" ? IDLE_PROMPT.en : null);
 
     for (let i = 0; i < scenario.utterances.length; i += 1) {
       if (demoRunIdRef.current !== runId) return;
 
       const prevState = currentState;
       const utterance = scenario.utterances[i];
-      const result = handleUtterance(currentState, utterance, 1.0);
+      const result = handleUtterance(currentState, utterance.text, 1.0);
       currentState = result.state;
       setDemoProgress({ current: i + 1, total: scenario.utterances.length });
       applyEngineResult(
         prevState,
         result,
-        utterance,
+        utterance.text,
         true,
-        STORY_SPEAKER_LABEL[scenario.id]
+        STORY_SPEAKER_LABEL[scenario.id],
+        utterance.en
       );
 
       await speakWithVoiceCheck(result.reply.text, result.reply.lang, true);
@@ -506,14 +575,23 @@ export default function HomePage() {
     }
   }
 
+  function openVoiceHelperOrOnboarding() {
+    setHasOpenedBubble(true);
+    if (!prefs.onboarded) {
+      setPendingVoiceAfterOnboarding(true);
+      setOnboardingOpen(true);
+      return;
+    }
+    setSheetOpen(true);
+  }
+
   function handleTryVoice() {
     stopDemoPlayback();
-    setHasOpenedBubble(true);
-    setSheetOpen(true);
     phoneSectionRef.current?.scrollIntoView?.({
       behavior: "smooth",
       block: "start",
     });
+    openVoiceHelperOrOnboarding();
   }
 
   function handlePilotAgree() {
@@ -644,6 +722,9 @@ export default function HomePage() {
     setUiScreen(step.screen);
     setHighlightTarget(step.target);
     setDisplayText(step.instruction_text[engineState.lang]);
+    setDisplayEnglishText(
+      engineState.lang !== "en" ? step.instruction_text.en : null
+    );
     setActivityTick((n) => n + 1);
   }
 
@@ -655,6 +736,7 @@ export default function HomePage() {
     setUiScreen("phone_home");
     setHighlightTarget(null);
     setDisplayText(IDLE_PROMPT[prefs.lang]);
+    setDisplayEnglishText(prefs.lang !== "en" ? IDLE_PROMPT.en : null);
     setActivityTick((n) => n + 1);
   }
 
@@ -694,42 +776,50 @@ export default function HomePage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-cream text-[#1A1F36]">
-      {hydrated && !prefs.onboarded && (
+      {onboardingOpen && (
         <Onboarding
           initialPrefs={prefs}
           onComplete={(updated) => {
             setPrefs(updated);
             setEngineState((prev) => ({ ...prev, lang: updated.lang }));
             setDisplayText(IDLE_PROMPT[updated.lang]);
+            setDisplayEnglishText(
+              updated.lang !== "en" ? IDLE_PROMPT.en : null
+            );
+            setOnboardingOpen(false);
+            if (pendingVoiceAfterOnboarding) {
+              setPendingVoiceAfterOnboarding(false);
+              setSheetOpen(true);
+            }
           }}
         />
       )}
 
-      {settingsOpen && (
-        <Settings
-          isOpen={settingsOpen}
-          prefs={prefs}
-          sarvamConnected={sarvamConnected}
-          onSave={(updated) => {
-            setPrefs(updated);
-            if (!updated.demoMode) {
-              stopDemoPlayback();
-            }
-            if (updated.pilotMode && !pilotSession) {
-              setPilotConsentOpen(true);
-            } else if (!updated.pilotMode && pilotSession) {
-              const ended: PilotSession = {
-                ...pilotSession,
-                endTime: new Date().toISOString(),
-              };
-              savePilotSession(ended);
-              setPilotSession(null);
-            }
-            applyLanguage(updated.lang);
-          }}
-          onClose={() => setSettingsOpen(false)}
-        />
-      )}
+        {settingsOpen && (
+          <Settings
+            isOpen={settingsOpen}
+            prefs={prefs}
+            sarvamConnected={sarvamConnected}
+            onSave={(updated) => {
+              setPrefs(updated);
+              if (!updated.demoMode) {
+                stopDemoPlayback();
+              }
+              if (updated.pilotMode && !pilotSession) {
+                setPilotConsentOpen(true);
+              } else if (!updated.pilotMode && pilotSession) {
+                const ended: PilotSession = {
+                  ...pilotSession,
+                  endTime: new Date().toISOString(),
+                };
+                savePilotSession(ended);
+                setPilotSession(null);
+              }
+              applyLanguage(updated.lang);
+            }}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
 
       <PilotConsent
         isOpen={pilotConsentOpen}
@@ -739,12 +829,12 @@ export default function HomePage() {
       />
 
       <header className="bg-white/95 shadow-sm">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <BharatByteMark className="h-11 w-11 shrink-0" />
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="type-section tracking-tight text-indigo">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <BharatByteMark className="h-9 w-9 shrink-0" />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="type-body text-[calc(22px*var(--text-scale))] font-extrabold tracking-tight text-indigo">
                   BharatByte
                 </h1>
                 <button
@@ -752,7 +842,7 @@ export default function HomePage() {
                   onClick={() => setModeInfoOpen((prev) => !prev)}
                   aria-expanded={modeInfoOpen}
                   aria-label="Voice and AI mode status"
-                  className="type-chip inline-flex min-h-[44px] items-center gap-2 rounded-full border border-teal/50 bg-teal/10 px-3.5 py-1 font-extrabold text-[#062B27] transition hover:border-teal"
+                  className="type-meta inline-flex min-h-[44px] items-center gap-2 rounded-full border border-teal/50 bg-teal/10 px-3 py-1 font-extrabold text-[#062B27] transition hover:border-teal"
                 >
                   <span>
                     {sarvamConnected
@@ -760,14 +850,14 @@ export default function HomePage() {
                       : "Free browser voice"}
                   </span>
                   {llmAvailable && (
-                    <span className="type-meta inline-flex items-center gap-1 rounded-full bg-indigo px-2.5 py-0.5 font-bold text-white">
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo px-2 py-0.5 text-[12px] font-bold text-white">
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
                       <span>AI assist on</span>
                     </span>
                   )}
                 </button>
               </div>
-              <p className="type-body font-semibold text-[#0A6E62]">
+              <p className="type-meta font-semibold text-[#0A6E62]">
                 Fewer &apos;How do I do this?&apos; calls. More &apos;How are
                 you?&apos; calls.
               </p>
@@ -787,15 +877,15 @@ export default function HomePage() {
                   type="button"
                   onClick={() => applyLanguage(opt.code)}
                   aria-pressed={active}
-                  className={`type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl border px-4 py-2 font-bold transition ${
+                  className={`type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border px-3 py-2 font-bold transition ${
                     active
                       ? "border-indigo bg-indigo text-white shadow-sm"
                       : "border-[#E5DAC5] bg-cream text-[#1A1F36] hover:border-indigo"
                   }`}
                 >
-                  <Globe className="h-5 w-5" aria-hidden="true" />
+                  <Globe className="h-4 w-4" aria-hidden="true" />
                   <span>{opt.label}</span>
-                  {active && <Check className="h-5 w-5" aria-hidden="true" />}
+                  {active && <Check className="h-4 w-4" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -804,9 +894,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={handleTryDemoClick}
-                className="type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-saffron px-4 py-2 font-extrabold text-[#1A1F36] shadow-sm"
+                className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl bg-saffron px-3.5 py-2 font-extrabold text-[#1A1F36] shadow-sm"
               >
-                <Play className="h-5 w-5" aria-hidden="true" />
+                <Play className="h-4 w-4" aria-hidden="true" />
                 <span>Try demo</span>
               </button>
             )}
@@ -815,9 +905,9 @@ export default function HomePage() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open settings"
-              className="type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl border border-[#E5DAC5] bg-white px-4 py-2 font-bold text-indigo hover:border-indigo"
+              className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border border-[#E5DAC5] bg-white px-3.5 py-2 font-bold text-indigo hover:border-indigo"
             >
-              <SettingsIcon className="h-5 w-5" aria-hidden="true" />
+              <SettingsIcon className="h-4 w-4" aria-hidden="true" />
               <span>Settings</span>
             </button>
           </div>
@@ -827,7 +917,7 @@ export default function HomePage() {
           {modeInfoOpen && (
             <div
               role="status"
-              className="type-chip mx-auto mb-3 max-w-[1200px] rounded-[16px] border border-[#E5DAC5] bg-cream px-4 py-3 font-semibold text-[#1A1F36]"
+              className="type-chip mx-auto mb-3 max-w-[1200px] space-y-2 rounded-[16px] border border-[#E5DAC5] bg-cream px-4 py-3 font-semibold text-[#1A1F36]"
             >
               <p>
                 <strong>Keyless mode:</strong> Runs out of the box with zero API
@@ -839,13 +929,24 @@ export default function HomePage() {
                 optional <code>LLM_API_KEY</code> helps classify unclear
                 phrasing or screen photos—never deciding safety or steps.
               </p>
+              {!sarvamConnected && !bannerDismissed && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal/40 bg-white px-3 py-2 text-[#062B27]">
+                  <span className="type-meta font-bold">
+                    Running in free browser-voice mode. Demo mode available.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setBannerDismissed(true)}
+                    aria-label="Dismiss mode notice"
+                    className="type-meta inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#E5DAC5] bg-cream px-3 py-1 font-bold text-[#1A1F36]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    <span>Dismiss</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
-
-          <KeyBanner
-            visible={!sarvamConnected && !bannerDismissed}
-            onDismiss={() => setBannerDismissed(true)}
-          />
 
           {usingBrowserVoice && (
             <div
@@ -860,7 +961,7 @@ export default function HomePage() {
         {/* Subtle saffron-to-teal gradient ribbon under the header */}
         <div
           aria-hidden="true"
-          className="mt-2 h-[3px] w-full bg-gradient-to-r from-saffron via-[#F28C28] to-teal"
+          className="h-[3px] w-full bg-gradient-to-r from-saffron via-[#F28C28] to-teal"
         />
       </header>
 
@@ -878,6 +979,12 @@ export default function HomePage() {
             screen={uiScreen}
             highlightTarget={highlightTarget}
             contextLabel={phoneContextLabel}
+            hasBottomOverlay={
+              sheetOpen ||
+              engineState.mode === "safety" ||
+              engineState.mode === "handoff" ||
+              engineState.mode === "done"
+            }
             onScreenChange={(nextScreen) => {
               // Tapping inside the simulated app updates only the visual screen;
               // the guided spoken step advances when the user says "done".
@@ -885,24 +992,22 @@ export default function HomePage() {
             }}
             overlay={(containerRef) => (
               <>
-                {!sheetOpen && (
+                {!sheetOpen && engineState.mode !== "done" && (
                   <HelperBubble
                     constraintsRef={containerRef}
                     showTooltip={!hasOpenedBubble}
-                    onOpen={() => {
-                      setHasOpenedBubble(true);
-                      setSheetOpen(true);
-                    }}
+                    onOpen={openVoiceHelperOrOnboarding}
                   />
                 )}
 
                 <BottomSheet
-                  isOpen={sheetOpen}
+                  isOpen={sheetOpen && engineState.mode !== "done"}
                   mode={engineState.mode}
                   lang={engineState.lang}
                   stepIndex={engineState.stepIndex}
                   totalSteps={activeGuide.steps.length}
                   instructionText={displayText}
+                  englishSubtitle={displayEnglishText}
                   isListening={isListening}
                   showTextFallback={showTextFallback}
                   missingVoiceNote={missingVoiceNote}
@@ -953,145 +1058,145 @@ export default function HomePage() {
             )}
           />
 
-          {!speechSupported && (
-            <section
-              aria-label="Browser voice notice"
-              className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-            >
-              <div className="flex items-start gap-3">
-                <Info
-                  className="mt-1 h-7 w-7 shrink-0 text-indigo"
-                  aria-hidden="true"
-                />
-                <p className="text-[20px] font-bold text-[#1A1F36]">
-                  Voice works best in Google Chrome. You can still type below.
-                </p>
-              </div>
-              {!sheetOpen && (
-                <TextFallbackBar
-                  inputId="browser-fallback-input"
-                  onSubmitText={(text) =>
-                    void processUtterance(text, 1.0, null, true)
-                  }
-                  onDone={() => void processUtterance("done", 1.0)}
-                  onRepeat={() => void processUtterance("repeat", 1.0)}
-                  onHelp={() => void processUtterance("help me", 1.0)}
-                />
-              )}
-            </section>
-          )}
-
-          {micDenied && (
-            <section
-              aria-label="Microphone permission help"
-              className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-            >
-              <div className="flex items-start gap-3">
-                <MicOff
-                  className="mt-1 h-7 w-7 shrink-0 text-indigo"
-                  aria-hidden="true"
-                />
-                <div className="space-y-1 text-[18px]">
-                  <p className="font-extrabold text-indigo">
-                    Microphone access is turned off
-                  </p>
-                  <p className="font-medium text-[#1A1F36]">
-                    To turn it on, tap the lock or microphone icon next to the
-                    website address at the top of your browser, choose{" "}
-                    <strong>Allow</strong> for Microphone, and try again — or
-                    type below.
+            {!speechSupported && (
+              <section
+                aria-label="Browser voice notice"
+                className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+              >
+                <div className="flex items-start gap-3">
+                  <Info
+                    className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                    aria-hidden="true"
+                  />
+                  <p className="text-[20px] font-bold text-[#1A1F36]">
+                    Voice works best in Google Chrome. You can still type below.
                   </p>
                 </div>
-              </div>
-              {!sheetOpen && (
-                <TextFallbackBar
-                  inputId="mic-denied-fallback-input"
-                  onSubmitText={(text) =>
-                    void processUtterance(text, 1.0, null, true)
-                  }
-                  onDone={() => void processUtterance("done", 1.0)}
-                  onRepeat={() => void processUtterance("repeat", 1.0)}
-                  onHelp={() => void processUtterance("help me", 1.0)}
-                />
-              )}
-            </section>
-          )}
+                {!sheetOpen && (
+                  <TextFallbackBar
+                    inputId="browser-fallback-input"
+                    onSubmitText={(text) =>
+                      void processUtterance(text, 1.0, null, true)
+                    }
+                    onDone={() => void processUtterance("done", 1.0)}
+                    onRepeat={() => void processUtterance("repeat", 1.0)}
+                    onHelp={() => void processUtterance("help me", 1.0)}
+                  />
+                )}
+              </section>
+            )}
 
-          {missingVoiceNote && !sheetOpen && (
-            <div
-              role="status"
-              className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
-            >
-              {missingVoiceNote}
-            </div>
-          )}
-        </div>
-
-        <div className="order-2 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
-          <FeatureChips activeFeature={activeFeature} />
-        </div>
-
-        <div className="order-3 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
-          {pilotSession && (
-            <section
-              aria-label="Pilot test session status"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <ClipboardList
-                  className="h-6 w-6 shrink-0 text-[#0A6E62]"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-[18px] font-extrabold text-indigo">
-                    Pilot session active: {pilotSession.participantCode}
-                  </p>
-                  <p className="text-[18px] text-[#334155]">
-                    Only anonymous counts are stored — no audio or transcripts.
-                  </p>
+            {micDenied && (
+              <section
+                aria-label="Microphone permission help"
+                className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+              >
+                <div className="flex items-start gap-3">
+                  <MicOff
+                    className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                    aria-hidden="true"
+                  />
+                  <div className="space-y-1 text-[18px]">
+                    <p className="font-extrabold text-indigo">
+                      Microphone access is turned off
+                    </p>
+                    <p className="font-medium text-[#1A1F36]">
+                      To turn it on, tap the lock or microphone icon next to the
+                      website address at the top of your browser, choose{" "}
+                      <strong>Allow</strong> for Microphone, and try again — or
+                      type below.
+                    </p>
+                  </div>
                 </div>
+                {!sheetOpen && (
+                  <TextFallbackBar
+                    inputId="mic-denied-fallback-input"
+                    onSubmitText={(text) =>
+                      void processUtterance(text, 1.0, null, true)
+                    }
+                    onDone={() => void processUtterance("done", 1.0)}
+                    onRepeat={() => void processUtterance("repeat", 1.0)}
+                    onHelp={() => void processUtterance("help me", 1.0)}
+                  />
+                )}
+              </section>
+            )}
+
+            {missingVoiceNote && !sheetOpen && (
+              <div
+                role="status"
+                className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
+              >
+                {missingVoiceNote}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href="/pilot"
-                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
-                >
-                  <ClipboardList className="h-5 w-5" aria-hidden="true" />
-                  <span>Pilot results</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={stopPilotSession}
-                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
-                >
-                  <Square className="h-5 w-5" aria-hidden="true" />
-                  <span>Stop pilot</span>
-                </button>
-              </div>
-            </section>
-          )}
+            )}
+          </div>
 
-          <TranscriptPanel
-            entries={entries}
-            onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
-          />
-        </div>
+          <div className="order-2 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
+            <FeatureChips activeFeature={activeFeature} />
+          </div>
 
-        <div
-          ref={demoSectionRef}
-          className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
-        >
-          <DemoPanel
-            activeScenarioId={activeDemoId}
-            progressCurrent={demoProgress.current}
-            progressTotal={demoProgress.total}
-            onPlayScenario={(scenario) => void playDemoScenario(scenario)}
-            onStopScenario={stopDemoPlayback}
-          />
-        </div>
-      </main>
+          <div className="order-3 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
+            {pilotSession && (
+              <section
+                aria-label="Pilot test session status"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
+              >
+                <div className="flex items-center gap-3">
+                  <ClipboardList
+                    className="h-6 w-6 shrink-0 text-[#0A6E62]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-[18px] font-extrabold text-indigo">
+                      Pilot session active: {pilotSession.participantCode}
+                    </p>
+                    <p className="text-[18px] text-[#334155]">
+                      Only anonymous counts are stored — no audio or transcripts.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/pilot"
+                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
+                  >
+                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                    <span>Pilot results</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={stopPilotSession}
+                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
+                  >
+                    <Square className="h-5 w-5" aria-hidden="true" />
+                    <span>Stop pilot</span>
+                  </button>
+                </div>
+              </section>
+            )}
 
-      <HowItWorksFooter />
+            <TranscriptPanel
+              entries={entries}
+              onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
+            />
+          </div>
+
+          <div
+            ref={demoSectionRef}
+            className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
+          >
+            <DemoPanel
+              activeScenarioId={activeDemoId}
+              progressCurrent={demoProgress.current}
+              progressTotal={demoProgress.total}
+              onPlayScenario={(scenario) => void playDemoScenario(scenario)}
+              onStopScenario={stopDemoPlayback}
+            />
+          </div>
+        </main>
+
+        <HowItWorksFooter />
       </div>
     </MotionConfig>
   );

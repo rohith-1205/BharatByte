@@ -6,7 +6,7 @@
 
 Millions of elderly Indians get stuck inside everyday smartphone apps—a moved button, an unexpected popup, or a confusing form—and end up either waiting for family to pick up the phone or trusting a stranger who asks for an OTP. **BharatByte** is a voice-first web prototype for the *"India Runs on Voice"* hackathon that guides elders step by step across **Swiggy**, **WhatsApp**, and **Uber** in Tamil, Hindi, English, or mixed speech, recovers calmly when the screen looks different, warns against common phone scams, and can draft a WhatsApp message to family when real human help is needed.
 
-**Live demo:** Open [http://localhost:3000](http://localhost:3000) after `docker compose up` (no microphone or API keys needed with **Try demo**). Repository: [https://github.com/rohith-1205/BharatByte](https://github.com/rohith-1205/BharatByte).
+**Live demo:** (Vercel link) · Repository: [https://github.com/rohith-1205/BharatByte](https://github.com/rohith-1205/BharatByte) (no microphone or API keys needed with **Try demo**).
 
 ---
 

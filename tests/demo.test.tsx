@@ -59,7 +59,7 @@ describe("Demo mode", () => {
     ]);
   });
 
-  it("plays the Scam scenario with 2.5s pauses and '(demo) user said:' logs", async () => {
+  it("plays the Scam scenario with 2.5s pauses, 'Demo' badges, and English subtitles", async () => {
     vi.useFakeTimers();
 
     render(<HomePage />);
@@ -77,23 +77,23 @@ describe("Demo mode", () => {
     });
 
     expect(
-      screen.getByText(
-        "(demo) user said: Oruthar bank-la irundhu phone panni OTP kekkaranga"
-      )
+      screen.getByText("Oruthar bank-la irundhu phone panni OTP kekkaranga")
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Someone called from the bank and is asking for my OTP")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Demo")).toBeInTheDocument();
     expect(
       screen.getByRole("alert", { name: "Safety warning card" })
     ).toBeInTheDocument();
 
-    expect(
-      screen.queryByText("(demo) user said: help me")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("help me")).not.toBeInTheDocument();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2500);
     });
 
-    expect(screen.getByText("(demo) user said: help me")).toBeInTheDocument();
+    expect(screen.getByText("help me")).toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: "Family handoff" })
     ).toBeInTheDocument();

@@ -58,6 +58,9 @@ describe("HomePage voice experience", () => {
       screen.getByRole("heading", { name: "BharatByte" })
     ).toBeInTheDocument();
     expect(screen.getByText("Live Conversation")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Voice and AI mode status" })
+    );
     await waitFor(() => {
       expect(
         screen.getByText(

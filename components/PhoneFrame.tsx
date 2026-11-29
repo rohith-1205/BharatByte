@@ -26,6 +26,7 @@ interface PhoneFrameProps {
   screen: ScreenName;
   highlightTarget: string | null;
   contextLabel?: string;
+  hasBottomOverlay?: boolean;
   onScreenChange?: (nextScreen: ScreenName) => void;
   overlay?: (containerRef: RefObject<HTMLDivElement | null>) => ReactNode;
 }
@@ -34,6 +35,7 @@ export function PhoneFrame({
   screen,
   highlightTarget,
   contextLabel = "Ready to help",
+  hasBottomOverlay = false,
   onScreenChange,
   overlay,
 }: PhoneFrameProps) {
@@ -81,18 +83,24 @@ export function PhoneFrame({
           </div>
         </div>
 
-        {/* Simulated app viewport + helper bubble/bottom sheet overlay */}
+        {/* Simulated app viewport (scrollable above bottom sheet) + fixed overlay slot */}
         <div
           ref={viewportRef}
-          className="relative flex-1 overflow-hidden bg-cream p-4"
+          className="relative flex-1 overflow-hidden bg-cream"
         >
-          <motion.div
-            key={screen}
-            initial={{ opacity: 0, x: 10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.18 }}
-            className="h-full"
+          <div
+            data-phone-scroll="true"
+            className={`h-full overflow-y-auto p-4 ${
+              hasBottomOverlay ? "pb-[320px]" : "pb-20"
+            }`}
           >
+            <motion.div
+              key={screen}
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.18 }}
+              className="min-h-full"
+            >
             {screen === "phone_home" && (
               <PhoneHome onOpenApp={(next) => navigate(next)} />
             )}
@@ -179,7 +187,8 @@ export function PhoneFrame({
             {screen === "uber_booked" && (
               <UberBooked onBackHome={() => navigate("uber_home")} />
             )}
-          </motion.div>
+            </motion.div>
+          </div>
 
           {overlay?.(viewportRef)}
         </div>

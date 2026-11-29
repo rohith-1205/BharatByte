@@ -1,38 +1,29 @@
 /**
  * Root App Router layout for BharatByte.
- * Loads Plus Jakarta Sans, Noto Sans Tamil, and Noto Sans Devanagari via next/font,
- * sets SEO & Open Graph metadata, and enforces the cream background.
+ * Self-hosts Plus Jakarta Sans, Noto Sans Tamil, and Noto Sans Devanagari via @fontsource
+ * so builds work cleanly offline / inside Docker with zero Google Fonts network dependency,
+ * sets SEO & Open Graph metadata with metadataBase, and enforces the cream background.
  */
 import type { Metadata } from "next";
-import {
-  Noto_Sans_Devanagari,
-  Noto_Sans_Tamil,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
+import "@fontsource/noto-sans-tamil/400.css";
+import "@fontsource/noto-sans-tamil/600.css";
+import "@fontsource/noto-sans-tamil/700.css";
+import "@fontsource/noto-sans-tamil/800.css";
+import "@fontsource/noto-sans-devanagari/400.css";
+import "@fontsource/noto-sans-devanagari/600.css";
+import "@fontsource/noto-sans-devanagari/700.css";
+import "@fontsource/noto-sans-devanagari/800.css";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-latin",
-  display: "swap",
-});
-
-const notoTamil = Noto_Sans_Tamil({
-  subsets: ["tamil"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-tamil",
-  display: "swap",
-});
-
-const notoDevanagari = Noto_Sans_Devanagari({
-  subsets: ["devanagari"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-devanagari",
-  display: "swap",
-});
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "BharatByte: voice help for India's elders",
   description:
     "When an app confuses your parents, BharatByte talks them through it in Tamil, Hindi, or English—with built-in scam protection and one-tap family help.",
@@ -56,10 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${plusJakarta.variable} ${notoTamil.variable} ${notoDevanagari.variable}`}
-    >
+    <html lang="en">
       <body className="min-h-screen bg-cream antialiased">{children}</body>
     </html>
   );

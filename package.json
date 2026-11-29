@@ -13,6 +13,9 @@
     "eval": "tsx eval/run-eval.ts"
   },
   "dependencies": {
+    "@fontsource/noto-sans-devanagari": "^5.3.0",
+    "@fontsource/noto-sans-tamil": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
     "framer-motion": "^12.0.0",
     "lucide-react": "^0.511.0",
     "next": "^15.3.0",

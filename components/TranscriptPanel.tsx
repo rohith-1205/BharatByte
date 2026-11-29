@@ -1,11 +1,11 @@
 /**
  * Live conversation panel styled as a right/left chat thread with BharatByteMark,
- * gentle Framer Motion bubble slide-in animations, safety (rose) & success (teal)
- * turn styling, clickable empty-state example chips, and an "Under the hood" toggle.
+ * English subtitles below Tamil/Hindi turns, "Demo" badge without text prefixes,
+ * smooth auto-scroll unless the user scrolled up, and an "Under the hood" toggle.
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Cpu, MessageSquare } from "lucide-react";
 import { motion } from "framer-motion";
 import { BharatByteMark } from "@/components/BharatByteMark";
@@ -23,7 +23,9 @@ export interface TranscriptEntry {
   id: string;
   speaker: "user" | "assistant";
   speakerLabel?: string;
+  isDemo?: boolean;
   text: string;
+  englishSubtitle?: string | null;
   lang: Lang;
   replyKind?: ReplyKind;
   usedAiAssist?: boolean;
@@ -52,6 +54,29 @@ export function TranscriptPanel({
   onExampleClick,
 }: TranscriptPanelProps) {
   const [showUnderHood, setShowUnderHood] = useState(false);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const userScrolledUpRef = useRef(false);
+
+  function handleListScroll() {
+    const el = listRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    userScrolledUpRef.current = distanceFromBottom > 40;
+  }
+
+  useEffect(() => {
+    if (entries.length === 0) {
+      userScrolledUpRef.current = false;
+      return;
+    }
+    const el = listRef.current;
+    if (el && !userScrolledUpRef.current) {
+      el.scrollTo?.({
+        top: el.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [entries.length]);
 
   return (
     <section
@@ -69,11 +94,10 @@ export function TranscriptPanel({
           onClick={() => setShowUnderHood((prev) => !prev)}
           aria-pressed={showUnderHood}
           aria-label="Toggle under the hood trace"
-          className={`type-chip inline-flex min-h-[48px] items-center gap-2 rounded-2xl border px-4 py-2 font-extrabold transition ${
-            showUnderHood
+          className={`type-chip inline-flex min-h-[48px] items-center gap-2 rounded-2xl border px-4 py-2 font-extrabold transition ${showUnderHood
               ? "border-indigo bg-indigo text-white shadow-sm"
               : "border-[#E5DAC5] bg-cream text-indigo hover:border-indigo"
-          }`}
+            }`}
         >
           <Cpu className="h-5 w-5" aria-hidden="true" />
           <span>Under the hood</span>
@@ -101,11 +125,19 @@ export function TranscriptPanel({
           </div>
         </div>
       ) : (
-        <ul className="mt-4 max-h-[540px] space-y-3 overflow-y-auto pr-1">
+        <ul
+          ref={listRef}
+          onScroll={handleListScroll}
+          className="mt-4 max-h-[540px] space-y-3 overflow-y-auto pr-1"
+        >
           {entries.map((entry) => {
             const isUser = entry.speaker === "user";
             const isSafety = !isUser && entry.replyKind === "safety";
             const isSuccess = !isUser && entry.replyKind === "success";
+            const showSubtitle =
+              Boolean(entry.englishSubtitle) &&
+              entry.englishSubtitle !== entry.text &&
+              (entry.lang !== "en" || isUser);
 
             const bubbleStyle = isUser
               ? "border-[#E8B878] bg-cream text-[#1A1F36]"
@@ -136,7 +168,12 @@ export function TranscriptPanel({
                       </span>
                     </span>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isUser && entry.isDemo && (
+                        <span className="type-meta rounded-full bg-saffron/35 px-2.5 py-0.5 font-extrabold text-[#1A1F36]">
+                          Demo
+                        </span>
+                      )}
                       {!isUser && entry.usedAiAssist && (
                         <span className="type-meta rounded-full bg-saffron/30 px-2.5 py-0.5 font-extrabold text-[#1A1F36]">
                           AI assist
@@ -151,6 +188,12 @@ export function TranscriptPanel({
                   <p className="type-body font-medium leading-relaxed">
                     {entry.text}
                   </p>
+
+                  {showSubtitle && (
+                    <p className="type-meta mt-1 font-medium text-[#475569]">
+                      {entry.englishSubtitle}
+                    </p>
+                  )}
 
                   {showUnderHood && !isUser && entry.trace && (
                     <div
