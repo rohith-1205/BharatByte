@@ -160,6 +160,7 @@ export default function HomePage() {
     createInitialState("en")
   );
   const [safetyReason, setSafetyReason] = useState<SafetyReason | null>(null);
+  const [scamFlagged, setScamFlagged] = useState(false); // remembers a scam warning fired, so "help me" afterwards sends a scam message
   const [lastReplyKind, setLastReplyKind] = useState<ReplyKind | null>(null);
   const [uiScreen, setUiScreen] = useState<ScreenName>("phone_home");
   const [highlightTarget, setHighlightTarget] = useState<string | null>(null);
@@ -494,6 +495,7 @@ export default function HomePage() {
 
     setEngineState(result.state);
     setSafetyReason(result.safetyReason ?? null);
+    if (result.safetyReason) setScamFlagged(true);
     setLastReplyKind(result.reply.kind);
     setHighlightTarget(result.highlightTarget);
     if (result.screen) {
@@ -583,6 +585,7 @@ export default function HomePage() {
   async function playDemoScenario(scenario: DemoScenario) {
     stopAllAudio();
     setListenNotice(null);
+    setScamFlagged(false);
     demoRunIdRef.current += 1;
     const runId = demoRunIdRef.current;
 
@@ -904,6 +907,7 @@ export default function HomePage() {
     stopDemoPlayback();
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
+    setScamFlagged(false);
     setLastReplyKind(null);
     setPendingConfirm(null);
     setListenNotice(null);
@@ -1239,6 +1243,8 @@ export default function HomePage() {
                             ? SCREEN_NAMES[currentStep.screen][engineState.lang]
                             : SCREEN_NAMES[uiScreen][engineState.lang]
                         }
+                        situation={scamFlagged ? "scam" : "stuck"}
+                        demoMode={prefs.demoMode}
                         contactName={prefs.contactName}
                         contactPhone={prefs.contactPhone}
                         contactConsent={prefs.contactConsent}

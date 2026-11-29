@@ -12,10 +12,22 @@ import { normalizeWhatsAppPhone } from "@/lib/prefs";
 import { redact } from "@/lib/redact";
 import type { Lang } from "@/lib/types";
 
+export type HandoffSituation = "stuck" | "scam";
+
+const DEMO_CONTACT_NAME = "Priya (demo)";
+
+const SCAM_MESSAGE: Record<Lang, string> = {
+  en: "Someone called asking for my OTP or PIN. Please call me now.",
+  ta: "யாரோ போன் செய்து என் OTP அல்லது PIN கேட்கிறார்கள். உடனே என்னை அழைக்கவும்.",
+  hi: "किसी ने कॉल करके मेरा OTP या PIN माँगा है। कृपया मुझे अभी कॉल करें।",
+};
+
 interface FamilyHandoffProps {
   lang: Lang;
   appName?: string;
   stepName: string;
+  situation?: HandoffSituation;
+  demoMode?: boolean;
   contactName: string;
   contactPhone: string;
   contactConsent: boolean;
@@ -23,11 +35,18 @@ interface FamilyHandoffProps {
   onOpenSettings: () => void;
 }
 
-function buildHandoffMessage(
+/**
+ * Formats the localized WhatsApp help message for either a stuck step or a scam call.
+ */
+export function buildHandoffMessage(
   lang: Lang,
   appName: string,
-  stepName: string
+  stepName: string,
+  situation: HandoffSituation = "stuck"
 ): string {
+  if (situation === "scam") {
+    return SCAM_MESSAGE[lang];
+  }
   const safeStep = redact(stepName);
   const safeApp = redact(appName);
   if (lang === "ta") {
@@ -43,6 +62,8 @@ export function FamilyHandoff({
   lang,
   appName = "Swiggy",
   stepName,
+  situation = "stuck",
+  demoMode = false,
   contactName,
   contactPhone,
   contactConsent,
@@ -51,7 +72,9 @@ export function FamilyHandoff({
 }: FamilyHandoffProps) {
   const cleanPhone = normalizeWhatsAppPhone(contactPhone);
   const canSend = contactConsent && cleanPhone.length >= 8;
-  const previewMessage = buildHandoffMessage(lang, appName, stepName);
+  const showDemoPreview = !canSend && demoMode;
+  const previewName = showDemoPreview ? DEMO_CONTACT_NAME : contactName;
+  const previewMessage = buildHandoffMessage(lang, appName, stepName, situation);
   const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
     previewMessage
   )}`;
@@ -74,14 +97,22 @@ export function FamilyHandoff({
 
       <div className="rounded-2xl border-2 border-teal/40 bg-cream p-4">
         <p className="text-[18px] font-bold text-indigo">
-          Message preview{contactName ? ` for ${contactName}` : ""}:
+          Message preview{previewName ? ` for ${previewName}` : ""}:
         </p>
         <p className="mt-1 text-[18px] font-medium leading-relaxed text-[#1A1F36]">
           {previewMessage}
         </p>
       </div>
 
-      {!canSend && (
+      {showDemoPreview && (
+        <div className="rounded-2xl border-2 border-teal bg-teal/15 p-4 text-[18px] font-medium text-[#1A1F36]">
+          <strong>Demo:</strong> nothing is sent. In real use, this opens
+          WhatsApp with the message for the family member saved at setup, and
+          only with the user&apos;s consent.
+        </div>
+      )}
+
+      {!canSend && !showDemoPreview && (
         <div className="rounded-2xl border-2 border-saffron bg-saffron/15 p-4 text-[18px] font-medium text-[#1A1F36]">
           No saved family contact or consent yet. Open{" "}
           <strong>Settings</strong> (gear icon at top) to add a WhatsApp number

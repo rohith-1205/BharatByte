@@ -17,9 +17,44 @@ import { redact } from "@/lib/redact";
 const SYSTEM_PROMPT =
   "You classify what an elderly user said into JSON only. Never write instructions or advice. Allowed intents: start_task, command, describe_screen, other.";
 
+const OUTPUT_KEYS_HINT =
+  'Return ONLY a JSON object with keys: intent ("start_task"|"command"|"describe_screen"|"other"), guide_id (string or null), command ("done"|"repeat"|"simplify"|"back"|"stuck"|"help" or null), matched_step_id (string or null), confidence (number 0-1).';
+
+const FULL_SYSTEM_PROMPT = `${SYSTEM_PROMPT} ${OUTPUT_KEYS_HINT}`;
+
+const NULLABLE_STRING = { anyOf: [{ type: "string" }, { type: "null" }] };
+
 const INTERPRET_TIMEOUT_MS = 5000;
 const ANTHROPIC_MODEL = "claude-haiku-5-5";
 const GEMINI_MODEL = "gemini-2.5-flash-lite";
+
+class UpstreamError extends Error {
+  constructor(
+    readonly provider: string,
+    readonly status: number,
+    readonly detail: string
+  ) {
+    super(`${provider} failed with status ${status}`);
+  }
+}
+
+/**
+ * Parses JSON directly, or extracts the object between the first "{" and last "}"
+ * so ```json markdown fences do not break parsing.
+ */
+function parseModelJson(raw: string): unknown {
+  const trimmed = raw.trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const firstBrace = trimmed.indexOf("{");
+    const lastBrace = trimmed.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(trimmed.slice(firstBrace, lastBrace + 1));
+    }
+    throw new Error("Invalid JSON from model");
+  }
+}
 
 function buildUserPrompt(payload: InterpretRequestPayload): string {
   return JSON.stringify({
@@ -34,115 +69,31 @@ function buildUserPrompt(payload: InterpretRequestPayload): string {
 async function callAnthropic(
   userPrompt: string,
   apiKey: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  useStructuredOutput = true
 ): Promise<unknown> {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: ANTHROPIC_MODEL,
-      max_tokens: 256,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userPrompt }],
-      output_config: {
-        format: {
-          type: "json_schema",
-          schema: {
-            type: "object",
-            properties: {
-              intent: {
-                type: "string",
-                enum: ["start_task", "command", "describe_screen", "other"],
-              },
-              guide_id: { type: ["string", "null"] },
-              command: {
-                type: ["string", "null"],
-                enum: [
-                  "done",
-                  "repeat",
-                  "simplify",
-                  "back",
-                  "stuck",
-                  "help",
-                  null,
-                ],
-              },
-              matched_step_id: { type: ["string", "null"] },
-              confidence: { type: "number" },
-            },
-            required: [
-              "intent",
-              "guide_id",
-              "command",
-              "matched_step_id",
-              "confidence",
-            ],
-            additionalProperties: false,
-          },
-        },
-      },
-    }),
-    signal,
-  });
-
-  if (!response.ok) {
-    throw new Error(`Anthropic failed with status ${response.status}`);
-  }
-
-  const data = (await response.json()) as {
-    content?: Array<{ text?: string }>;
+  const payload: Record<string, unknown> = {
+    model: ANTHROPIC_MODEL,
+    max_tokens: 256,
+    system: FULL_SYSTEM_PROMPT,
+    messages: [{ role: "user", content: userPrompt }],
   };
-  const rawJson = data.content?.[0]?.text;
-  if (!rawJson) {
-    throw new Error("Empty Anthropic response");
-  }
-  return JSON.parse(rawJson);
-}
 
-async function callGemini(
-  userPrompt: string,
-  apiKey: string,
-  signal: AbortSignal
-): Promise<unknown> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "x-goog-api-key": apiKey,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: SYSTEM_PROMPT }],
-      },
-      contents: [
-        {
-          role: "USER",
-          parts: [{ text: userPrompt }],
-        },
-      ],
-      generationConfig: {
-        temperature: 0,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "OBJECT",
+  if (useStructuredOutput) {
+    payload.output_config = {
+      format: {
+        type: "json_schema",
+        schema: {
+          type: "object",
           properties: {
             intent: {
-              type: "STRING",
+              type: "string",
               enum: ["start_task", "command", "describe_screen", "other"],
             },
-            guide_id: { type: "STRING", nullable: true },
-            command: {
-              type: "STRING",
-              nullable: true,
-              enum: ["done", "repeat", "simplify", "back", "stuck", "help"],
-            },
-            matched_step_id: { type: "STRING", nullable: true },
-            confidence: { type: "NUMBER" },
+            guide_id: NULLABLE_STRING,
+            command: NULLABLE_STRING,
+            matched_step_id: NULLABLE_STRING,
+            confidence: { type: "number" },
           },
           required: [
             "intent",
@@ -151,14 +102,97 @@ async function callGemini(
             "matched_step_id",
             "confidence",
           ],
+          additionalProperties: false,
         },
       },
+    };
+  }
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new UpstreamError("anthropic", response.status, detail);
+  }
+
+  const data = (await response.json()) as {
+    content?: Array<{ text?: string }>;
+  };
+  const rawJson = data.content?.find((block) => typeof block.text === "string")?.text;
+  if (!rawJson) {
+    throw new Error("Empty Anthropic response");
+  }
+  return parseModelJson(rawJson);
+}
+
+async function callGemini(
+  userPrompt: string,
+  apiKey: string,
+  signal: AbortSignal,
+  useStructuredOutput = true
+): Promise<unknown> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0,
+    responseMimeType: "application/json",
+  };
+
+  if (useStructuredOutput) {
+    generationConfig.responseSchema = {
+      type: "OBJECT",
+      properties: {
+        intent: {
+          type: "STRING",
+          enum: ["start_task", "command", "describe_screen", "other"],
+        },
+        guide_id: { type: "STRING", nullable: true },
+        command: { type: "STRING", nullable: true },
+        matched_step_id: { type: "STRING", nullable: true },
+        confidence: { type: "NUMBER" },
+      },
+      required: [
+        "intent",
+        "guide_id",
+        "command",
+        "matched_step_id",
+        "confidence",
+      ],
+    };
+  }
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "x-goog-api-key": apiKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: FULL_SYSTEM_PROMPT }],
+      },
+      contents: [
+        {
+          role: "USER",
+          parts: [{ text: userPrompt }],
+        },
+      ],
+      generationConfig,
     }),
     signal,
   });
 
   if (!response.ok) {
-    throw new Error(`Gemini failed with status ${response.status}`);
+    const detail = await response.text().catch(() => "");
+    throw new UpstreamError("gemini", response.status, detail);
   }
 
   const data = (await response.json()) as {
@@ -170,7 +204,31 @@ async function callGemini(
   if (!rawJson) {
     throw new Error("Empty Gemini response");
   }
-  return JSON.parse(rawJson);
+  return parseModelJson(rawJson);
+}
+
+/**
+ * Calls the configured LLM provider with structured output, retrying once
+ * without structured schema if the provider rejects the schema with HTTP 400.
+ */
+async function callProvider(
+  provider: "anthropic" | "gemini",
+  userPrompt: string,
+  apiKey: string,
+  signal: AbortSignal
+): Promise<unknown> {
+  const fn = provider === "anthropic" ? callAnthropic : callGemini;
+  try {
+    return await fn(userPrompt, apiKey, signal, true);
+  } catch (err) {
+    if (err instanceof UpstreamError && err.status === 400) {
+      console.warn(
+        `[interpret] ${err.provider} 400, retrying without schema: ${err.detail.slice(0, 300)}`
+      );
+      return await fn(userPrompt, apiKey, signal, false);
+    }
+    throw err;
+  }
 }
 
 function validateReferences(
@@ -218,10 +276,12 @@ export async function POST(request: Request) {
 
   try {
     const userPrompt = buildUserPrompt(body);
-    const rawResult =
-      provider === "anthropic"
-        ? await callAnthropic(userPrompt, apiKey, controller.signal)
-        : await callGemini(userPrompt, apiKey, controller.signal);
+    const rawResult = await callProvider(
+      provider,
+      userPrompt,
+      apiKey,
+      controller.signal
+    );
 
     const parsed = InterpretOutputSchema.safeParse(rawResult);
     if (!parsed.success) {
@@ -239,7 +299,15 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(parsed.data, { status: 200 });
-  } catch {
+  } catch (err) {
+    if (err instanceof UpstreamError) {
+      console.error(
+        `[interpret] ${err.provider} error ${err.status}: ${err.detail.slice(0, 300)}`
+      );
+    } else {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[interpret] failed: ${message}`);
+    }
     return NextResponse.json(
       { error: "Interpretation service unavailable" },
       { status: 502 }

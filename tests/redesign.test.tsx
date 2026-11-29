@@ -59,7 +59,7 @@ describe("BharatByte redesigned workspace", () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Watch it help Kamala (60 sec)" })
+      screen.getByRole("button", { name: "Watch it help Kamala" })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Try it with your voice" })

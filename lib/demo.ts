@@ -16,7 +16,8 @@ export interface DemoScenario {
   utterances: DemoUtterance[];
 }
 
-export const DEMO_PAUSE_MS = 2500;
+// short pause so the story keeps moving
+export const DEMO_PAUSE_MS = 1500;
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
   {

@@ -203,6 +203,21 @@ function clearlyDescribesScreen(
   return matchAny(text, SCREEN_DESCRIPTION_CUES) !== null && match.hits >= 1;
 }
 
+/**
+ * Detects Tamil or Devanagari script directly from characters typed/recognised,
+ * requiring at least 2 script code points so isolated marks never flip language.
+ */
+export function detectScriptLang(text: string): Lang | null {
+  let tamil = 0, devanagari = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code >= 0x0b80 && code <= 0x0bff) tamil += 1;
+    else if (code >= 0x0900 && code <= 0x097f) devanagari += 1;
+  }
+  if (tamil < 2 && devanagari < 2) return null;
+  return tamil >= devanagari ? "ta" : "hi";
+}
+
 function resolvePreferredLanguage(
   state: EngineState,
   detectedLang: Lang | null | undefined
@@ -436,7 +451,13 @@ export function handleUtterance(
     };
   }
 
-  const langResolution = resolvePreferredLanguage(state, detectedLang);
+  // Switch language immediately when idle text clearly uses Tamil or Devanagari script.
+  const scriptLang = detectScriptLang(text);
+  const heardLang = detectedLang ?? scriptLang;
+  const langResolution =
+    state.mode === "idle" && scriptLang && scriptLang !== state.lang
+      ? { lang: scriptLang, pendingLang: null, pendingLangCount: 0 }
+      : resolvePreferredLanguage(state, heardLang);
   const lang = langResolution.lang;
   const baseState: EngineState = {
     ...state,
@@ -471,6 +492,37 @@ export function handleUtterance(
 
   // 4. Multilingual command detection.
   const command = detectCommand(text);
+
+  // If the user said "stuck" (e.g. "illa") while also naming >= 2 buttons on the screen,
+  // jump straight to matching that screen instead of asking "What do you see?" again.
+  if (command === "stuck" && baseState.mode !== "idle") {
+    const describedScreen = findBestScreenMatch(text, activeGuide);
+    if (describedScreen && describedScreen.hits >= 2) {
+      const matchedStep = getStepAt(activeGuide, describedScreen.stepIndex);
+      return {
+        state: {
+          ...baseState,
+          guideId: activeGuide.guide_id,
+          mode: "guiding",
+          stepIndex: describedScreen.stepIndex,
+          mismatchCount: 0,
+        },
+        reply: {
+          text: formatScreenConfirmReply(
+            lang,
+            matchedStep.screen,
+            matchedStep.instruction_text[lang]
+          ),
+          lang,
+          kind: "confirm",
+        },
+        highlightTarget: matchedStep.target,
+        screen: matchedStep.screen,
+        showTextFallback: false,
+      };
+    }
+  }
+
   if (command) {
     return executeCommand(baseState, activeGuide, command);
   }

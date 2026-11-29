@@ -114,11 +114,11 @@ export function HeroSection({ onWatchKamala, onTryVoice }: HeroSectionProps) {
             <button
               type="button"
               onClick={onWatchKamala}
-              aria-label="Watch it help Kamala (60 sec)"
+              aria-label="Watch it help Kamala"
               className="type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-saffron px-6 py-3 font-extrabold text-[#1A1F36] shadow-sm transition hover:brightness-95"
             >
               <Play className="h-5 w-5" aria-hidden="true" />
-              <span>Watch it help Kamala (60 sec)</span>
+              <span>Watch it help Kamala</span>
             </button>
 
             <button
