@@ -58,6 +58,7 @@ interface BottomSheetProps {
   onRepeat: () => void;
   onPause: () => void;
   onHelp: () => void;
+  onResetTask?: () => void;
   onSubmitText: (text: string) => void;
   onConfirmPending?: () => void;
   onRetryListen?: () => void;
@@ -98,6 +99,7 @@ export function BottomSheet({
   onRepeat,
   onPause,
   onHelp,
+  onResetTask,
   onSubmitText,
   onConfirmPending,
   onRetryListen,
@@ -115,9 +117,13 @@ export function BottomSheet({
     lang !== "en" &&
     englishSubtitle !== instructionText;
   const progressLabel =
-    mode === "done"
-      ? `Step ${totalSteps} of ${totalSteps}`
-      : `Step ${Math.min(stepIndex + 1, totalSteps)} of ${totalSteps}`;
+    mode === "idle" || totalSteps <= 0
+      ? "Voice Helper"
+      : mode === "done"
+        ? `Step ${totalSteps} of ${totalSteps}`
+        : `Step ${Math.min(stepIndex + 1, totalSteps)} of ${totalSteps}`;
+  const showSwitchTask =
+    Boolean(onResetTask) && totalSteps > 0 && mode !== "idle" && !isSafety;
 
   const activeCaptionLang: Lang =
     pendingConfirm?.detectedLang ?? heardLang ?? lang;
@@ -174,27 +180,39 @@ export function BottomSheet({
             showScreenshotOption ||
             Boolean(pendingConfirm) ||
             editingHeard
-              ? "max-h-[60%]"
+              ? "max-h-[68%]"
               : hasCaptionArea
-                ? "max-h-[48%]"
-                : "max-h-[42%]"
+                ? "max-h-[60%]"
+                : "max-h-[54%]"
           } ${
             isSafety
               ? "border-[#9E1629] bg-rose text-white"
               : "border-indigo bg-white text-[#1A1F36]"
           }`}
         >
-          {/* Compact header row: step badge + hide button */}
+          {/* Compact header row: status/step badge + optional switch task + hide button */}
           <div className="flex items-center justify-between gap-2 pb-1.5">
-            <span
-              className={`type-chip rounded-full px-3 py-0.5 font-extrabold ${
-                isSafety
-                  ? "bg-white text-[#9E1629]"
-                  : "bg-saffron text-[#1A1F36]"
-              }`}
-            >
-              {progressLabel}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`type-chip rounded-full px-3 py-0.5 font-extrabold ${
+                  isSafety
+                    ? "bg-white text-[#9E1629]"
+                    : "bg-saffron text-[#1A1F36]"
+                }`}
+              >
+                {progressLabel}
+              </span>
+              {showSwitchTask && (
+                <button
+                  type="button"
+                  onClick={onResetTask}
+                  aria-label="Back to all apps"
+                  className="type-meta inline-flex min-h-[36px] items-center rounded-full border border-[#E5DAC5] bg-cream px-2.5 py-0.5 font-bold text-indigo"
+                >
+                  All apps
+                </button>
+              )}
+            </div>
 
             <button
               type="button"

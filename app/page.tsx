@@ -864,7 +864,25 @@ export default function HomePage() {
   }
 
   function returnToCurrentGuideStep() {
-    const active = getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
+    const active = engineState.guideId ? getGuideById(engineState.guideId) : null;
+    if (!active) {
+      setEngineState((prev) => ({
+        ...prev,
+        mode: "idle",
+        mismatchCount: 0,
+      }));
+      setSafetyReason(null);
+      setLastReplyKind(null);
+      setUiScreen("phone_home");
+      setHighlightTarget(null);
+      setDisplayText(IDLE_PROMPT[engineState.lang]);
+      setDisplayEnglishText(
+        engineState.lang !== "en" ? IDLE_PROMPT.en : null
+      );
+      setActivityTick((n) => n + 1);
+      return;
+    }
+
     const step = active.steps[engineState.stepIndex] ?? active.steps[0];
     setEngineState((prev) => ({
       ...prev,
@@ -900,10 +918,12 @@ export default function HomePage() {
     setActivityTick((n) => n + 1);
   }
 
-  const activeGuide =
-    getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
-  const currentStep =
-    activeGuide.steps[engineState.stepIndex] ?? activeGuide.steps[0];
+  const activeGuide = engineState.guideId
+    ? getGuideById(engineState.guideId)
+    : null;
+  const currentStep = activeGuide
+    ? (activeGuide.steps[engineState.stepIndex] ?? activeGuide.steps[0])
+    : null;
 
   const activeFeature: ActiveFeatureId =
     engineState.mode === "safety"
@@ -916,10 +936,14 @@ export default function HomePage() {
             ? "guide"
             : null;
 
-  const activeAppName = APP_DISPLAY_NAMES[activeGuide.app_id] ?? "App";
-  const shortTask = SHORT_GUIDE_TITLE[activeGuide.guide_id] ?? "Guide";
+  const activeAppName = activeGuide
+    ? (APP_DISPLAY_NAMES[activeGuide.app_id] ?? "App")
+    : "Phone";
+  const shortTask = activeGuide
+    ? (SHORT_GUIDE_TITLE[activeGuide.guide_id] ?? "Guide")
+    : "Helper";
   const phoneContextLabel =
-    engineState.mode === "idle"
+    engineState.mode === "idle" || !activeGuide
       ? "Ready to help"
       : engineState.mode === "safety"
         ? "Safety check · Scam warning"
@@ -1164,7 +1188,7 @@ export default function HomePage() {
                       mode={engineState.mode}
                       lang={engineState.lang}
                       stepIndex={engineState.stepIndex}
-                      totalSteps={activeGuide.steps.length}
+                      totalSteps={activeGuide ? activeGuide.steps.length : 0}
                       instructionText={displayText}
                       englishSubtitle={displayEnglishText}
                       isListening={isListening}
@@ -1187,6 +1211,7 @@ export default function HomePage() {
                       onRepeat={() => void processUtterance("repeat", 1.0)}
                       onPause={handlePause}
                       onHelp={() => void processUtterance("help me", 1.0)}
+                      onResetTask={handleRestart}
                       onSubmitText={(text) =>
                         void processUtterance(text, 1.0, null, true)
                       }
@@ -1208,9 +1233,11 @@ export default function HomePage() {
                       <FamilyHandoff
                         key="family-handoff"
                         lang={engineState.lang}
-                        appName={APP_DISPLAY_NAMES[activeGuide.app_id] ?? "Swiggy"}
+                        appName={activeAppName}
                         stepName={
-                          SCREEN_NAMES[currentStep.screen][engineState.lang]
+                          currentStep
+                            ? SCREEN_NAMES[currentStep.screen][engineState.lang]
+                            : SCREEN_NAMES[uiScreen][engineState.lang]
                         }
                         contactName={prefs.contactName}
                         contactPhone={prefs.contactPhone}

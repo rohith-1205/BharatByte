@@ -69,14 +69,15 @@ describe("HomePage voice experience", () => {
       ).toBeInTheDocument();
     });
 
-    // Open BottomSheet by tapping the floating HelperBubble
+    // Open BottomSheet by tapping the floating HelperBubble (generic mic state before choosing an app)
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })
     );
     expect(
       await screen.findByRole("region", { name: "Voice helper sheet" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
+    expect(screen.getByText("Voice Helper")).toBeInTheDocument();
+    expect(screen.queryByText("Step 1 of 4")).not.toBeInTheDocument();
 
     // Speak "change address" via the 88px mic button
     speechMocks.listenOnce.mockResolvedValueOnce({
@@ -225,5 +226,10 @@ describe("HomePage voice experience", () => {
       within(sheet).getByText(/Tap 'Where to\?' on the screen/)
     ).toBeInTheDocument();
     expect(within(sheet).queryByText(/Tap the location name/)).toBeNull();
+
+    // Tapping "All apps" returns to the common generic Voice Helper state
+    fireEvent.click(screen.getByRole("button", { name: "Back to all apps" }));
+    expect(within(sheet).getByText("Voice Helper")).toBeInTheDocument();
+    expect(within(sheet).queryByText("Step 1 of 4")).toBeNull();
   });
 });
