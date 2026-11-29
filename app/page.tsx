@@ -43,7 +43,12 @@ import {
   type TurnTrace,
 } from "@/components/TranscriptPanel";
 import { detectCommand } from "@/lib/commands";
-import { DEMO_PAUSE_MS, DEMO_SCENARIOS, type DemoScenario } from "@/lib/demo";
+import {
+  DEMO_PAUSE_MS,
+  DEMO_SCENARIOS,
+  DEMO_TURN_AUDIO_CAP_MS,
+  type DemoScenario,
+} from "@/lib/demo";
 import {
   createInitialState,
   handleUtterance,
@@ -86,6 +91,7 @@ import {
   type SpeechDebugInfo,
 } from "@/lib/speech";
 import {
+  cancelQueuedSpeech,
   registerDemoCancel,
   registerDemoTimer,
   registerStopHandler,
@@ -653,7 +659,25 @@ export default function HomePage() {
         utterance.en
       );
 
-      await speakWithVoiceCheck(result.reply.text, result.reply.lang, true);
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        let unregisterCap: (() => void) | null = null;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          unregisterCap?.();
+          clearTimeout(capTimer);
+          resolve();
+        };
+        const capTimer = setTimeout(() => {
+          cancelQueuedSpeech();
+          finish();
+        }, DEMO_TURN_AUDIO_CAP_MS);
+        unregisterCap = registerDemoTimer(capTimer, finish);
+        void speakWithVoiceCheck(result.reply.text, result.reply.lang, true).then(
+          finish
+        );
+      });
 
       if (demoRunIdRef.current !== runId) return;
 

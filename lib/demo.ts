@@ -18,6 +18,8 @@ export interface DemoScenario {
 
 // short pause so the story keeps moving
 export const DEMO_PAUSE_MS = 1500;
+// cap per-turn demo audio playback so slow audio never stalls a story
+export const DEMO_TURN_AUDIO_CAP_MS = 4000;
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
   {
