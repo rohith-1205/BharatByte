@@ -1,23 +1,29 @@
 /**
  * Compact Voice helper BottomSheet (~40% of phone height by default) sitting over
  * the bottom edge of the simulated phone so the highlighted target button above
- * stays clearly visible. Supports English subtitle underneath non-English copy.
+ * stays clearly visible. Includes aria-live="polite" voice captions (interim, audio
+ * level meter, final "Heard: ..." + "Edit", language badge, and 0.5-0.75 confirmation).
  */
 "use client";
 
 import { useRef, useState } from "react";
 import {
   Camera,
+  Check,
   ChevronDown,
   HelpCircle,
   Mic,
   Pause,
+  Pencil,
   RotateCcw,
+  Send,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
 import type { EngineMode } from "@/lib/engine";
+import { redact } from "@/lib/redact";
 import type { Lang } from "@/lib/types";
 
 interface BottomSheetProps {
@@ -29,6 +35,15 @@ interface BottomSheetProps {
   instructionText: string;
   englishSubtitle?: string | null;
   isListening: boolean;
+  interimCaption?: string;
+  lastHeardText?: string | null;
+  heardLang?: Lang | null;
+  audioLevel?: number;
+  pendingConfirm?: {
+    text: string;
+    confidence: number;
+    detectedLang: Lang | null;
+  } | null;
   showTextFallback: boolean;
   missingVoiceNote: string | null;
   visionAvailable?: boolean;
@@ -42,7 +57,16 @@ interface BottomSheetProps {
   onPause: () => void;
   onHelp: () => void;
   onSubmitText: (text: string) => void;
+  onConfirmPending?: () => void;
+  onRetryListen?: () => void;
+  onEditSubmit?: (editedText: string) => void;
 }
+
+const LANG_DISPLAY: Record<Lang, string> = {
+  en: "English",
+  ta: "Tamil",
+  hi: "Hindi",
+};
 
 export function BottomSheet({
   isOpen,
@@ -53,6 +77,11 @@ export function BottomSheet({
   instructionText,
   englishSubtitle = null,
   isListening,
+  interimCaption = "",
+  lastHeardText = null,
+  heardLang = null,
+  audioLevel = 0,
+  pendingConfirm = null,
   showTextFallback,
   missingVoiceNote,
   visionAvailable = false,
@@ -66,9 +95,14 @@ export function BottomSheet({
   onPause,
   onHelp,
   onSubmitText,
+  onConfirmPending,
+  onRetryListen,
+  onEditSubmit,
 }: BottomSheetProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [editingHeard, setEditingHeard] = useState(false);
+  const [editDraft, setEditDraft] = useState("");
 
   const isSafety = mode === "safety";
   const showScreenshotOption = mode === "awaiting_screen" && visionAvailable;
@@ -80,6 +114,32 @@ export function BottomSheet({
     mode === "done"
       ? `Step ${totalSteps} of ${totalSteps}`
       : `Step ${Math.min(stepIndex + 1, totalSteps)} of ${totalSteps}`;
+
+  const activeCaptionLang: Lang =
+    pendingConfirm?.detectedLang ?? heardLang ?? lang;
+
+  const hasCaptionArea =
+    isListening ||
+    Boolean(pendingConfirm) ||
+    editingHeard ||
+    Boolean(lastHeardText);
+
+  function startEditing(initialText: string) {
+    setEditDraft(redact(initialText));
+    setEditingHeard(true);
+  }
+
+  function handleEditFormSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const safeEdited = redact(editDraft).trim();
+    if (!safeEdited) return;
+    setEditingHeard(false);
+    if (onEditSubmit) {
+      onEditSubmit(safeEdited);
+    } else {
+      onSubmitText(safeEdited);
+    }
+  }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -105,9 +165,14 @@ export function BottomSheet({
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 26, stiffness: 260 }}
           className={`absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-3xl border-t-4 px-4 py-3 shadow-2xl ${
-            showTextFallback || showScreenshotOption
-              ? "max-h-[58%]"
-              : "max-h-[42%]"
+            showTextFallback ||
+            showScreenshotOption ||
+            Boolean(pendingConfirm) ||
+            editingHeard
+              ? "max-h-[60%]"
+              : hasCaptionArea
+                ? "max-h-[48%]"
+                : "max-h-[42%]"
           } ${
             isSafety
               ? "border-[#9E1629] bg-rose text-white"
@@ -274,6 +339,147 @@ export function BottomSheet({
               </button>
             </div>
           )}
+
+          {/* Live voice caption & low-confidence confirm / Edit bar under the mic */}
+          <div
+            aria-live="polite"
+            aria-label="Live voice caption"
+            className={hasCaptionArea ? "mt-2" : "sr-only"}
+          >
+            {isListening && (
+              <div className="space-y-1.5 rounded-2xl border border-[#E5DAC5] bg-cream p-3 text-[#1A1F36]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug text-[#475569]">
+                    {interimCaption || "Listening..."}
+                  </p>
+                  <span className="type-meta shrink-0 rounded-full border border-[#E5DAC5] bg-white px-2.5 py-0.5 font-bold text-indigo">
+                    {LANG_DISPLAY[lang]}
+                  </span>
+                </div>
+                {!interimCaption && (
+                  <div
+                    aria-label="Microphone sound level"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(audioLevel * 100)}
+                    className="h-2.5 w-full overflow-hidden rounded-full bg-white"
+                  >
+                    <div
+                      className="h-full rounded-full bg-teal transition-all duration-100"
+                      style={{
+                        width: `${Math.round(Math.max(10, audioLevel * 100))}%`,
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!isListening && editingHeard && (
+              <form
+                onSubmit={handleEditFormSubmit}
+                className="space-y-2 rounded-2xl border border-indigo/30 bg-cream p-3 text-[#1A1F36]"
+              >
+                <label htmlFor="caption-edit-input" className="sr-only">
+                  Edit heard text
+                </label>
+                <input
+                  id="caption-edit-input"
+                  type="text"
+                  value={editDraft}
+                  onChange={(e) => setEditDraft(e.target.value)}
+                  className="type-body min-h-[56px] w-full rounded-2xl border border-indigo/30 bg-white px-3 text-[#1A1F36]"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="submit"
+                    aria-label="Send edited text"
+                    className="type-chip inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-2xl bg-indigo px-3 py-2 font-extrabold text-white"
+                  >
+                    <Send className="h-5 w-5" aria-hidden="true" />
+                    <span>Send</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingHeard(false)}
+                    aria-label="Cancel edit"
+                    className="type-chip inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC5] bg-white px-3 py-2 font-bold text-[#1A1F36]"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                    <span>Cancel</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {!isListening && !editingHeard && pendingConfirm && (
+              <div className="space-y-2 rounded-2xl border border-saffron bg-cream p-3 text-[#1A1F36]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[calc(22px*var(--text-scale))] font-extrabold leading-snug text-[#1A1F36]">
+                    Did you say: &apos;{pendingConfirm.text}&apos;?
+                  </p>
+                  <span className="type-meta rounded-full border border-[#E5DAC5] bg-white px-2.5 py-0.5 font-bold text-indigo">
+                    {LANG_DISPLAY[activeCaptionLang]}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={onConfirmPending}
+                    aria-label="Yes"
+                    className="type-chip inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-2xl bg-teal px-3 py-2 font-extrabold text-[#062B27]"
+                  >
+                    <Check className="h-5 w-5" aria-hidden="true" />
+                    <span>Yes</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onRetryListen}
+                    aria-label="Say again"
+                    className="type-chip inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-2xl border border-indigo bg-white px-3 py-2 font-bold text-indigo"
+                  >
+                    <RotateCcw className="h-5 w-5" aria-hidden="true" />
+                    <span>Say again</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startEditing(pendingConfirm.text)}
+                    aria-label="Edit heard text"
+                    className="type-chip inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC5] bg-white px-3 py-2 font-bold text-[#1A1F36]"
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!isListening &&
+              !editingHeard &&
+              !pendingConfirm &&
+              lastHeardText && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5DAC5] bg-cream px-3 py-2 text-[#1A1F36]">
+                  <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug">
+                    Heard: {lastHeardText}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="type-meta rounded-full border border-[#E5DAC5] bg-white px-2.5 py-0.5 font-bold text-indigo">
+                      {LANG_DISPLAY[activeCaptionLang]}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startEditing(lastHeardText)}
+                      aria-label="Edit heard text"
+                      className="type-chip inline-flex min-h-[48px] items-center gap-1 rounded-xl border border-indigo/30 bg-white px-3 py-1 font-bold text-indigo"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+          </div>
         </motion.section>
       )}
     </AnimatePresence>

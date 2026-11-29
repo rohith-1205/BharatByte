@@ -158,6 +158,15 @@ export default function HomePage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hasOpenedBubble, setHasOpenedBubble] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [interimCaption, setInterimCaption] = useState("");
+  const [lastHeardText, setLastHeardText] = useState<string | null>(null);
+  const [heardLang, setHeardLang] = useState<Lang | null>(null);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    text: string;
+    confidence: number;
+    detectedLang: Lang | null;
+  } | null>(null);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
   const [demoProgress, setDemoProgress] = useState({ current: 0, total: 0 });
 
@@ -638,6 +647,9 @@ export default function HomePage() {
 
     stopAllSpeech();
     setMicDenied(false);
+    setPendingConfirm(null);
+    setInterimCaption("");
+    setAudioLevel(0);
     setIsListening(true);
 
     let denied = false;
@@ -652,15 +664,59 @@ export default function HomePage() {
         onSarvamSessionFallback: () => {
           setUsingBrowserVoice(true);
         },
+        onInterim: (safeInterim) => {
+          setInterimCaption(redact(safeInterim));
+        },
+        onAudioLevel: (level) => {
+          setAudioLevel(level);
+        },
       }
     );
     setIsListening(false);
+    setInterimCaption("");
+    setAudioLevel(0);
 
     if (denied) {
       return;
     }
 
-    await processUtterance(text, confidence, detectedLang ?? null);
+    const safeFinal = redact(text).trim();
+    if (safeFinal) {
+      setLastHeardText(safeFinal);
+      setHeardLang(detectedLang ?? engineState.lang);
+    }
+
+    if (safeFinal && confidence >= 0.5 && confidence <= 0.75) {
+      setPendingConfirm({
+        text: safeFinal,
+        confidence,
+        detectedLang: detectedLang ?? null,
+      });
+      return;
+    }
+
+    await processUtterance(safeFinal, confidence, detectedLang ?? null);
+  }
+
+  async function handleConfirmPending() {
+    if (!pendingConfirm) return;
+    const confirmed = pendingConfirm;
+    setPendingConfirm(null);
+    await processUtterance(confirmed.text, 1.0, confirmed.detectedLang);
+  }
+
+  function handleRetryListen() {
+    setPendingConfirm(null);
+    setInterimCaption("");
+    void handleMicTap();
+  }
+
+  async function handleEditHeardSubmit(editedText: string) {
+    const safeEdited = redact(editedText).trim();
+    if (!safeEdited) return;
+    setPendingConfirm(null);
+    setLastHeardText(safeEdited);
+    await processUtterance(safeEdited, 1.0, heardLang ?? null, true);
   }
 
   function handlePause() {
@@ -733,6 +789,11 @@ export default function HomePage() {
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
     setLastReplyKind(null);
+    setPendingConfirm(null);
+    setInterimCaption("");
+    setLastHeardText(null);
+    setHeardLang(null);
+    setAudioLevel(0);
     setUiScreen("phone_home");
     setHighlightTarget(null);
     setDisplayText(IDLE_PROMPT[prefs.lang]);
@@ -776,24 +837,24 @@ export default function HomePage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-cream text-[#1A1F36]">
-      {onboardingOpen && (
-        <Onboarding
-          initialPrefs={prefs}
-          onComplete={(updated) => {
-            setPrefs(updated);
-            setEngineState((prev) => ({ ...prev, lang: updated.lang }));
-            setDisplayText(IDLE_PROMPT[updated.lang]);
-            setDisplayEnglishText(
-              updated.lang !== "en" ? IDLE_PROMPT.en : null
-            );
-            setOnboardingOpen(false);
-            if (pendingVoiceAfterOnboarding) {
-              setPendingVoiceAfterOnboarding(false);
-              setSheetOpen(true);
-            }
-          }}
-        />
-      )}
+        {onboardingOpen && (
+          <Onboarding
+            initialPrefs={prefs}
+            onComplete={(updated) => {
+              setPrefs(updated);
+              setEngineState((prev) => ({ ...prev, lang: updated.lang }));
+              setDisplayText(IDLE_PROMPT[updated.lang]);
+              setDisplayEnglishText(
+                updated.lang !== "en" ? IDLE_PROMPT.en : null
+              );
+              setOnboardingOpen(false);
+              if (pendingVoiceAfterOnboarding) {
+                setPendingVoiceAfterOnboarding(false);
+                setSheetOpen(true);
+              }
+            }}
+          />
+        )}
 
         {settingsOpen && (
           <Settings
@@ -821,19 +882,18 @@ export default function HomePage() {
           />
         )}
 
-      <PilotConsent
-        isOpen={pilotConsentOpen}
-        lang={prefs.lang}
-        onAgree={handlePilotAgree}
-        onDecline={handlePilotDecline}
-      />
+        <PilotConsent
+          isOpen={pilotConsentOpen}
+          lang={prefs.lang}
+          onAgree={handlePilotAgree}
+          onDecline={handlePilotDecline}
+        />
 
-      <header className="bg-white/95 shadow-sm">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <BharatByteMark className="h-9 w-9 shrink-0" />
-            <div className="min-w-0">
+        <header className="bg-white/95 shadow-sm">
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 flex-col gap-0.5">
               <div className="flex flex-wrap items-center gap-2">
+                <BharatByteMark className="h-8 w-8 shrink-0" />
                 <h1 className="type-body text-[calc(22px*var(--text-scale))] font-extrabold tracking-tight text-indigo">
                   BharatByte
                 </h1>
@@ -862,342 +922,352 @@ export default function HomePage() {
                 you?&apos; calls.
               </p>
             </div>
-          </div>
 
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Choose language"
-          >
-            {LANGUAGE_OPTIONS.map((opt) => {
-              const active = engineState.lang === opt.code;
-              return (
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label="Choose language"
+            >
+              {LANGUAGE_OPTIONS.map((opt) => {
+                const active = engineState.lang === opt.code;
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => applyLanguage(opt.code)}
+                    aria-pressed={active}
+                    className={`type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border px-3 py-2 font-bold transition ${
+                      active
+                        ? "border-indigo bg-indigo text-white shadow-sm"
+                        : "border-[#E5DAC5] bg-cream text-[#1A1F36] hover:border-indigo"
+                    }`}
+                  >
+                    <Globe className="h-4 w-4" aria-hidden="true" />
+                    <span>{opt.label}</span>
+                    {active && <Check className="h-4 w-4" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+
+              {!prefs.demoMode && (
                 <button
-                  key={opt.code}
                   type="button"
-                  onClick={() => applyLanguage(opt.code)}
-                  aria-pressed={active}
-                  className={`type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border px-3 py-2 font-bold transition ${
-                    active
-                      ? "border-indigo bg-indigo text-white shadow-sm"
-                      : "border-[#E5DAC5] bg-cream text-[#1A1F36] hover:border-indigo"
-                  }`}
+                  onClick={handleTryDemoClick}
+                  className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl bg-saffron px-3.5 py-2 font-extrabold text-[#1A1F36] shadow-sm"
                 >
-                  <Globe className="h-4 w-4" aria-hidden="true" />
-                  <span>{opt.label}</span>
-                  {active && <Check className="h-4 w-4" aria-hidden="true" />}
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  <span>Try demo</span>
                 </button>
-              );
-            })}
+              )}
 
-            {!prefs.demoMode && (
               <button
                 type="button"
-                onClick={handleTryDemoClick}
-                className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl bg-saffron px-3.5 py-2 font-extrabold text-[#1A1F36] shadow-sm"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Open settings"
+                className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border border-[#E5DAC5] bg-white px-3.5 py-2 font-bold text-indigo hover:border-indigo"
               >
-                <Play className="h-4 w-4" aria-hidden="true" />
-                <span>Try demo</span>
+                <SettingsIcon className="h-4 w-4" aria-hidden="true" />
+                <span>Settings</span>
               </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Open settings"
-              className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border border-[#E5DAC5] bg-white px-3.5 py-2 font-bold text-indigo hover:border-indigo"
-            >
-              <SettingsIcon className="h-4 w-4" aria-hidden="true" />
-              <span>Settings</span>
-            </button>
+            </div>
           </div>
-        </div>
 
-        <div className="px-4 sm:px-6">
-          {modeInfoOpen && (
-            <div
-              role="status"
-              className="type-chip mx-auto mb-3 max-w-[1200px] space-y-2 rounded-[16px] border border-[#E5DAC5] bg-cream px-4 py-3 font-semibold text-[#1A1F36]"
-            >
-              <p>
-                <strong>Keyless mode:</strong> Runs out of the box with zero API
-                keys using browser speech and deterministic code rules.
-              </p>
-              <p>
-                <strong>Enhanced mode:</strong> Optional{" "}
-                <code>SARVAM_API_KEY</code> upgrades Indian-language speech, and
-                optional <code>LLM_API_KEY</code> helps classify unclear
-                phrasing or screen photos—never deciding safety or steps.
-              </p>
-              {!sarvamConnected && !bannerDismissed && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal/40 bg-white px-3 py-2 text-[#062B27]">
-                  <span className="type-meta font-bold">
-                    Running in free browser-voice mode. Demo mode available.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setBannerDismissed(true)}
-                    aria-label="Dismiss mode notice"
-                    className="type-meta inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#E5DAC5] bg-cream px-3 py-1 font-bold text-[#1A1F36]"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                    <span>Dismiss</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {usingBrowserVoice && (
-            <div
-              role="status"
-              className="type-body mx-auto mb-3 max-w-[1200px] rounded-[16px] border border-[#E5DAC5] bg-white px-4 py-2 font-bold text-indigo shadow-sm"
-            >
-              Using browser voice
-            </div>
-          )}
-        </div>
-
-        {/* Subtle saffron-to-teal gradient ribbon under the header */}
-        <div
-          aria-hidden="true"
-          className="h-[3px] w-full bg-gradient-to-r from-saffron via-[#F28C28] to-teal"
-        />
-      </header>
-
-      <HeroSection
-        onWatchKamala={handleWatchKamala}
-        onTryVoice={handleTryVoice}
-      />
-
-      <main className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12">
-        <div
-          ref={phoneSectionRef}
-          className="order-1 w-full space-y-4 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:row-span-4"
-        >
-          <PhoneFrame
-            screen={uiScreen}
-            highlightTarget={highlightTarget}
-            contextLabel={phoneContextLabel}
-            hasBottomOverlay={
-              sheetOpen ||
-              engineState.mode === "safety" ||
-              engineState.mode === "handoff" ||
-              engineState.mode === "done"
-            }
-            onScreenChange={(nextScreen) => {
-              // Tapping inside the simulated app updates only the visual screen;
-              // the guided spoken step advances when the user says "done".
-              setUiScreen(nextScreen);
-            }}
-            overlay={(containerRef) => (
-              <>
-                {!sheetOpen && engineState.mode !== "done" && (
-                  <HelperBubble
-                    constraintsRef={containerRef}
-                    showTooltip={!hasOpenedBubble}
-                    onOpen={openVoiceHelperOrOnboarding}
-                  />
-                )}
-
-                <BottomSheet
-                  isOpen={sheetOpen && engineState.mode !== "done"}
-                  mode={engineState.mode}
-                  lang={engineState.lang}
-                  stepIndex={engineState.stepIndex}
-                  totalSteps={activeGuide.steps.length}
-                  instructionText={displayText}
-                  englishSubtitle={displayEnglishText}
-                  isListening={isListening}
-                  showTextFallback={showTextFallback}
-                  missingVoiceNote={missingVoiceNote}
-                  visionAvailable={visionAvailable}
-                  isReadingScreenshot={isReadingScreenshot}
-                  screenshotError={screenshotError}
-                  onShareScreenshot={(file) => void handleShareScreenshot(file)}
-                  onCollapse={() => setSheetOpen(false)}
-                  onMicTap={() => void handleMicTap()}
-                  onDone={() => void processUtterance("done", 1.0)}
-                  onRepeat={() => void processUtterance("repeat", 1.0)}
-                  onPause={handlePause}
-                  onHelp={() => void processUtterance("help me", 1.0)}
-                  onSubmitText={(text) =>
-                    void processUtterance(text, 1.0, null, true)
-                  }
-                />
-
-                <AnimatePresence>
-                  {engineState.mode === "safety" && (
-                    <SafetyCard
-                      lang={engineState.lang}
-                      reason={safetyReason}
-                      onContinue={returnToCurrentGuideStep}
-                    />
-                  )}
-
-                  {engineState.mode === "handoff" && (
-                    <FamilyHandoff
-                      lang={engineState.lang}
-                      appName={APP_DISPLAY_NAMES[activeGuide.app_id] ?? "Swiggy"}
-                      stepName={
-                        SCREEN_NAMES[currentStep.screen][engineState.lang]
-                      }
-                      contactName={prefs.contactName}
-                      contactPhone={prefs.contactPhone}
-                      contactConsent={prefs.contactConsent}
-                      onCancel={returnToCurrentGuideStep}
-                      onOpenSettings={() => setSettingsOpen(true)}
-                    />
-                  )}
-
-                  {engineState.mode === "done" && (
-                    <SuccessCard onRestart={handleRestart} />
-                  )}
-                </AnimatePresence>
-              </>
-            )}
-          />
-
-            {!speechSupported && (
-              <section
-                aria-label="Browser voice notice"
-                className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-              >
-                <div className="flex items-start gap-3">
-                  <Info
-                    className="mt-1 h-7 w-7 shrink-0 text-indigo"
-                    aria-hidden="true"
-                  />
-                  <p className="text-[20px] font-bold text-[#1A1F36]">
-                    Voice works best in Google Chrome. You can still type below.
-                  </p>
-                </div>
-                {!sheetOpen && (
-                  <TextFallbackBar
-                    inputId="browser-fallback-input"
-                    onSubmitText={(text) =>
-                      void processUtterance(text, 1.0, null, true)
-                    }
-                    onDone={() => void processUtterance("done", 1.0)}
-                    onRepeat={() => void processUtterance("repeat", 1.0)}
-                    onHelp={() => void processUtterance("help me", 1.0)}
-                  />
-                )}
-              </section>
-            )}
-
-            {micDenied && (
-              <section
-                aria-label="Microphone permission help"
-                className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-              >
-                <div className="flex items-start gap-3">
-                  <MicOff
-                    className="mt-1 h-7 w-7 shrink-0 text-indigo"
-                    aria-hidden="true"
-                  />
-                  <div className="space-y-1 text-[18px]">
-                    <p className="font-extrabold text-indigo">
-                      Microphone access is turned off
-                    </p>
-                    <p className="font-medium text-[#1A1F36]">
-                      To turn it on, tap the lock or microphone icon next to the
-                      website address at the top of your browser, choose{" "}
-                      <strong>Allow</strong> for Microphone, and try again — or
-                      type below.
-                    </p>
-                  </div>
-                </div>
-                {!sheetOpen && (
-                  <TextFallbackBar
-                    inputId="mic-denied-fallback-input"
-                    onSubmitText={(text) =>
-                      void processUtterance(text, 1.0, null, true)
-                    }
-                    onDone={() => void processUtterance("done", 1.0)}
-                    onRepeat={() => void processUtterance("repeat", 1.0)}
-                    onHelp={() => void processUtterance("help me", 1.0)}
-                  />
-                )}
-              </section>
-            )}
-
-            {missingVoiceNote && !sheetOpen && (
+          <div className="px-4 sm:px-6">
+            {modeInfoOpen && (
               <div
                 role="status"
-                className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
+                className="type-chip mx-auto mb-3 max-w-[1200px] space-y-2 rounded-[16px] border border-[#E5DAC5] bg-cream px-4 py-3 font-semibold text-[#1A1F36]"
               >
-                {missingVoiceNote}
+                <p>
+                  <strong>Keyless mode:</strong> Runs out of the box with zero API
+                  keys using browser speech and deterministic code rules.
+                </p>
+                <p>
+                  <strong>Enhanced mode:</strong> Optional{" "}
+                  <code>SARVAM_API_KEY</code> upgrades Indian-language speech, and
+                  optional <code>LLM_API_KEY</code> helps classify unclear
+                  phrasing or screen photos—never deciding safety or steps.
+                </p>
+                {!sarvamConnected && !bannerDismissed && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal/40 bg-white px-3 py-2 text-[#062B27]">
+                    <span className="type-meta font-bold">
+                      Running in free browser-voice mode. Demo mode available.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setBannerDismissed(true)}
+                      aria-label="Dismiss mode notice"
+                      className="type-meta inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#E5DAC5] bg-cream px-3 py-1 font-bold text-[#1A1F36]"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                      <span>Dismiss</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {usingBrowserVoice && (
+              <div
+                role="status"
+                className="type-body mx-auto mb-3 max-w-[1200px] rounded-[16px] border border-[#E5DAC5] bg-white px-4 py-2 font-bold text-indigo shadow-sm"
+              >
+                Using browser voice
               </div>
             )}
           </div>
 
-          <div className="order-2 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
-            <FeatureChips activeFeature={activeFeature} />
-          </div>
-
-          <div className="order-3 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
-            {pilotSession && (
-              <section
-                aria-label="Pilot test session status"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
-              >
-                <div className="flex items-center gap-3">
-                  <ClipboardList
-                    className="h-6 w-6 shrink-0 text-[#0A6E62]"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-[18px] font-extrabold text-indigo">
-                      Pilot session active: {pilotSession.participantCode}
-                    </p>
-                    <p className="text-[18px] text-[#334155]">
-                      Only anonymous counts are stored — no audio or transcripts.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href="/pilot"
-                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
-                  >
-                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
-                    <span>Pilot results</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={stopPilotSession}
-                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
-                  >
-                    <Square className="h-5 w-5" aria-hidden="true" />
-                    <span>Stop pilot</span>
-                  </button>
-                </div>
-              </section>
-            )}
-
-            <TranscriptPanel
-              entries={entries}
-              onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
-            />
-          </div>
-
+          {/* Subtle saffron-to-teal gradient ribbon under the header */}
           <div
-            ref={demoSectionRef}
-            className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
-          >
-            <DemoPanel
-              activeScenarioId={activeDemoId}
-              progressCurrent={demoProgress.current}
-              progressTotal={demoProgress.total}
-              onPlayScenario={(scenario) => void playDemoScenario(scenario)}
-              onStopScenario={stopDemoPlayback}
-            />
-          </div>
-        </main>
+            aria-hidden="true"
+            className="h-[3px] w-full bg-gradient-to-r from-saffron via-[#F28C28] to-teal"
+          />
+        </header>
 
-        <HowItWorksFooter />
-      </div>
-    </MotionConfig>
-  );
+        <HeroSection
+          onWatchKamala={handleWatchKamala}
+          onTryVoice={handleTryVoice}
+        />
+
+        <main className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12">
+          <div
+            ref={phoneSectionRef}
+            className="order-1 w-full space-y-4 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:row-span-4"
+          >
+            <PhoneFrame
+              screen={uiScreen}
+              highlightTarget={highlightTarget}
+              contextLabel={phoneContextLabel}
+              hasBottomOverlay={
+                sheetOpen ||
+                engineState.mode === "safety" ||
+                engineState.mode === "handoff" ||
+                engineState.mode === "done"
+              }
+              onScreenChange={(nextScreen) => {
+                // Tapping inside the simulated app updates only the visual screen;
+                // the guided spoken step advances when the user says "done".
+                setUiScreen(nextScreen);
+              }}
+              overlay={(containerRef) => (
+                <>
+                  {!sheetOpen && engineState.mode !== "done" && (
+                    <HelperBubble
+                      constraintsRef={containerRef}
+                      showTooltip={!hasOpenedBubble}
+                      onOpen={openVoiceHelperOrOnboarding}
+                    />
+                  )}
+
+                  <AnimatePresence>
+                    <BottomSheet
+                      key="bottom-sheet"
+                      isOpen={sheetOpen && engineState.mode !== "done"}
+                      mode={engineState.mode}
+                      lang={engineState.lang}
+                      stepIndex={engineState.stepIndex}
+                      totalSteps={activeGuide.steps.length}
+                      instructionText={displayText}
+                      englishSubtitle={displayEnglishText}
+                      isListening={isListening}
+                      interimCaption={interimCaption}
+                      lastHeardText={lastHeardText}
+                      heardLang={heardLang}
+                      audioLevel={audioLevel}
+                      pendingConfirm={pendingConfirm}
+                      showTextFallback={showTextFallback}
+                      missingVoiceNote={missingVoiceNote}
+                      visionAvailable={visionAvailable}
+                      isReadingScreenshot={isReadingScreenshot}
+                      screenshotError={screenshotError}
+                      onShareScreenshot={(file) => void handleShareScreenshot(file)}
+                      onCollapse={() => setSheetOpen(false)}
+                      onMicTap={() => void handleMicTap()}
+                      onDone={() => void processUtterance("done", 1.0)}
+                      onRepeat={() => void processUtterance("repeat", 1.0)}
+                      onPause={handlePause}
+                      onHelp={() => void processUtterance("help me", 1.0)}
+                      onSubmitText={(text) =>
+                        void processUtterance(text, 1.0, null, true)
+                      }
+                      onConfirmPending={() => void handleConfirmPending()}
+                      onRetryListen={handleRetryListen}
+                      onEditSubmit={(edited) => void handleEditHeardSubmit(edited)}
+                    />
+
+                    {engineState.mode === "safety" && (
+                      <SafetyCard
+                        key="safety-card"
+                        lang={engineState.lang}
+                        reason={safetyReason}
+                        onContinue={returnToCurrentGuideStep}
+                      />
+                    )}
+
+                    {engineState.mode === "handoff" && (
+                      <FamilyHandoff
+                        key="family-handoff"
+                        lang={engineState.lang}
+                        appName={APP_DISPLAY_NAMES[activeGuide.app_id] ?? "Swiggy"}
+                        stepName={
+                          SCREEN_NAMES[currentStep.screen][engineState.lang]
+                        }
+                        contactName={prefs.contactName}
+                        contactPhone={prefs.contactPhone}
+                        contactConsent={prefs.contactConsent}
+                        onCancel={returnToCurrentGuideStep}
+                        onOpenSettings={() => setSettingsOpen(true)}
+                      />
+                    )}
+
+                    {engineState.mode === "done" && (
+                      <SuccessCard key="success-card" onRestart={handleRestart} />
+                    )}
+                  </AnimatePresence>
+                </>
+              )}
+            />
+
+                        {!speechSupported && (
+                          <section
+                            aria-label="Browser voice notice"
+                            className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+                          >
+                            <div className="flex items-start gap-3">
+                              <Info
+                                className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                                aria-hidden="true"
+                              />
+                              <p className="text-[20px] font-bold text-[#1A1F36]">
+                                Voice works best in Google Chrome. You can still type below.
+                              </p>
+                            </div>
+                            {!sheetOpen && (
+                              <TextFallbackBar
+                                inputId="browser-fallback-input"
+                                onSubmitText={(text) =>
+                                  void processUtterance(text, 1.0, null, true)
+                                }
+                                onDone={() => void processUtterance("done", 1.0)}
+                                onRepeat={() => void processUtterance("repeat", 1.0)}
+                                onHelp={() => void processUtterance("help me", 1.0)}
+                              />
+                            )}
+                          </section>
+                        )}
+
+                        {micDenied && (
+                          <section
+                            aria-label="Microphone permission help"
+                            className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+                          >
+                            <div className="flex items-start gap-3">
+                              <MicOff
+                                className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                                aria-hidden="true"
+                              />
+                              <div className="space-y-1 text-[18px]">
+                                <p className="font-extrabold text-indigo">
+                                  Microphone access is turned off
+                                </p>
+                                <p className="font-medium text-[#1A1F36]">
+                                  To turn it on, tap the lock or microphone icon next to the
+                                  website address at the top of your browser, choose{" "}
+                                  <strong>Allow</strong> for Microphone, and try again — or
+                                  type below.
+                                </p>
+                              </div>
+                            </div>
+                            {!sheetOpen && (
+                              <TextFallbackBar
+                                inputId="mic-denied-fallback-input"
+                                onSubmitText={(text) =>
+                                  void processUtterance(text, 1.0, null, true)
+                                }
+                                onDone={() => void processUtterance("done", 1.0)}
+                                onRepeat={() => void processUtterance("repeat", 1.0)}
+                                onHelp={() => void processUtterance("help me", 1.0)}
+                              />
+                            )}
+                          </section>
+                        )}
+
+                        {missingVoiceNote && !sheetOpen && (
+                          <div
+                            role="status"
+                            className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
+                          >
+                            {missingVoiceNote}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="order-2 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
+                        <FeatureChips activeFeature={activeFeature} />
+                      </div>
+
+                      <div className="order-3 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
+                        {pilotSession && (
+                          <section
+                            aria-label="Pilot test session status"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
+                          >
+                            <div className="flex items-center gap-3">
+                              <ClipboardList
+                                className="h-6 w-6 shrink-0 text-[#0A6E62]"
+                                aria-hidden="true"
+                              />
+                              <div>
+                                <p className="text-[18px] font-extrabold text-indigo">
+                                  Pilot session active: {pilotSession.participantCode}
+                                </p>
+                                <p className="text-[18px] text-[#334155]">
+                                  Only anonymous counts are stored — no audio or transcripts.
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href="/pilot"
+                                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
+                              >
+                                <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                                <span>Pilot results</span>
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={stopPilotSession}
+                                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
+                              >
+                                <Square className="h-5 w-5" aria-hidden="true" />
+                                <span>Stop pilot</span>
+                              </button>
+                            </div>
+                          </section>
+                        )}
+
+                        <TranscriptPanel
+                          entries={entries}
+                          onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
+                        />
+                      </div>
+
+                      <div
+                        ref={demoSectionRef}
+                        className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
+                      >
+                        <DemoPanel
+                          activeScenarioId={activeDemoId}
+                          progressCurrent={demoProgress.current}
+                          progressTotal={demoProgress.total}
+                          onPlayScenario={(scenario) => void playDemoScenario(scenario)}
+                          onStopScenario={stopDemoPlayback}
+                        />
+                      </div>
+                    </main>
+
+                    <HowItWorksFooter />
+                  </div>
+              </MotionConfig>
+              );
 }

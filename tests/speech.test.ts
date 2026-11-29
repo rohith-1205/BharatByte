@@ -35,7 +35,7 @@ describe("lib/speech", () => {
     expect(isRecognitionSupported()).toBe(true);
   });
 
-  it("listenOnce maps language codes, disables interimResults, and resolves on result or error", async () => {
+  it("listenOnce maps language codes, enables interimResults, redacts interim/final text, and resolves on result or error", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -44,11 +44,12 @@ describe("lib/speech", () => {
     );
 
     let capturedLang = "";
-    let capturedInterim = true;
+    let capturedInterim = false;
+    const interimSeen: string[] = [];
 
     class MockRecognition {
       lang = "";
-      interimResults = true;
+      interimResults = false;
       maxAlternatives = 1;
       continuous = false;
       onresult: ((e: unknown) => void) | null = null;
@@ -58,11 +59,23 @@ describe("lib/speech", () => {
       start() {
         capturedLang = this.lang;
         capturedInterim = this.interimResults;
+        // Emit interim with digits -> redacted before callback
         this.onresult?.({
           results: {
             length: 1,
             0: {
-              0: { transcript: "ஆச்சு", confidence: 0.91 },
+              isFinal: false,
+              0: { transcript: "OTP 482910" },
+            },
+          },
+        });
+        // Emit final with digits -> redacted before resolve
+        this.onresult?.({
+          results: {
+            length: 1,
+            0: {
+              isFinal: true,
+              0: { transcript: "ஆச்சு 482910", confidence: 0.91 },
             },
           },
         });
@@ -74,10 +87,13 @@ describe("lib/speech", () => {
     (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition =
       MockRecognition;
 
-    const result = await listenOnce("ta");
+    const result = await listenOnce("ta", {
+      onInterim: (text) => interimSeen.push(text),
+    });
     expect(capturedLang).toBe("ta-IN");
-    expect(capturedInterim).toBe(false);
-    expect(result).toEqual({ text: "ஆச்சு", confidence: 0.91 });
+    expect(capturedInterim).toBe(true);
+    expect(interimSeen).toEqual(["OTP [REDACTED]"]);
+    expect(result).toEqual({ text: "ஆச்சு [REDACTED]", confidence: 0.91 });
 
     class ErrorRecognition extends MockRecognition {
       start() {

@@ -9,6 +9,7 @@ export interface RecordAudioOptions {
   maxDurationMs?: number;
   volumeThreshold?: number;
   onPermissionDenied?: () => void;
+  onLevel?: (level: number) => void;
 }
 
 const DEFAULT_SILENCE_MS = 1500;
@@ -85,6 +86,7 @@ export async function recordWithSilenceDetection(
     const cleanup = () => {
       if (pollInterval) clearInterval(pollInterval);
       if (maxTimer) clearTimeout(maxTimer);
+      options.onLevel?.(0);
       stream.getTracks().forEach((track) => track.stop());
       if (audioContext) {
         void audioContext.close().catch(() => {});
@@ -117,6 +119,7 @@ export async function recordWithSilenceDetection(
         pollInterval = setInterval(() => {
           const now = Date.now();
           const rms = computeRmsVolume(analyser, buffer);
+          options.onLevel?.(Math.min(1, rms / 0.15));
           if (rms >= volumeThreshold) {
             lastSoundAt = now;
           } else if (

@@ -24,6 +24,8 @@ const CLIENT_SARVAM_TIMEOUT_MS = 9000;
 export interface ListenOptions {
   onPermissionDenied?: () => void;
   onSarvamSessionFallback?: () => void;
+  onInterim?: (text: string) => void;
+  onAudioLevel?: (level: number) => void;
 }
 
 export interface SpeakOptions {
@@ -45,6 +47,7 @@ interface SpeechRecognitionAlternativeLike {
 
 interface SpeechRecognitionResultLike {
   0?: SpeechRecognitionAlternativeLike;
+  isFinal?: boolean;
 }
 
 interface SpeechRecognitionEventLike {
@@ -156,6 +159,7 @@ async function listenWithBrowser(
 
   return new Promise((resolve) => {
     let settled = false;
+    let lastSafeInterim = "";
     const finish = (text: string, confidence: number) => {
       if (settled) return;
       settled = true;
@@ -166,18 +170,45 @@ async function listenWithBrowser(
       const recognition = new Ctor();
       activeRecognition = recognition;
       recognition.lang = SPEECH_LOCALE_MAP[lang];
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.maxAlternatives = 1;
       recognition.continuous = false;
 
       recognition.onresult = (event) => {
+        const len = event.results?.length ?? 0;
+        if (len === 0) return;
+
+        let combinedRaw = "";
+        let lastAlt: SpeechRecognitionAlternativeLike | undefined;
+        let isFinal = true;
+
+        for (let i = 0; i < len; i += 1) {
+          const item = event.results[i];
+          const alt = item?.[0];
+          if (typeof alt?.transcript === "string") {
+            combinedRaw = combinedRaw
+              ? `${combinedRaw} ${alt.transcript}`
+              : alt.transcript;
+            lastAlt = alt;
+          }
+          if (item?.isFinal === false) {
+            isFinal = false;
+          }
+        }
+
+        const safeText = redact(combinedRaw).trim();
+        if (!isFinal) {
+          if (safeText) {
+            lastSafeInterim = safeText;
+            options?.onInterim?.(safeText);
+          }
+          return;
+        }
+
         if (activeRecognition === recognition) activeRecognition = null;
-        const alt = event.results?.[0]?.[0];
-        const rawText = typeof alt?.transcript === "string" ? alt.transcript : "";
-        const safeText = redact(rawText).trim();
         const conf =
-          typeof alt?.confidence === "number" && alt.confidence > 0
-            ? alt.confidence
+          typeof lastAlt?.confidence === "number" && lastAlt.confidence > 0
+            ? lastAlt.confidence
             : safeText
               ? 0.85
               : 0;
@@ -197,6 +228,10 @@ async function listenWithBrowser(
 
       recognition.onend = () => {
         if (activeRecognition === recognition) activeRecognition = null;
+        if (lastSafeInterim) {
+          finish(lastSafeInterim, 0.85);
+          return;
+        }
         finish("", 0);
       };
 
@@ -216,6 +251,7 @@ async function listenWithSarvam(
       permissionDenied = true;
       options?.onPermissionDenied?.();
     },
+    onLevel: options?.onAudioLevel,
   });
 
   if (permissionDenied) {
