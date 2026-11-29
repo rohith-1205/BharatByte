@@ -1,0 +1,150 @@
+/**
+ * Multilingual voice command detection for BharatByte.
+ * Supports English, romanised Tamil, native Tamil script, romanised Hindi,
+ * and Devanagari script using normalize + fuzzy matching.
+ */
+import { scorePhraseMatch, type MatchScore } from "@/lib/matcher";
+import { normalize } from "@/lib/normalize";
+
+export type Command =
+  | "done"
+  | "repeat"
+  | "simplify"
+  | "back"
+  | "stuck"
+  | "help";
+
+export const COMMAND_PHRASES: Record<Command, string[]> = {
+  done: [
+    "done",
+    "finished",
+    "ok done",
+    "all done",
+    "completed",
+    "aachu",
+    "mudinjiduchu",
+    "mudinjidhu",
+    "panniyaachu",
+    "ஆச்சு",
+    "முடிஞ்சுது",
+    "முடிந்தது",
+    "பண்ணியாச்சு",
+    "ho gaya",
+    "kar liya",
+    "ho gya",
+    "हो गया",
+    "कर लिया",
+  ],
+  repeat: [
+    "repeat",
+    "say again",
+    "speak again",
+    "tell again",
+    "thirumba sollu",
+    "thirumba sollunga",
+    "marubadiyum sollu",
+    "திரும்ப சொல்லு",
+    "திரும்ப சொல்லுங்கள்",
+    "மறுபடியும் சொல்லு",
+    "phir se",
+    "dobara bolo",
+    "phir se bolo",
+    "फिर से",
+    "दोबारा बोलो",
+    "फिर से बोलो",
+  ],
+  simplify: [
+    "i don't understand",
+    "don't understand",
+    "explain simply",
+    "simpler",
+    "puriyala",
+    "puriyavillai",
+    "புரியல",
+    "புரியவில்லை",
+    "samajh nahi aaya",
+    "samajh nahi aa raha",
+    "समझ नहीं आया",
+    "समझ नहीं आ रहा",
+  ],
+  back: [
+    "go back",
+    "previous",
+    "previous step",
+    "back",
+    "pinnadi po",
+    "pinnadi ponga",
+    "பின்னாடி போ",
+    "முந்தைய படி",
+    "peeche jao",
+    "peeche chalo",
+    "पीछे जाओ",
+    "पिछला",
+  ],
+  stuck: [
+    "i'm stuck",
+    "stuck",
+    "not there",
+    "can't find",
+    "not showing",
+    "maatikiten",
+    "illa",
+    "kanom",
+    "theriyala",
+    "மாட்டிக்கிட்டேன்",
+    "இல்லை",
+    "காணோம்",
+    "தெரியல",
+    "atak gaya",
+    "nahi hai",
+    "nahi mil raha",
+    "अटक गया",
+    "नहीं है",
+    "नहीं मिल रहा",
+  ],
+  help: [
+    "help me",
+    "call family",
+    "need help",
+    "help pannunga",
+    "udavi",
+    "உதவி",
+    "உதவி செய்யுங்கள்",
+    "madad karo",
+    "madad chahiye",
+    "मदद करो",
+    "मदद चाहिए",
+  ],
+};
+
+/**
+ * Detects which navigation or support command the user spoke/typed.
+ * Returns null if no phrase matches within the fuzzy edit-distance threshold.
+ */
+export function detectCommand(text: string): Command | null {
+  const normText = normalize(text);
+  if (!normText) return null;
+
+  let bestCommand: Command | null = null;
+  let bestScore: MatchScore | null = null;
+
+  for (const [command, phrases] of Object.entries(COMMAND_PHRASES) as Array<
+    [Command, string[]]
+  >) {
+    for (const phrase of phrases) {
+      const score = scorePhraseMatch(normText, phrase);
+      if (!score) continue;
+
+      if (
+        !bestScore ||
+        score.ratio < bestScore.ratio ||
+        (score.ratio === bestScore.ratio && score.length > bestScore.length)
+      ) {
+        bestScore = score;
+        bestCommand = command;
+      }
+    }
+  }
+
+  return bestCommand;
+}
