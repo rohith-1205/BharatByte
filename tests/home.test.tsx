@@ -1,21 +1,114 @@
 /**
- * Smoke test for the BharatByte home page setup.
+ * Integration tests for the main BharatByte voice experience in app/page.tsx.
  */
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+const speechMocks = vi.hoisted(() => ({
+  isRecognitionSupported: vi.fn(() => true),
+  listenOnce: vi.fn(),
+  speak: vi.fn().mockResolvedValue(undefined),
+  stopAllSpeech: vi.fn(),
+}));
+
+vi.mock("@/lib/speech", () => speechMocks);
+
 import HomePage from "@/app/page";
 
-describe("HomePage", () => {
-  it("renders BharatByte heading and tagline", () => {
+describe("HomePage voice experience", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    speechMocks.isRecognitionSupported.mockReturnValue(true);
+    speechMocks.speak.mockResolvedValue(undefined);
+  });
+
+  it("opens BottomSheet from HelperBubble, keeps spoken step on UI tap, and advances on voice 'done'", async () => {
     render(<HomePage />);
 
     expect(
       screen.getByRole("heading", { name: "BharatByte" })
     ).toBeInTheDocument();
+    expect(screen.getByText("Live Conversation")).toBeInTheDocument();
+
+    // Open BottomSheet by tapping the floating HelperBubble
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
     expect(
-      screen.getByText(
-        "Fewer 'How do I do this?' calls. More 'How are you?' calls."
-      )
+      await screen.findByRole("region", { name: "Voice helper sheet" })
     ).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
+
+    // Speak "change address" via the 88px mic button
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "change address",
+      confidence: 0.95,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+
+    await waitFor(() => {
+      expect(speechMocks.speak).toHaveBeenCalledWith(
+        expect.stringContaining("Tap the location name"),
+        "en"
+      );
+    });
+    expect(
+      document
+        .getElementById("location_header")
+        ?.closest("[data-highlighted='true']")
+    ).not.toBeNull();
+
+    // Tapping inside the simulated app advances the UI screen ONLY;
+    // the spoken step remains Step 1 of 4 until the user says "done".
+    fireEvent.click(document.getElementById("location_header")!);
+    expect(
+      await screen.findByRole("heading", { name: "Select a location" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
+
+    // Speak "done" -> spoken step advances to Step 2 of 4
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "done",
+      confidence: 0.95,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
+    });
+  });
+
+  it("wires Repeat, Pause, and Help buttons cleanly", async () => {
+    render(<HomePage />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
+    await screen.findByRole("region", { name: "Voice helper sheet" });
+
+    // Start guiding
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "change address",
+      confidence: 0.95,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    await waitFor(() => expect(speechMocks.speak).toHaveBeenCalledTimes(1));
+
+    // Repeat button triggers engine "repeat" and speaks again
+    fireEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    await waitFor(() => expect(speechMocks.speak).toHaveBeenCalledTimes(2));
+
+    // Pause stops speech & listening
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(speechMocks.stopAllSpeech).toHaveBeenCalled();
+
+    // Help triggers handoff
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    await waitFor(() => {
+      expect(speechMocks.speak).toHaveBeenLastCalledWith(
+        expect.stringContaining("WhatsApp"),
+        "en"
+      );
+    });
   });
 });

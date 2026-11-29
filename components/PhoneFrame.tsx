@@ -1,9 +1,11 @@
 /**
  * Simulated smartphone container (~390x780) with rounded corners, notch, and soft shadow.
- * Renders the active simulated Swiggy screen and lifts screen transitions via onScreenChange.
+ * Renders the active simulated Swiggy screen, lifts screen transitions via onScreenChange,
+ * and exposes an overlay slot inside the phone bounds for HelperBubble and BottomSheet.
  */
 "use client";
 
+import { useRef, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AddressForm } from "@/components/screens/AddressForm";
 import { AddressList } from "@/components/screens/AddressList";
@@ -15,13 +17,17 @@ interface PhoneFrameProps {
   screen: ScreenName;
   highlightTarget: string | null;
   onScreenChange?: (nextScreen: ScreenName) => void;
+  overlay?: (containerRef: RefObject<HTMLDivElement | null>) => ReactNode;
 }
 
 export function PhoneFrame({
   screen,
   highlightTarget,
   onScreenChange,
+  overlay,
 }: PhoneFrameProps) {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+
   function navigate(next: ScreenName) {
     onScreenChange?.(next);
   }
@@ -48,8 +54,11 @@ export function PhoneFrame({
           </div>
         </div>
 
-        {/* Simulated app viewport */}
-        <div className="flex-1 bg-cream p-4">
+        {/* Simulated app viewport + helper bubble/bottom sheet overlay */}
+        <div
+          ref={viewportRef}
+          className="relative flex-1 overflow-hidden bg-cream p-4"
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={screen}
@@ -86,6 +95,8 @@ export function PhoneFrame({
               )}
             </motion.div>
           </AnimatePresence>
+
+          {overlay?.(viewportRef)}
         </div>
 
         {/* Bottom home indicator bar */}

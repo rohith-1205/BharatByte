@@ -50,6 +50,7 @@ export interface BrowserSpeechRecognition {
 type SpeechRecognitionCtor = new () => BrowserSpeechRecognition;
 
 let activeAudioElement: HTMLAudioElement | null = null;
+let activeRecognition: BrowserSpeechRecognition | null = null;
 
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === "undefined") return null;
@@ -96,12 +97,14 @@ async function listenWithBrowser(
 
     try {
       const recognition = new Ctor();
+      activeRecognition = recognition;
       recognition.lang = SPEECH_LOCALE_MAP[lang];
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
       recognition.continuous = false;
 
       recognition.onresult = (event) => {
+        if (activeRecognition === recognition) activeRecognition = null;
         const alt = event.results?.[0]?.[0];
         const rawText = typeof alt?.transcript === "string" ? alt.transcript : "";
         const safeText = redact(rawText).trim();
@@ -115,11 +118,13 @@ async function listenWithBrowser(
       };
 
       recognition.onerror = () => {
+        if (activeRecognition === recognition) activeRecognition = null;
         // Handle errors such as no-speech or not-allowed cleanly without throwing.
         finish("", 0);
       };
 
       recognition.onend = () => {
+        if (activeRecognition === recognition) activeRecognition = null;
         finish("", 0);
       };
 
@@ -351,4 +356,19 @@ export async function speak(text: string, lang: Lang): Promise<void> {
   }
 
   await speakWithBrowser(safeText, lang);
+}
+
+/**
+ * Stops any active speech playback (TTS) and speech recognition (STT).
+ */
+export function stopAllSpeech(): void {
+  stopActiveSpeech();
+  if (activeRecognition) {
+    try {
+      activeRecognition.abort();
+    } catch {
+      // Ignore cleanup errors cleanly.
+    }
+    activeRecognition = null;
+  }
 }
