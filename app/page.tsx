@@ -7,13 +7,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Check,
+  ClipboardList,
   Globe,
   Info,
   MicOff,
   Play,
   Settings as SettingsIcon,
+  Square,
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -23,6 +26,7 @@ import { HelperBubble } from "@/components/HelperBubble";
 import { KeyBanner } from "@/components/KeyBanner";
 import { Onboarding } from "@/components/Onboarding";
 import { PhoneFrame } from "@/components/PhoneFrame";
+import { PilotConsent } from "@/components/PilotConsent";
 import { SafetyCard } from "@/components/SafetyCard";
 import { Settings } from "@/components/Settings";
 import { SuccessCard } from "@/components/SuccessCard";
@@ -31,6 +35,7 @@ import {
   TranscriptPanel,
   type TranscriptEntry,
 } from "@/components/TranscriptPanel";
+import { detectCommand } from "@/lib/commands";
 import { DEMO_PAUSE_MS, type DemoScenario } from "@/lib/demo";
 import {
   createInitialState,
@@ -45,6 +50,12 @@ import {
   swiggyChangeAddressGuide,
 } from "@/lib/guides";
 import { APP_DISPLAY_NAMES, SCREEN_NAMES } from "@/lib/messages";
+import {
+  createPilotSession,
+  recordPilotTurn,
+  savePilotSession,
+  type PilotSession,
+} from "@/lib/pilot";
 import {
   DEFAULT_PREFS,
   loadPrefs,
@@ -96,6 +107,8 @@ export default function HomePage() {
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pilotSession, setPilotSession] = useState<PilotSession | null>(null);
+  const [pilotConsentOpen, setPilotConsentOpen] = useState(false);
 
   const [engineState, setEngineState] = useState<EngineState>(() =>
     createInitialState("en")
@@ -125,6 +138,9 @@ export default function HomePage() {
     setPrefs(saved);
     setEngineState((prev) => ({ ...prev, lang: saved.lang }));
     setDisplayText(IDLE_PROMPT[saved.lang]);
+    if (saved.pilotMode) {
+      setPilotConsentOpen(true);
+    }
     setHydrated(true);
 
     const supported = isRecognitionSupported();
@@ -282,9 +298,11 @@ export default function HomePage() {
   async function processUtterance(
     rawText: string,
     confidence: number,
-    detectedLang: Lang | null = null
+    detectedLang: Lang | null = null,
+    usedTextFallback = false
   ) {
     setActivityTick((n) => n + 1);
+    const prevMode = engineState.mode;
     const result = await handleUtteranceWithAssist(
       engineState,
       rawText,
@@ -298,6 +316,20 @@ export default function HomePage() {
       savePrefs(nextPrefs);
     }
     applyEngineResult(result, rawText, false);
+
+    if (pilotSession) {
+      const command = detectCommand(redact(rawText));
+      const updated = recordPilotTurn(
+        pilotSession,
+        prevMode,
+        result,
+        command,
+        usedTextFallback
+      );
+      setPilotSession(updated);
+      savePilotSession(updated);
+    }
+
     await speakWithVoiceCheck(result.reply.text, result.reply.lang);
   }
 
@@ -341,6 +373,34 @@ export default function HomePage() {
 
   function handleTryDemoClick() {
     const nextPrefs = { ...prefs, demoMode: true };
+    setPrefs(nextPrefs);
+    savePrefs(nextPrefs);
+  }
+
+  function handlePilotAgree() {
+    const session = createPilotSession(prefs.lang);
+    savePilotSession(session);
+    setPilotSession(session);
+    setPilotConsentOpen(false);
+  }
+
+  function handlePilotDecline() {
+    const nextPrefs = { ...prefs, pilotMode: false };
+    setPrefs(nextPrefs);
+    savePrefs(nextPrefs);
+    setPilotConsentOpen(false);
+  }
+
+  function stopPilotSession() {
+    if (pilotSession) {
+      const ended: PilotSession = {
+        ...pilotSession,
+        endTime: new Date().toISOString(),
+      };
+      savePilotSession(ended);
+    }
+    setPilotSession(null);
+    const nextPrefs = { ...prefs, pilotMode: false };
     setPrefs(nextPrefs);
     savePrefs(nextPrefs);
   }
@@ -489,11 +549,28 @@ export default function HomePage() {
             if (!updated.demoMode) {
               stopDemoPlayback();
             }
+            if (updated.pilotMode && !pilotSession) {
+              setPilotConsentOpen(true);
+            } else if (!updated.pilotMode && pilotSession) {
+              const ended: PilotSession = {
+                ...pilotSession,
+                endTime: new Date().toISOString(),
+              };
+              savePilotSession(ended);
+              setPilotSession(null);
+            }
             applyLanguage(updated.lang);
           }}
           onClose={() => setSettingsOpen(false)}
         />
       )}
+
+      <PilotConsent
+        isOpen={pilotConsentOpen}
+        lang={prefs.lang}
+        onAgree={handlePilotAgree}
+        onDecline={handlePilotDecline}
+      />
 
       <header className="border-b-2 border-indigo/15 bg-white/90 px-4 py-4 shadow-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
@@ -609,7 +686,9 @@ export default function HomePage() {
                   onRepeat={() => void processUtterance("repeat", 1.0)}
                   onPause={handlePause}
                   onHelp={() => void processUtterance("help me", 1.0)}
-                  onSubmitText={(text) => void processUtterance(text, 1.0)}
+                  onSubmitText={(text) =>
+                    void processUtterance(text, 1.0, null, true)
+                  }
                 />
 
                 <AnimatePresence>
@@ -646,6 +725,45 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-4 lg:col-span-7">
+          {pilotSession && (
+            <section
+              aria-label="Pilot test session status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
+            >
+              <div className="flex items-center gap-3">
+                <ClipboardList
+                  className="h-6 w-6 shrink-0 text-[#0A6E62]"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-[18px] font-extrabold text-indigo">
+                    Pilot session active: {pilotSession.participantCode}
+                  </p>
+                  <p className="text-[18px] text-[#334155]">
+                    Only anonymous counts are stored — no audio or transcripts.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/pilot"
+                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
+                >
+                  <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                  <span>Pilot results</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={stopPilotSession}
+                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
+                >
+                  <Square className="h-5 w-5" aria-hidden="true" />
+                  <span>Stop pilot</span>
+                </button>
+              </div>
+            </section>
+          )}
+
           {prefs.demoMode && (
             <DemoPanel
               activeScenarioId={activeDemoId}
@@ -671,7 +789,9 @@ export default function HomePage() {
               {!sheetOpen && (
                 <TextFallbackBar
                   inputId="browser-fallback-input"
-                  onSubmitText={(text) => void processUtterance(text, 1.0)}
+                  onSubmitText={(text) =>
+                    void processUtterance(text, 1.0, null, true)
+                  }
                   onDone={() => void processUtterance("done", 1.0)}
                   onRepeat={() => void processUtterance("repeat", 1.0)}
                   onHelp={() => void processUtterance("help me", 1.0)}
@@ -705,7 +825,9 @@ export default function HomePage() {
               {!sheetOpen && (
                 <TextFallbackBar
                   inputId="mic-denied-fallback-input"
-                  onSubmitText={(text) => void processUtterance(text, 1.0)}
+                  onSubmitText={(text) =>
+                    void processUtterance(text, 1.0, null, true)
+                  }
                   onDone={() => void processUtterance("done", 1.0)}
                   onRepeat={() => void processUtterance("repeat", 1.0)}
                   onHelp={() => void processUtterance("help me", 1.0)}

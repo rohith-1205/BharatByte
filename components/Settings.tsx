@@ -1,12 +1,19 @@
 /**
  * Settings drawer/modal opened via the header gear icon.
- * Lets users change language, edit family contact & consent, toggle demo mode,
- * and inspect Sarvam API key connection status.
+ * Lets users change language, edit family contact & consent, toggle demo mode
+ * and Pilot test mode, link to /pilot, and inspect Sarvam key connection status.
  */
 "use client";
 
 import { useState } from "react";
-import { Check, Globe, Settings as SettingsIcon, X } from "lucide-react";
+import Link from "next/link";
+import {
+  Check,
+  ClipboardList,
+  Globe,
+  Settings as SettingsIcon,
+  X,
+} from "lucide-react";
 import { savePrefs, type UserPrefs } from "@/lib/prefs";
 import type { Lang } from "@/lib/types";
 
@@ -68,6 +75,7 @@ export function Settings({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close settings"
             className="inline-flex min-h-[56px] items-center gap-1 rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-2 text-[18px] font-bold text-[#1A1F36]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -172,6 +180,29 @@ export function Settings({
             className="h-6 w-6 shrink-0 accent-indigo"
           />
         </label>
+
+        {/* Pilot test mode toggle + link to /pilot */}
+        <div className="space-y-2 rounded-2xl border-2 border-indigo/20 bg-cream p-4">
+          <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 text-[18px] font-bold">
+            <span>Pilot test mode</span>
+            <input
+              type="checkbox"
+              checked={draft.pilotMode}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, pilotMode: e.target.checked }))
+              }
+              className="h-6 w-6 shrink-0 accent-indigo"
+            />
+          </label>
+
+          <Link
+            href="/pilot"
+            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-indigo bg-white px-4 py-2 text-[18px] font-bold text-indigo"
+          >
+            <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            <span>Open Pilot Results (/pilot)</span>
+          </Link>
+        </div>
 
         {/* Sarvam key status line */}
         <div className="rounded-2xl border border-indigo/20 bg-cream px-4 py-3 text-[18px] font-semibold text-indigo">

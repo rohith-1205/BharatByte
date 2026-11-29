@@ -1,7 +1,7 @@
 /**
  * Safe browser localStorage preferences helper for BharatByte.
  * Stores only language, optional family contact, consent flag, onboarding state,
- * and demo mode toggle—never transcripts, addresses, OTPs, or PINs.
+ * demo mode, and pilot test mode—never transcripts, addresses, OTPs, or PINs.
  */
 import type { Lang } from "@/lib/types";
 
@@ -14,6 +14,7 @@ export interface UserPrefs {
   contactPhone: string;
   contactConsent: boolean;
   demoMode: boolean;
+  pilotMode: boolean;
 }
 
 export const DEFAULT_PREFS: UserPrefs = {
@@ -23,6 +24,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   contactPhone: "",
   contactConsent: false,
   demoMode: false,
+  pilotMode: false,
 };
 
 /**
@@ -53,6 +55,7 @@ export function loadPrefs(): UserPrefs {
         typeof parsed.contactPhone === "string" ? parsed.contactPhone : "",
       contactConsent: Boolean(parsed.contactConsent),
       demoMode: Boolean(parsed.demoMode),
+      pilotMode: Boolean(parsed.pilotMode),
     };
   } catch {
     return DEFAULT_PREFS;

@@ -1,0 +1,98 @@
+/**
+ * Multilingual Pilot Test Consent modal.
+ * Explains in the user's chosen language what is measured (completion, time,
+ * stuck/recovery counts, commands used), confirms no audio or personal details
+ * are stored, and allows stopping at any time.
+ */
+"use client";
+
+import { Check, ShieldCheck, X } from "lucide-react";
+import type { Lang, LocalText } from "@/lib/types";
+
+interface PilotConsentProps {
+  isOpen: boolean;
+  lang: Lang;
+  onAgree: () => void;
+  onDecline: () => void;
+}
+
+const CONSENT_COPY: Record<
+  string,
+  LocalText
+> = {
+  title: {
+    en: "Pilot Study Consent",
+    ta: "பயனர் சோதனை சம்மதம்",
+    hi: "पायलट परीक्षण सहमति",
+  },
+  measure: {
+    en: "To improve BharatByte, we count only: whether the task finished, time taken, stuck and recovery counts, and which helper buttons or voice commands were used.",
+    ta: "BharatByte-ஐ மேம்படுத்த, இவற்றை மட்டுமே கணக்கிடுவோம்: பணி முடிந்ததா, எடுத்த நேரம், தடுமாற்றம் மற்றும் மீண்ட எண்ணிக்கை, பயன்படுத்திய கட்டளைகள்.",
+    hi: "BharatByte को बेहतर बनाने के लिए हम केवल यह गिनते हैं: काम पूरा हुआ या नहीं, लगा समय, अटकने और संभलने की संख्या, और इस्तेमाल किए गए कमांड।",
+  },
+  privacy: {
+    en: "No audio, no voice transcripts, and no personal details or names are stored. Everything stays anonymous (P1, P2...).",
+    ta: "உங்கள் குரல் பதிவு, பேச்சு வரிகள், அல்லது தனிப்பட்ட பெயர்/விவரங்கள் எதுவும் சேமிக்கப்படாது. அனைத்தும் பெயரில்லாமல் (P1, P2...) மட்டுமே இருக்கும்.",
+    hi: "कोई ऑडियो, बातचीत के शब्द, या व्यक्तिगत नाम/विवरण सेव नहीं किए जाते। सब कुछ गुमनाम (P1, P2...) रहता है।",
+  },
+  stopAnytime: {
+    en: "You can stop the test at any time.",
+    ta: "நீங்கள் எப்போது வேண்டுமானாலும் இந்தச் சோதனையை நிறுத்தலாம்.",
+    hi: "आप जब चाहें इस परीक्षण को रोक सकते हैं।",
+  },
+};
+
+export function PilotConsent({
+  isOpen,
+  lang,
+  onAgree,
+  onDecline,
+}: PilotConsentProps) {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={CONSENT_COPY.title[lang]}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1F36]/60 p-4"
+    >
+      <div className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl border-4 border-indigo bg-cream p-6 text-[#1A1F36] shadow-2xl">
+        <div className="flex items-center gap-3">
+          <ShieldCheck className="h-8 w-8 shrink-0 text-indigo" aria-hidden="true" />
+          <h2 className="text-[26px] font-extrabold text-indigo">
+            {CONSENT_COPY.title[lang]}
+          </h2>
+        </div>
+
+        <div className="space-y-3 rounded-2xl border-2 border-indigo/15 bg-white p-4 text-[18px] leading-relaxed">
+          <p className="font-medium">{CONSENT_COPY.measure[lang]}</p>
+          <p className="font-bold text-indigo">{CONSENT_COPY.privacy[lang]}</p>
+          <p className="font-semibold text-[#0A6E62]">
+            {CONSENT_COPY.stopAnytime[lang]}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={onAgree}
+            className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-teal px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow"
+          >
+            <Check className="h-6 w-6" aria-hidden="true" />
+            <span>I agree</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onDecline}
+            className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-indigo/30 bg-white px-5 py-3 text-[18px] font-bold text-[#1A1F36]"
+          >
+            <X className="h-6 w-6" aria-hidden="true" />
+            <span>No thanks</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
