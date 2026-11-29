@@ -14,6 +14,7 @@ import type { Lang } from "@/lib/types";
 
 interface FamilyHandoffProps {
   lang: Lang;
+  appName?: string;
   stepName: string;
   contactName: string;
   contactPhone: string;
@@ -22,19 +23,25 @@ interface FamilyHandoffProps {
   onOpenSettings: () => void;
 }
 
-function buildHandoffMessage(lang: Lang, stepName: string): string {
+function buildHandoffMessage(
+  lang: Lang,
+  appName: string,
+  stepName: string
+): string {
   const safeStep = redact(stepName);
+  const safeApp = redact(appName);
   if (lang === "ta") {
-    return `Swiggy இல் '${safeStep}' படியில் மாட்டிக்கொண்டேன். தயவுசெய்து எனக்கு அழைக்கவும்.`;
+    return `${safeApp} இல் '${safeStep}' படியில் மாட்டிக்கொண்டேன். தயவுசெய்து எனக்கு அழைக்கவும்.`;
   }
   if (lang === "hi") {
-    return `मैं Swiggy पर '${safeStep}' वाले कदम पर अटक गया हूँ। कृपया मुझे कॉल करें।`;
+    return `मैं ${safeApp} पर '${safeStep}' वाले कदम पर अटक गया हूँ। कृपया मुझे कॉल करें।`;
   }
-  return `I'm stuck at the ${safeStep} step on Swiggy. Please call me.`;
+  return `I'm stuck at the ${safeStep} step on ${safeApp}. Please call me.`;
 }
 
 export function FamilyHandoff({
   lang,
+  appName = "Swiggy",
   stepName,
   contactName,
   contactPhone,
@@ -44,7 +51,7 @@ export function FamilyHandoff({
 }: FamilyHandoffProps) {
   const cleanPhone = normalizeWhatsAppPhone(contactPhone);
   const canSend = contactConsent && cleanPhone.length >= 8;
-  const previewMessage = buildHandoffMessage(lang, stepName);
+  const previewMessage = buildHandoffMessage(lang, appName, stepName);
   const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
     previewMessage
   )}`;

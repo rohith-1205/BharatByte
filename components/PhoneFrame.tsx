@@ -1,7 +1,7 @@
 /**
  * Simulated smartphone container (~390x780) with rounded corners, notch, and soft shadow.
- * Renders the active simulated Swiggy screen, lifts screen transitions via onScreenChange,
- * and exposes an overlay slot inside the phone bounds for HelperBubble and BottomSheet.
+ * Renders PhoneHome plus simulated Swiggy, WhatsApp, and Uber screens, lifts screen
+ * transitions via onScreenChange, and exposes an overlay slot for HelperBubble and BottomSheet.
  */
 "use client";
 
@@ -9,8 +9,17 @@ import { useRef, type ReactNode, type RefObject } from "react";
 import { motion } from "framer-motion";
 import { AddressForm } from "@/components/screens/AddressForm";
 import { AddressList } from "@/components/screens/AddressList";
+import { PhoneHome } from "@/components/screens/PhoneHome";
 import { Saved } from "@/components/screens/Saved";
 import { SwiggyHome } from "@/components/screens/SwiggyHome";
+import { UberBooked } from "@/components/screens/UberBooked";
+import { UberHome } from "@/components/screens/UberHome";
+import { UberRides } from "@/components/screens/UberRides";
+import { UberSearch } from "@/components/screens/UberSearch";
+import { WaCalling } from "@/components/screens/WaCalling";
+import { WaChat } from "@/components/screens/WaChat";
+import { WaChats } from "@/components/screens/WaChats";
+import { WaPermission } from "@/components/screens/WaPermission";
 import type { ScreenName } from "@/lib/types";
 
 interface PhoneFrameProps {
@@ -49,7 +58,7 @@ export function PhoneFrame({
             className="mb-2 h-5 w-32 rounded-full bg-black/70"
           />
           <div className="flex w-full items-center justify-between px-6 text-[18px] font-semibold">
-            <span>Demo Food App</span>
+            <span>Demo Phone</span>
             <span>9:41</span>
           </div>
         </div>
@@ -65,6 +74,10 @@ export function PhoneFrame({
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.18 }}
           >
+            {screen === "phone_home" && (
+              <PhoneHome onOpenApp={(next) => navigate(next)} />
+            )}
+
             {screen === "swiggy_home" && (
               <SwiggyHome
                 highlightTarget={highlightTarget}
@@ -90,6 +103,62 @@ export function PhoneFrame({
 
             {screen === "saved" && (
               <Saved onBackHome={() => navigate("swiggy_home")} />
+            )}
+
+            {screen === "wa_chats" && (
+              <WaChats
+                highlightTarget={highlightTarget}
+                onOpenAmmaChat={() => navigate("wa_chat")}
+                onBackHome={() => navigate("phone_home")}
+              />
+            )}
+
+            {screen === "wa_chat" && (
+              <WaChat
+                highlightTarget={highlightTarget}
+                onStartVideoCall={() => navigate("wa_permission")}
+                onBack={() => navigate("wa_chats")}
+              />
+            )}
+
+            {screen === "wa_permission" && (
+              <WaPermission
+                highlightTarget={highlightTarget}
+                onAllow={() => navigate("wa_calling")}
+                onDeny={() => navigate("wa_chat")}
+              />
+            )}
+
+            {screen === "wa_calling" && (
+              <WaCalling onEndCall={() => navigate("wa_chat")} />
+            )}
+
+            {screen === "uber_home" && (
+              <UberHome
+                highlightTarget={highlightTarget}
+                onTapWhereTo={() => navigate("uber_search")}
+                onBackHome={() => navigate("phone_home")}
+              />
+            )}
+
+            {screen === "uber_search" && (
+              <UberSearch
+                highlightTarget={highlightTarget}
+                onSelectDestination={() => navigate("uber_rides")}
+                onBack={() => navigate("uber_home")}
+              />
+            )}
+
+            {screen === "uber_rides" && (
+              <UberRides
+                highlightTarget={highlightTarget}
+                onConfirmRide={() => navigate("uber_booked")}
+                onBack={() => navigate("uber_search")}
+              />
+            )}
+
+            {screen === "uber_booked" && (
+              <UberBooked onBackHome={() => navigate("uber_home")} />
             )}
           </motion.div>
 

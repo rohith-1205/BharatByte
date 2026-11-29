@@ -1,0 +1,119 @@
+{
+  "app_id": "whatsapp",
+  "guide_id": "whatsapp_video_call",
+  "guide_version": "1.0",
+  "title": {
+    "en": "Make a WhatsApp Video Call",
+    "ta": "WhatsApp வீடியோ கால் செய்வது எப்படி",
+    "hi": "WhatsApp वीडियो कॉल कैसे करें"
+  },
+  "start_phrases": [
+    "video call",
+    "whatsapp video call",
+    "video call pannanum",
+    "whatsapp call",
+    "வீடியோ கால்",
+    "வாட்ஸ்அப் கால்",
+    "वीडियो कॉल",
+    "व्हाट्सएप कॉल",
+    "video call karna"
+  ],
+  "steps": [
+    {
+      "step_id": "step_01",
+      "screen": "wa_chats",
+      "target": "chat_row_amma",
+      "instruction_text": {
+        "en": "Open the chat of the person you want to call, such as 'Amma'. Tell me when it's done, or tell me what you see.",
+        "ta": "நீங்கள் பேச விரும்பும் நபரின் 'Amma' சேட்டைத் தட்டித் திறக்கவும். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "जिससे बात करनी है, जैसे 'Amma', उनकी चैट पर टैप करें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+      },
+      "simple_text": {
+        "en": "Tap the person's name in the chat list.",
+        "ta": "சேட் பட்டியலில் உள்ள பெயரைத் தட்டுங்கள்.",
+        "hi": "चैट लिस्ट में उनके नाम पर टैप करें।"
+      },
+      "expected_screen_keywords": [
+        "Chats",
+        "Amma",
+        "Ramesh",
+        "WhatsApp",
+        "Search"
+      ],
+      "completion_signal": "user_says_done",
+      "next_step": "step_02"
+    },
+    {
+      "step_id": "step_02",
+      "screen": "wa_chat",
+      "target": "video_call_btn",
+      "instruction_text": {
+        "en": "Tap the video camera icon at the top right of the screen. Tell me when it's done, or tell me what you see.",
+        "ta": "திரையின் மேல் வலது பக்கத்தில் உள்ள வீடியோ கேமரா ஐகானைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "स्क्रीन के ऊपर दाईं ओर वीडियो कैमरा आइकन दबाएँ। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+      },
+      "simple_text": {
+        "en": "Tap the video camera icon at the top right.",
+        "ta": "மேல் வலது பக்க வீடியோ கேமரா ஐகானைத் தட்டுங்கள்.",
+        "hi": "ऊपर दाईं तरफ वीडियो कैमरा आइकन दबाएँ।"
+      },
+      "expected_screen_keywords": [
+        "Amma",
+        "Video",
+        "Call",
+        "Type a message",
+        "Online"
+      ],
+      "completion_signal": "user_says_done",
+      "next_step": "step_03"
+    },
+    {
+      "step_id": "step_03",
+      "screen": "wa_permission",
+      "target": "allow_btn",
+      "instruction_text": {
+        "en": "If asked, tap 'Allow' for camera and microphone. Tell me when it's done, or tell me what you see.",
+        "ta": "அனுமதி கேட்டால், கேமரா மற்றும் மைக்கிற்கு 'Allow' என்பதைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "अगर पूछा जाए, तो कैमरा और माइक के लिए 'Allow' दबाएँ। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+      },
+      "simple_text": {
+        "en": "Tap 'Allow' for camera and microphone.",
+        "ta": "கேமரா மைக்கிற்கு 'Allow' தட்டுங்கள்.",
+        "hi": "कैमरा और माइक के लिए 'Allow' दबाएँ।"
+      },
+      "expected_screen_keywords": [
+        "Allow",
+        "Camera",
+        "Microphone",
+        "Don't allow",
+        "Permission"
+      ],
+      "completion_signal": "user_says_done",
+      "next_step": "step_04"
+    },
+    {
+      "step_id": "step_04",
+      "screen": "wa_calling",
+      "target": null,
+      "instruction_text": {
+        "en": "You are calling now; wait for them to answer. Tell me when it's done, or tell me what you see.",
+        "ta": "இப்போது கால் போகிறது; அவர்கள் எடுக்கும் வரை காத்திருங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "अब कॉल लग रही है; उनके उठाने का इंतज़ार करें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+      },
+      "simple_text": {
+        "en": "Your video call is ringing; wait for them to answer.",
+        "ta": "வீடியோ கால் ஒலிக்கிறது; அவர்கள் எடுக்கும் வரை காத்திருங்கள்.",
+        "hi": "वीडियो कॉल जा रही है; उनके उठाने का इंतज़ार करें।"
+      },
+      "expected_screen_keywords": [
+        "Calling",
+        "Ringing",
+        "End",
+        "Mute",
+        "Amma"
+      ],
+      "completion_signal": "user_says_done",
+      "next_step": null
+    }
+  ]
+}

@@ -1,19 +1,21 @@
 /**
- * Pure BharatByte conversation state machine.
+ * Pure BharatByte conversation state machine supporting multiple fixed guides.
  * Contains zero React or browser APIs so every transition is deterministic and testable.
  */
 import { detectCommand } from "@/lib/commands";
-import { swiggyChangeAddressGuide } from "@/lib/guides";
+import { getGuideById, swiggyChangeAddressGuide } from "@/lib/guides";
 import { matchAny, scorePhraseMatch } from "@/lib/matcher";
 import {
   MESSAGES,
+  formatEitherOrClarify,
   formatSafetyReply,
   formatScreenConfirmReply,
 } from "@/lib/messages";
 import { normalize } from "@/lib/normalize";
 import { redact } from "@/lib/redact";
+import { detectGuide } from "@/lib/router";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
-import type { GuideStep, Lang } from "@/lib/types";
+import type { Guide, GuideStep, Lang, ScreenName } from "@/lib/types";
 
 export type EngineMode =
   | "idle"
@@ -26,6 +28,7 @@ export type EngineMode =
 export interface EngineState {
   mode: EngineMode;
   lang: Lang;
+  guideId: string | null;
   stepIndex: number;
   failCount: number;
   mismatchCount: number;
@@ -77,16 +80,26 @@ export function createInitialState(lang: Lang = "en"): EngineState {
   return {
     mode: "idle",
     lang,
+    guideId: null,
     stepIndex: 0,
     failCount: 0,
     mismatchCount: 0,
   };
 }
 
-function getCurrentStep(stepIndex: number): GuideStep {
-  const steps = swiggyChangeAddressGuide.steps;
-  const clamped = Math.max(0, Math.min(stepIndex, steps.length - 1));
-  return steps[clamped];
+function getActiveGuide(guideId: string | null): Guide {
+  return getGuideById(guideId) ?? swiggyChangeAddressGuide;
+}
+
+function getStepAt(guide: Guide, stepIndex: number): GuideStep {
+  const clamped = Math.max(0, Math.min(stepIndex, guide.steps.length - 1));
+  return guide.steps[clamped];
+}
+
+function getCompletionScreen(guide: Guide): ScreenName {
+  if (guide.app_id === "whatsapp") return "wa_calling";
+  if (guide.app_id === "uber") return "uber_booked";
+  return "saved";
 }
 
 function stepMetaForState(state: EngineState): {
@@ -96,13 +109,14 @@ function stepMetaForState(state: EngineState): {
   if (state.mode === "idle") {
     return { highlightTarget: null, screen: null };
   }
+  const guide = getActiveGuide(state.guideId);
   if (state.mode === "done") {
-    return { highlightTarget: null, screen: "saved" };
+    return { highlightTarget: null, screen: getCompletionScreen(guide) };
   }
   if (state.mode === "safety" || state.mode === "handoff") {
     return { highlightTarget: null, screen: null };
   }
-  const step = getCurrentStep(state.stepIndex);
+  const step = getStepAt(guide, state.stepIndex);
   return { highlightTarget: step.target, screen: step.screen };
 }
 
@@ -113,13 +127,16 @@ interface ScreenMatchCandidate {
   totalRatio: number;
 }
 
-function findBestScreenMatch(text: string): ScreenMatchCandidate | null {
+function findBestScreenMatch(
+  text: string,
+  guide: Guide
+): ScreenMatchCandidate | null {
   const normText = normalize(text);
   if (!normText) return null;
 
   let best: ScreenMatchCandidate | null = null;
 
-  swiggyChangeAddressGuide.steps.forEach((step, idx) => {
+  guide.steps.forEach((step, idx) => {
     let hits = 0;
     let exactHits = 0;
     let totalRatio = 0;
@@ -174,8 +191,8 @@ function clearlyDescribesScreen(
  * 2. Handle empty / low-confidence retry
  * 3. Check situational safety rules
  * 4. Check multilingual commands
- * 5. Handle idle start phrases or clarification
- * 6. Handle screen recovery / mismatch escalation
+ * 5. Route idle utterances across all guides (clear match, either-or clarify, or all-apps clarify)
+ * 6. Handle screen recovery strictly within the active guide's steps
  * 7. Fall back to clarifying with the current step instruction
  */
 export function handleUtterance(
@@ -236,14 +253,17 @@ export function handleUtterance(
     };
   }
 
+  const activeGuide = getActiveGuide(baseState.guideId);
+
   // 4. Multilingual command detection.
   const command = detectCommand(text);
   if (command) {
     if (command === "done") {
       const nextIdx = baseState.stepIndex + 1;
-      if (nextIdx >= swiggyChangeAddressGuide.steps.length) {
+      if (nextIdx >= activeGuide.steps.length) {
         const nextState: EngineState = {
           ...baseState,
+          guideId: activeGuide.guide_id,
           mode: "done",
           mismatchCount: 0,
         };
@@ -255,14 +275,15 @@ export function handleUtterance(
             kind: "success",
           },
           highlightTarget: null,
-          screen: "saved",
+          screen: getCompletionScreen(activeGuide),
           showTextFallback: false,
         };
       }
 
-      const nextStep = getCurrentStep(nextIdx);
+      const nextStep = getStepAt(activeGuide, nextIdx);
       const nextState: EngineState = {
         ...baseState,
+        guideId: activeGuide.guide_id,
         mode: "guiding",
         stepIndex: nextIdx,
         mismatchCount: 0,
@@ -281,9 +302,10 @@ export function handleUtterance(
     }
 
     if (command === "repeat") {
-      const step = getCurrentStep(baseState.stepIndex);
+      const step = getStepAt(activeGuide, baseState.stepIndex);
       const nextState: EngineState = {
         ...baseState,
+        guideId: activeGuide.guide_id,
         mode: baseState.mode === "idle" ? "guiding" : baseState.mode,
       };
       return {
@@ -300,9 +322,10 @@ export function handleUtterance(
     }
 
     if (command === "simplify") {
-      const step = getCurrentStep(baseState.stepIndex);
+      const step = getStepAt(activeGuide, baseState.stepIndex);
       const nextState: EngineState = {
         ...baseState,
+        guideId: activeGuide.guide_id,
         mode: baseState.mode === "idle" ? "guiding" : baseState.mode,
       };
       return {
@@ -320,9 +343,10 @@ export function handleUtterance(
 
     if (command === "back") {
       const prevIdx = Math.max(0, baseState.stepIndex - 1);
-      const prevStep = getCurrentStep(prevIdx);
+      const prevStep = getStepAt(activeGuide, prevIdx);
       const nextState: EngineState = {
         ...baseState,
+        guideId: activeGuide.guide_id,
         mode: "guiding",
         stepIndex: prevIdx,
         mismatchCount: 0,
@@ -341,9 +365,10 @@ export function handleUtterance(
     }
 
     if (command === "stuck") {
-      const step = getCurrentStep(baseState.stepIndex);
+      const step = getStepAt(activeGuide, baseState.stepIndex);
       const nextState: EngineState = {
         ...baseState,
+        guideId: activeGuide.guide_id,
         mode: "awaiting_screen",
       };
       return {
@@ -378,54 +403,75 @@ export function handleUtterance(
     }
   }
 
-  // 5. Idle mode: look for guide start phrases.
+  // 5. Idle mode: route across all guides using detectGuide(text).
   if (baseState.mode === "idle") {
-    const started =
-      matchAny(text, swiggyChangeAddressGuide.start_phrases) !== null;
-    if (started) {
-      const firstStep = getCurrentStep(0);
-      const nextState: EngineState = {
-        ...baseState,
-        mode: "guiding",
-        stepIndex: 0,
-        mismatchCount: 0,
-      };
+    const matches = detectGuide(text);
+
+    if (matches.length === 0) {
       return {
-        state: nextState,
+        state: baseState,
         reply: {
-          text: firstStep.instruction_text[lang],
+          text: MESSAGES.idleClarifyAll[lang],
           lang,
-          kind: "instruction",
+          kind: "clarify",
         },
-        highlightTarget: firstStep.target,
-        screen: firstStep.screen,
+        highlightTarget: null,
+        screen: null,
         showTextFallback: false,
       };
     }
 
+    if (matches.length >= 2 && matches[0].score - matches[1].score < 0.15) {
+      return {
+        state: baseState,
+        reply: {
+          text: formatEitherOrClarify(
+            lang,
+            matches[0].guide.guide_id,
+            matches[1].guide.guide_id
+          ),
+          lang,
+          kind: "clarify",
+        },
+        highlightTarget: null,
+        screen: null,
+        showTextFallback: false,
+      };
+    }
+
+    const chosenGuide = matches[0].guide;
+    const firstStep = getStepAt(chosenGuide, 0);
+    const nextState: EngineState = {
+      ...baseState,
+      mode: "guiding",
+      guideId: chosenGuide.guide_id,
+      stepIndex: 0,
+      mismatchCount: 0,
+    };
     return {
-      state: baseState,
+      state: nextState,
       reply: {
-        text: MESSAGES.idleClarify[lang],
+        text: firstStep.instruction_text[lang],
         lang,
-        kind: "clarify",
+        kind: "instruction",
       },
-      highlightTarget: null,
-      screen: null,
+      highlightTarget: firstStep.target,
+      screen: firstStep.screen,
       showTextFallback: false,
     };
   }
 
-  // 6. Screen recovery when awaiting screen or when text clearly describes a screen.
-  const screenMatch = findBestScreenMatch(text);
+  // 6. Screen recovery strictly within the active guide's steps.
+  const screenMatch = findBestScreenMatch(text, activeGuide);
   if (
     baseState.mode === "awaiting_screen" ||
     clearlyDescribesScreen(text, screenMatch)
   ) {
     if (screenMatch) {
-      const matchedStep = getCurrentStep(screenMatch.stepIndex);
+      const matchedStep = getStepAt(activeGuide, screenMatch.stepIndex);
       const nextState: EngineState = {
         ...baseState,
+        guideId: activeGuide.guide_id,
         mode: "guiding",
         stepIndex: screenMatch.stepIndex,
         mismatchCount: 0,
@@ -467,7 +513,7 @@ export function handleUtterance(
       };
     }
 
-    const currentStep = getCurrentStep(baseState.stepIndex);
+    const currentStep = getStepAt(activeGuide, baseState.stepIndex);
     const nextState: EngineState = {
       ...baseState,
       mismatchCount: nextMismatchCount,
@@ -486,7 +532,7 @@ export function handleUtterance(
   }
 
   // 7. Default fallback: clarify with current step instruction again.
-  const currentStep = getCurrentStep(baseState.stepIndex);
+  const currentStep = getStepAt(activeGuide, baseState.stepIndex);
   return {
     state: baseState,
     reply: {

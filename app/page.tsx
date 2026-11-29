@@ -38,8 +38,11 @@ import {
   type EngineResult,
   type EngineState,
 } from "@/lib/engine";
-import { swiggyChangeAddressGuide } from "@/lib/guides";
-import { SCREEN_NAMES } from "@/lib/messages";
+import {
+  getGuideById,
+  swiggyChangeAddressGuide,
+} from "@/lib/guides";
+import { APP_DISPLAY_NAMES, SCREEN_NAMES } from "@/lib/messages";
 import {
   DEFAULT_PREFS,
   loadPrefs,
@@ -57,9 +60,9 @@ import {
 import type { Lang, LocalText, ScreenName } from "@/lib/types";
 
 const IDLE_PROMPT: LocalText = {
-  en: "Tap the mic and say 'Change address' to begin.",
-  ta: "தொடங்க மைக்கைத் தட்டி 'முகவரி மாற்ற' என்று சொல்லுங்கள்.",
-  hi: "शुरू करने के लिए माइक दबाएँ और 'पता बदलना है' बोलें।",
+  en: "Tap the mic and ask about Swiggy address, WhatsApp video call, or Uber.",
+  ta: "தொடங்க மைக்கைத் தட்டி Swiggy முகவரி, WhatsApp வீடியோ கால் அல்லது Uber பற்றிச் சொல்லுங்கள்.",
+  hi: "शुरू करने के लिए माइक दबाएँ और Swiggy पता, WhatsApp वीडियो कॉल या Uber के बारे में बोलें।",
 };
 
 const SILENCE_NUDGE: LocalText = {
@@ -93,7 +96,7 @@ export default function HomePage() {
     createInitialState("en")
   );
   const [safetyReason, setSafetyReason] = useState<SafetyReason | null>(null);
-  const [uiScreen, setUiScreen] = useState<ScreenName>("swiggy_home");
+  const [uiScreen, setUiScreen] = useState<ScreenName>("phone_home");
   const [highlightTarget, setHighlightTarget] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -275,7 +278,7 @@ export default function HomePage() {
     let currentState = createInitialState(scenario.lang);
     setEngineState(currentState);
     setSafetyReason(null);
-    setUiScreen("swiggy_home");
+    setUiScreen("phone_home");
     setHighlightTarget(null);
     setSheetOpen(true);
     setActiveDemoId(scenario.id);
@@ -353,9 +356,8 @@ export default function HomePage() {
   }
 
   function returnToCurrentGuideStep() {
-    const step =
-      swiggyChangeAddressGuide.steps[engineState.stepIndex] ??
-      swiggyChangeAddressGuide.steps[0];
+    const active = getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
+    const step = active.steps[engineState.stepIndex] ?? active.steps[0];
     setEngineState((prev) => ({
       ...prev,
       mode: "guiding",
@@ -372,15 +374,16 @@ export default function HomePage() {
     stopDemoPlayback();
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
-    setUiScreen("swiggy_home");
+    setUiScreen("phone_home");
     setHighlightTarget(null);
     setDisplayText(IDLE_PROMPT[prefs.lang]);
     setActivityTick((n) => n + 1);
   }
 
+  const activeGuide =
+    getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
   const currentStep =
-    swiggyChangeAddressGuide.steps[engineState.stepIndex] ??
-    swiggyChangeAddressGuide.steps[0];
+    activeGuide.steps[engineState.stepIndex] ?? activeGuide.steps[0];
 
   const missingVoiceNote = missingVoiceLang
     ? `Showing text because this device has no ${LANGUAGE_NAME[missingVoiceLang]} voice`
@@ -505,7 +508,7 @@ export default function HomePage() {
                   mode={engineState.mode}
                   lang={engineState.lang}
                   stepIndex={engineState.stepIndex}
-                  totalSteps={swiggyChangeAddressGuide.steps.length}
+                  totalSteps={activeGuide.steps.length}
                   instructionText={displayText}
                   isListening={isListening}
                   showTextFallback={showTextFallback}
@@ -531,6 +534,7 @@ export default function HomePage() {
                   {engineState.mode === "handoff" && (
                     <FamilyHandoff
                       lang={engineState.lang}
+                      appName={APP_DISPLAY_NAMES[activeGuide.app_id] ?? "Swiggy"}
                       stepName={
                         SCREEN_NAMES[currentStep.screen][engineState.lang]
                       }

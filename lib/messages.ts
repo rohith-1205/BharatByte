@@ -41,10 +41,10 @@ export const MESSAGES = {
     ta: "குடும்பத்தினரின் உதவியைக் கேட்கலாம். அவர்களுக்கு அனுப்ப ஒரு WhatsApp செய்தி தயார் செய்ய உதவுகிறேன்.",
     hi: "चलिए परिवार से थोड़ी मदद लेते हैं। मैं उन्हें भेजने के लिए एक व्हाट्सऐप संदेश लिखने में मदद कर सकता हूँ।",
   },
-  idleClarify: {
-    en: "I can help you change your Swiggy address. Is that what you need?",
-    ta: "உங்கள் Swiggy முகவரியை மாற்ற நான் உதவ முடியும். அதுதானே உங்களுக்கு வேண்டும்?",
-    hi: "मैं आपका Swiggy पता बदलने में मदद कर सकता हूँ। क्या आपको यही करना है?",
+  idleClarifyAll: {
+    en: "I can help with Swiggy address, WhatsApp video call or booking an Uber. Which one?",
+    ta: "Swiggy முகவரி மாற்றம், WhatsApp வீடியோ கால் அல்லது Uber புக் செய்ய உதவ முடியும். எது வேண்டும்?",
+    hi: "मैं Swiggy पता बदलने, WhatsApp वीडियो कॉल या Uber बुक करने में मदद कर सकता हूँ। आपको क्या करना है?",
   },
   screenMismatchClarify: {
     en: "I couldn't match that screen yet. Can you read one or two button names at the top or bottom?",
@@ -58,7 +58,36 @@ export const MESSAGES = {
   },
 } satisfies Record<string, LocalText>;
 
+export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {
+  swiggy_change_address: {
+    en: "change your Swiggy address",
+    ta: "Swiggy முகவரியை மாற்ற",
+    hi: "अपना Swiggy पता बदलना",
+  },
+  whatsapp_video_call: {
+    en: "make a WhatsApp video call",
+    ta: "WhatsApp வீடியோ கால் செய்ய",
+    hi: "WhatsApp वीडियो कॉल करना",
+  },
+  uber_book_ride: {
+    en: "book an Uber",
+    ta: "Uber புக் செய்ய",
+    hi: "Uber बुक करना",
+  },
+};
+
+export const APP_DISPLAY_NAMES: Record<string, string> = {
+  swiggy: "Swiggy",
+  whatsapp: "WhatsApp",
+  uber: "Uber",
+};
+
 export const SCREEN_NAMES: Record<ScreenName, LocalText> = {
+  phone_home: {
+    en: "phone home screen",
+    ta: "போன் முகப்புத் திரை",
+    hi: "फोन होम स्क्रीन",
+  },
   swiggy_home: {
     en: "Swiggy home screen",
     ta: "Swiggy முகப்புத் திரை",
@@ -79,6 +108,46 @@ export const SCREEN_NAMES: Record<ScreenName, LocalText> = {
     ta: "முகவரி சேமித்த திரை",
     hi: "पता सेव होने वाली स्क्रीन",
   },
+  wa_chats: {
+    en: "WhatsApp chats screen",
+    ta: "WhatsApp சேட் பட்டியல்",
+    hi: "WhatsApp चैट स्क्रीन",
+  },
+  wa_chat: {
+    en: "WhatsApp chat screen",
+    ta: "WhatsApp சேட் திரை",
+    hi: "WhatsApp चैट पेज",
+  },
+  wa_permission: {
+    en: "camera and microphone permission screen",
+    ta: "கேமரா மற்றும் மைக் அனுமதித் திரை",
+    hi: "कैमरा और माइक अनुमति स्क्रीन",
+  },
+  wa_calling: {
+    en: "WhatsApp video calling screen",
+    ta: "WhatsApp வீடியோ கால் திரை",
+    hi: "WhatsApp वीडियो कॉल स्क्रीन",
+  },
+  uber_home: {
+    en: "Uber home screen",
+    ta: "Uber முகப்புத் திரை",
+    hi: "Uber होम स्क्रीन",
+  },
+  uber_search: {
+    en: "Uber destination search screen",
+    ta: "Uber இடத் தேடல் திரை",
+    hi: "Uber जगह खोजने वाली स्क्रीन",
+  },
+  uber_rides: {
+    en: "Uber ride selection screen",
+    ta: "Uber வண்டி தேர்வுத் திரை",
+    hi: "Uber राइड चुनने वाली स्क्रीन",
+  },
+  uber_booked: {
+    en: "Uber booking confirmed screen",
+    ta: "Uber புக்கிங் உறுதித் திரை",
+    hi: "Uber बुकिंग पक्की होने वाली स्क्रीन",
+  },
 };
 
 /**
@@ -93,6 +162,26 @@ export function formatSafetyReply(lang: Lang, reason: SafetyReason | null): stri
     return `${base} ${MESSAGES.safetyExtraMoneyPressure[lang]}`;
   }
   return base;
+}
+
+/**
+ * Formats an either-or clarification prompt when two guides match closely.
+ */
+export function formatEitherOrClarify(
+  lang: Lang,
+  firstGuideId: string,
+  secondGuideId: string
+): string {
+  const first = GUIDE_CHOICE_LABELS[firstGuideId]?.[lang] ?? firstGuideId;
+  const second = GUIDE_CHOICE_LABELS[secondGuideId]?.[lang] ?? secondGuideId;
+
+  if (lang === "ta") {
+    return `நீங்கள் ${first} விரும்புகிறீர்களா அல்லது ${second} விரும்புகிறீர்களா?`;
+  }
+  if (lang === "hi") {
+    return `क्या आप ${first} चाहते हैं या ${second}?`;
+  }
+  return `Do you want to ${first} or ${second}?`;
 }
 
 /**

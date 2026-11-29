@@ -1,12 +1,11 @@
 /**
- * Scripted Demo mode scenarios for BharatByte.
- * Allows anyone to watch the full voice-first Swiggy address flow and scam protection
- * without needing a microphone.
+ * Scripted Demo mode scenarios for BharatByte across Swiggy, WhatsApp, Uber, and Scam alerts.
+ * Allows anyone to watch the full voice-first flows without needing a microphone.
  */
 import type { Lang } from "@/lib/types";
 
 export interface DemoScenario {
-  id: "tamil" | "hindi" | "mixed_english" | "scam";
+  id: "tamil" | "hindi" | "mixed_english" | "scam" | "whatsapp_ta" | "uber_hi";
   label: string;
   lang: Lang;
   utterances: string[];
@@ -17,7 +16,7 @@ export const DEMO_PAUSE_MS = 2500;
 export const DEMO_SCENARIOS: DemoScenario[] = [
   {
     id: "tamil",
-    label: "1. Tamil",
+    label: "1. Tamil (Swiggy)",
     lang: "ta",
     utterances: [
       "Swiggy-la address maathanum, epdi?",
@@ -31,7 +30,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
   },
   {
     id: "hindi",
-    label: "2. Hindi",
+    label: "2. Hindi (Swiggy)",
     lang: "hi",
     utterances: [
       "Swiggy mein address badalna hai",
@@ -63,6 +62,30 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     utterances: [
       "Oruthar bank-la irundhu phone panni OTP kekkaranga",
       "help me",
+    ],
+  },
+  {
+    id: "whatsapp_ta",
+    label: "5. WhatsApp (Tamil)",
+    lang: "ta",
+    utterances: [
+      "Amma-ku video call pannanum",
+      "ஆச்சு",
+      "ஆச்சு",
+      "ஆச்சு",
+      "ஆச்சு",
+    ],
+  },
+  {
+    id: "uber_hi",
+    label: "6. Uber (Hindi)",
+    lang: "hi",
+    utterances: [
+      "मुझे ऑटो बुक करना है",
+      "हो गया",
+      "हो गया",
+      "हो गया",
+      "हो गया",
     ],
   },
 ];

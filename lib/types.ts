@@ -8,15 +8,24 @@ export type Lang = "en" | "ta" | "hi";
 export type LocalText = Record<Lang, string>;
 
 export type ScreenName =
+  | "phone_home"
   | "swiggy_home"
   | "address_list"
   | "address_form"
-  | "saved";
+  | "saved"
+  | "wa_chats"
+  | "wa_chat"
+  | "wa_permission"
+  | "wa_calling"
+  | "uber_home"
+  | "uber_search"
+  | "uber_rides"
+  | "uber_booked";
 
 export interface GuideStep {
   step_id: string;
   screen: ScreenName;
-  target: string;
+  target: string | null;
   instruction_text: LocalText;
   simple_text: LocalText;
   expected_screen_keywords: string[];

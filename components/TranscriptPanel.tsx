@@ -39,9 +39,10 @@ export function TranscriptPanel({ entries }: TranscriptPanelProps) {
 
       {entries.length === 0 ? (
         <p className="mt-5 text-[18px] font-medium text-[#1A1F36]/80">
-          Tap the saffron mic bubble on the phone and say &ldquo;Change
-          address&rdquo; (or &ldquo;Address maathanum&rdquo; / &ldquo;पता
-          बदलना है&rdquo;) to start.
+          Tap the saffron mic bubble on the phone and ask to change your{" "}
+          <strong>Swiggy address</strong>, make a{" "}
+          <strong>WhatsApp video call</strong>, or <strong>book an Uber</strong>
+          .
         </p>
       ) : (
         <ul className="mt-4 max-h-[560px] space-y-3 overflow-y-auto pr-1">
