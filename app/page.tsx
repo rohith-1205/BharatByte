@@ -16,13 +16,18 @@ import {
   MicOff,
   Play,
   Settings as SettingsIcon,
+  Sparkles,
   Square,
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
+import { BharatByteMark } from "@/components/BharatByteMark";
 import { BottomSheet } from "@/components/BottomSheet";
 import { DemoPanel } from "@/components/DemoPanel";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
+import { FeatureChips, type ActiveFeatureId } from "@/components/FeatureChips";
 import { HelperBubble } from "@/components/HelperBubble";
+import { HeroSection } from "@/components/HeroSection";
+import { HowItWorksFooter } from "@/components/HowItWorksFooter";
 import { KeyBanner } from "@/components/KeyBanner";
 import { Onboarding } from "@/components/Onboarding";
 import { PhoneFrame } from "@/components/PhoneFrame";
@@ -34,15 +39,17 @@ import { TextFallbackBar } from "@/components/TextFallbackBar";
 import {
   TranscriptPanel,
   type TranscriptEntry,
+  type TurnTrace,
 } from "@/components/TranscriptPanel";
 import { detectCommand } from "@/lib/commands";
-import { DEMO_PAUSE_MS, type DemoScenario } from "@/lib/demo";
+import { DEMO_PAUSE_MS, DEMO_SCENARIOS, type DemoScenario } from "@/lib/demo";
 import {
   createInitialState,
   handleUtterance,
   handleUtteranceWithAssist,
   type EngineResult,
   type EngineState,
+  type ReplyKind,
 } from "@/lib/engine";
 import { requestLlmInterpretation } from "@/lib/interpretClient";
 import {
@@ -98,11 +105,28 @@ const LANGUAGE_OPTIONS: Array<{ code: Lang; label: string }> = [
 
 const SILENCE_TIMEOUT_MS = 20_000;
 
+const SHORT_GUIDE_TITLE: Record<string, string> = {
+  swiggy_change_address: "Change address",
+  whatsapp_video_call: "Video call",
+  uber_book_ride: "Book ride",
+};
+
+const STORY_SPEAKER_LABEL: Record<DemoScenario["id"], string> = {
+  tamil: "Kamala said",
+  hindi: "Ramesh said",
+  mixed_english: "User said",
+  scam: "Kamala said",
+  whatsapp_ta: "Kamala said",
+  uber_hi: "Ramesh said",
+};
+
 export default function HomePage() {
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
   const [hydrated, setHydrated] = useState(false);
   const [sarvamConnected, setSarvamConnected] = useState(false);
+  const [llmAvailable, setLlmAvailable] = useState(false);
   const [visionAvailable, setVisionAvailable] = useState(false);
+  const [modeInfoOpen, setModeInfoOpen] = useState(false);
   const [isReadingScreenshot, setIsReadingScreenshot] = useState(false);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -114,11 +138,14 @@ export default function HomePage() {
     createInitialState("en")
   );
   const [safetyReason, setSafetyReason] = useState<SafetyReason | null>(null);
+  const [lastReplyKind, setLastReplyKind] = useState<ReplyKind | null>(null);
   const [uiScreen, setUiScreen] = useState<ScreenName>("phone_home");
   const [highlightTarget, setHighlightTarget] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [hasOpenedBubble, setHasOpenedBubble] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
+  const [demoProgress, setDemoProgress] = useState({ current: 0, total: 0 });
 
   const [speechSupported, setSpeechSupported] = useState(true);
   const [micDenied, setMicDenied] = useState(false);
@@ -131,6 +158,8 @@ export default function HomePage() {
 
   const entryCounter = useRef(0);
   const demoRunIdRef = useRef(0);
+  const phoneSectionRef = useRef<HTMLDivElement | null>(null);
+  const demoSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Restore saved preferences, check recognition support, and inspect /api/status.
   useEffect(() => {
@@ -153,10 +182,12 @@ export default function HomePage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { sarvam?: boolean; llm?: boolean; vision?: boolean } | null) => {
         setSarvamConnected(Boolean(data?.sarvam));
+        setLlmAvailable(Boolean(data?.llm));
         setVisionAvailable(Boolean(data?.llm && data?.vision));
       })
       .catch(() => {
         setSarvamConnected(false);
+        setLlmAvailable(false);
         setVisionAvailable(false);
       });
 
@@ -229,6 +260,7 @@ export default function HomePage() {
   function stopDemoPlayback() {
     demoRunIdRef.current += 1;
     setActiveDemoId(null);
+    setDemoProgress({ current: 0, total: 0 });
     stopAllSpeech();
   }
 
@@ -253,15 +285,64 @@ export default function HomePage() {
     }
   }
 
+  function buildTurnTrace(
+    prevState: EngineState,
+    result: EngineResult,
+    safeUserText: string
+  ): TurnTrace {
+    const heardRedacted = safeUserText || "(silence / low confidence)";
+    const safetyStatus =
+      result.state.mode === "safety"
+        ? `triggered (${result.safetyReason ?? "risk"})`
+        : "passed";
+
+    let matchedLabel: string = result.reply.kind;
+    if (result.state.mode === "safety") {
+      matchedLabel = `safety rule (${result.safetyReason ?? "scam"})`;
+    } else {
+      const cmd = detectCommand(safeUserText);
+      if (cmd) {
+        matchedLabel = `command '${cmd}'`;
+      } else if (
+        prevState.mode === "idle" &&
+        result.state.mode === "guiding" &&
+        result.state.guideId
+      ) {
+        matchedLabel = `guide '${result.state.guideId}'`;
+      } else if (
+        (prevState.mode === "awaiting_screen" ||
+          result.reply.kind === "confirm") &&
+        result.state.mode === "guiding"
+      ) {
+        const matchedStep =
+          getGuideById(result.state.guideId)?.steps[result.state.stepIndex];
+        matchedLabel = `matched step: ${matchedStep ? SCREEN_NAMES[matchedStep.screen].en : "step"}`;
+      } else if (result.reply.kind === "clarify") {
+        matchedLabel = "clarify question";
+      }
+    }
+
+    return {
+      heardRedacted,
+      safetyStatus,
+      matchedLabel,
+      source: result.usedAiAssist ? "AI assist" : "rules",
+    };
+  }
+
   function applyEngineResult(
+    prevState: EngineState,
     result: EngineResult,
     rawText: string,
-    isDemo: boolean
+    isDemo: boolean,
+    speakerLabel?: string
   ) {
     const safeUserText = redact(rawText).trim();
+    const trace = buildTurnTrace(prevState, result, safeUserText);
 
     setEngineState(result.state);
     setSafetyReason(result.safetyReason ?? null);
+    setLastReplyKind(result.reply.kind);
     setHighlightTarget(result.highlightTarget);
     if (result.screen) {
       setUiScreen(result.screen as ScreenName);
@@ -282,6 +363,7 @@ export default function HomePage() {
         next.push({
           id: nextEntryId(),
           speaker: "user",
+          speakerLabel: speakerLabel ?? "You said",
           text: isDemo ? `(demo) user said: ${safeUserText}` : safeUserText,
           lang: result.state.lang,
         });
@@ -291,7 +373,9 @@ export default function HomePage() {
         speaker: "assistant",
         text: result.reply.text,
         lang: result.reply.lang,
+        replyKind: result.reply.kind,
         usedAiAssist: result.usedAiAssist,
+        trace,
       });
       return next;
     });
@@ -304,6 +388,7 @@ export default function HomePage() {
     usedTextFallback = false
   ) {
     setActivityTick((n) => n + 1);
+    const prevState = engineState;
     const prevMode = engineState.mode;
     const result = await handleUtteranceWithAssist(
       engineState,
@@ -317,7 +402,7 @@ export default function HomePage() {
       setPrefs(nextPrefs);
       savePrefs(nextPrefs);
     }
-    applyEngineResult(result, rawText, false);
+    applyEngineResult(prevState, result, rawText, false, "You said");
 
     if (pilotSession) {
       const command = detectCommand(redact(rawText));
@@ -343,19 +428,30 @@ export default function HomePage() {
     let currentState = createInitialState(scenario.lang);
     setEngineState(currentState);
     setSafetyReason(null);
+    setLastReplyKind(null);
     setUiScreen("phone_home");
     setHighlightTarget(null);
+    setHasOpenedBubble(true);
     setSheetOpen(true);
     setActiveDemoId(scenario.id);
+    setDemoProgress({ current: 0, total: scenario.utterances.length });
     setDisplayText(IDLE_PROMPT[scenario.lang]);
 
     for (let i = 0; i < scenario.utterances.length; i += 1) {
       if (demoRunIdRef.current !== runId) return;
 
+      const prevState = currentState;
       const utterance = scenario.utterances[i];
       const result = handleUtterance(currentState, utterance, 1.0);
       currentState = result.state;
-      applyEngineResult(result, utterance, true);
+      setDemoProgress({ current: i + 1, total: scenario.utterances.length });
+      applyEngineResult(
+        prevState,
+        result,
+        utterance,
+        true,
+        STORY_SPEAKER_LABEL[scenario.id]
+      );
 
       await speakWithVoiceCheck(result.reply.text, result.reply.lang, true);
 
@@ -370,6 +466,7 @@ export default function HomePage() {
 
     if (demoRunIdRef.current === runId) {
       setActiveDemoId(null);
+      setDemoProgress({ current: 0, total: 0 });
     }
   }
 
@@ -377,6 +474,34 @@ export default function HomePage() {
     const nextPrefs = { ...prefs, demoMode: true };
     setPrefs(nextPrefs);
     savePrefs(nextPrefs);
+    demoSectionRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  function handleWatchKamala() {
+    const nextPrefs = { ...prefs, demoMode: true };
+    setPrefs(nextPrefs);
+    savePrefs(nextPrefs);
+    phoneSectionRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "start",
+    });
+    const kamalaScenario = DEMO_SCENARIOS[0];
+    if (kamalaScenario) {
+      void playDemoScenario(kamalaScenario);
+    }
+  }
+
+  function handleTryVoice() {
+    stopDemoPlayback();
+    setHasOpenedBubble(true);
+    setSheetOpen(true);
+    phoneSectionRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "start",
+    });
   }
 
   function handlePilotAgree() {
@@ -503,6 +628,7 @@ export default function HomePage() {
       mismatchCount: 0,
     }));
     setSafetyReason(null);
+    setLastReplyKind("instruction");
     setUiScreen(step.screen);
     setHighlightTarget(step.target);
     setDisplayText(step.instruction_text[engineState.lang]);
@@ -513,6 +639,7 @@ export default function HomePage() {
     stopDemoPlayback();
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
+    setLastReplyKind(null);
     setUiScreen("phone_home");
     setHighlightTarget(null);
     setDisplayText(IDLE_PROMPT[prefs.lang]);
@@ -523,6 +650,30 @@ export default function HomePage() {
     getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
   const currentStep =
     activeGuide.steps[engineState.stepIndex] ?? activeGuide.steps[0];
+
+  const activeFeature: ActiveFeatureId =
+    engineState.mode === "safety"
+      ? "safety"
+      : engineState.mode === "handoff"
+        ? "family"
+        : engineState.mode === "awaiting_screen" || lastReplyKind === "confirm"
+          ? "see"
+          : engineState.mode === "guiding"
+            ? "guide"
+            : null;
+
+  const activeAppName = APP_DISPLAY_NAMES[activeGuide.app_id] ?? "App";
+  const shortTask = SHORT_GUIDE_TITLE[activeGuide.guide_id] ?? "Guide";
+  const phoneContextLabel =
+    engineState.mode === "idle"
+      ? "Ready to help"
+      : engineState.mode === "safety"
+        ? "Safety check · Scam warning"
+        : engineState.mode === "handoff"
+          ? `${activeAppName} · Family handoff`
+          : engineState.mode === "done"
+            ? `${activeAppName} · Completed`
+            : `${activeAppName} · ${shortTask} · Step ${engineState.stepIndex + 1} of ${activeGuide.steps.length}`;
 
   const missingVoiceNote = missingVoiceLang
     ? `Showing text because this device has no ${LANGUAGE_NAME[missingVoiceLang]} voice`
@@ -574,16 +725,40 @@ export default function HomePage() {
         onDecline={handlePilotDecline}
       />
 
-      <header className="border-b-2 border-indigo/15 bg-white/90 px-4 py-4 shadow-sm">
+      <header className="border-b-2 border-indigo/15 bg-white/95 px-4 py-4 shadow-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-[28px] font-extrabold tracking-tight text-indigo">
-              BharatByte
-            </h1>
-            <p className="text-[18px] font-semibold text-[#0A6E62]">
-              Fewer &apos;How do I do this?&apos; calls. More &apos;How are
-              you?&apos; calls.
-            </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <BharatByteMark className="h-11 w-11 shrink-0" />
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-[28px] font-extrabold tracking-tight text-indigo">
+                  BharatByte
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => setModeInfoOpen((prev) => !prev)}
+                  aria-expanded={modeInfoOpen}
+                  aria-label="Voice and AI mode status"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-teal/50 bg-teal/10 px-3.5 py-1 text-[16px] font-extrabold text-[#062B27] transition hover:border-teal"
+                >
+                  <span>
+                    {sarvamConnected
+                      ? "Sarvam voice connected"
+                      : "Free browser voice"}
+                  </span>
+                  {llmAvailable && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo px-2.5 py-0.5 text-[14px] font-bold text-white">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>AI assist on</span>
+                    </span>
+                  )}
+                </button>
+              </div>
+              <p className="text-[18px] font-semibold text-[#0A6E62]">
+                Fewer &apos;How do I do this?&apos; calls. More &apos;How are
+                you?&apos; calls.
+              </p>
+            </div>
           </div>
 
           <div
@@ -634,6 +809,24 @@ export default function HomePage() {
           </div>
         </div>
 
+        {modeInfoOpen && (
+          <div
+            role="status"
+            className="mx-auto mt-3 max-w-6xl rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-3 text-[16px] font-semibold text-[#1A1F36]"
+          >
+            <p>
+              <strong>Keyless mode:</strong> Runs out of the box with zero API
+              keys using browser speech and deterministic code rules.
+            </p>
+            <p>
+              <strong>Enhanced mode:</strong> Optional <code>SARVAM_API_KEY</code>{" "}
+              upgrades Indian-language speech, and optional{" "}
+              <code>LLM_API_KEY</code> helps classify unclear phrasing or screen
+              photos—never deciding safety or steps.
+            </p>
+          </div>
+        )}
+
         <KeyBanner
           visible={!sarvamConnected && !bannerDismissed}
           onDismiss={() => setBannerDismissed(true)}
@@ -649,11 +842,20 @@ export default function HomePage() {
         )}
       </header>
 
-      <main className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-8 px-4 py-8 lg:grid-cols-12">
-        <div className="w-full lg:col-span-5">
+      <HeroSection
+        onWatchKamala={handleWatchKamala}
+        onTryVoice={handleTryVoice}
+      />
+
+      <main className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-6 px-4 py-8 lg:grid-cols-12">
+        <div
+          ref={phoneSectionRef}
+          className="order-1 w-full space-y-4 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:row-span-4"
+        >
           <PhoneFrame
             screen={uiScreen}
             highlightTarget={highlightTarget}
+            contextLabel={phoneContextLabel}
             onScreenChange={(nextScreen) => {
               // Tapping inside the simulated app updates only the visual screen;
               // the guided spoken step advances when the user says "done".
@@ -664,7 +866,11 @@ export default function HomePage() {
                 {!sheetOpen && (
                   <HelperBubble
                     constraintsRef={containerRef}
-                    onOpen={() => setSheetOpen(true)}
+                    showTooltip={!hasOpenedBubble}
+                    onOpen={() => {
+                      setHasOpenedBubble(true);
+                      setSheetOpen(true);
+                    }}
                   />
                 )}
 
@@ -724,55 +930,6 @@ export default function HomePage() {
               </>
             )}
           />
-        </div>
-
-        <div className="space-y-4 lg:col-span-7">
-          {pilotSession && (
-            <section
-              aria-label="Pilot test session status"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <ClipboardList
-                  className="h-6 w-6 shrink-0 text-[#0A6E62]"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-[18px] font-extrabold text-indigo">
-                    Pilot session active: {pilotSession.participantCode}
-                  </p>
-                  <p className="text-[18px] text-[#334155]">
-                    Only anonymous counts are stored — no audio or transcripts.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href="/pilot"
-                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
-                >
-                  <ClipboardList className="h-5 w-5" aria-hidden="true" />
-                  <span>Pilot results</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={stopPilotSession}
-                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
-                >
-                  <Square className="h-5 w-5" aria-hidden="true" />
-                  <span>Stop pilot</span>
-                </button>
-              </div>
-            </section>
-          )}
-
-          {prefs.demoMode && (
-            <DemoPanel
-              activeScenarioId={activeDemoId}
-              onPlayScenario={(scenario) => void playDemoScenario(scenario)}
-              onStopScenario={stopDemoPlayback}
-            />
-          )}
 
           {!speechSupported && (
             <section
@@ -846,10 +1003,73 @@ export default function HomePage() {
               {missingVoiceNote}
             </div>
           )}
+        </div>
 
-          <TranscriptPanel entries={entries} />
+        <div className="order-2 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
+          <FeatureChips activeFeature={activeFeature} />
+        </div>
+
+        <div className="order-3 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
+          {pilotSession && (
+            <section
+              aria-label="Pilot test session status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
+            >
+              <div className="flex items-center gap-3">
+                <ClipboardList
+                  className="h-6 w-6 shrink-0 text-[#0A6E62]"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-[18px] font-extrabold text-indigo">
+                    Pilot session active: {pilotSession.participantCode}
+                  </p>
+                  <p className="text-[18px] text-[#334155]">
+                    Only anonymous counts are stored — no audio or transcripts.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/pilot"
+                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
+                >
+                  <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                  <span>Pilot results</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={stopPilotSession}
+                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
+                >
+                  <Square className="h-5 w-5" aria-hidden="true" />
+                  <span>Stop pilot</span>
+                </button>
+              </div>
+            </section>
+          )}
+
+          <TranscriptPanel
+            entries={entries}
+            onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
+          />
+        </div>
+
+        <div
+          ref={demoSectionRef}
+          className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
+        >
+          <DemoPanel
+            activeScenarioId={activeDemoId}
+            progressCurrent={demoProgress.current}
+            progressTotal={demoProgress.total}
+            onPlayScenario={(scenario) => void playDemoScenario(scenario)}
+            onStopScenario={stopDemoPlayback}
+          />
         </div>
       </main>
+
+      <HowItWorksFooter />
     </div>
   );
 }

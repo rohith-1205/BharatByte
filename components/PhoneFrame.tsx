@@ -1,11 +1,11 @@
 /**
- * Simulated smartphone container (~390x780) with rounded corners, notch, and soft shadow.
- * Renders PhoneHome plus simulated Swiggy, WhatsApp, and Uber screens, lifts screen
- * transitions via onScreenChange, and exposes an overlay slot for HelperBubble and BottomSheet.
+ * Simulated smartphone container (~390x780) with rounded corners, realistic status bar
+ * (time, network, wifi, battery), active task context pill, and overlay slot.
  */
 "use client";
 
 import { useRef, type ReactNode, type RefObject } from "react";
+import { BatteryFull, Signal, Wifi } from "lucide-react";
 import { motion } from "framer-motion";
 import { AddressForm } from "@/components/screens/AddressForm";
 import { AddressList } from "@/components/screens/AddressList";
@@ -25,6 +25,7 @@ import type { ScreenName } from "@/lib/types";
 interface PhoneFrameProps {
   screen: ScreenName;
   highlightTarget: string | null;
+  contextLabel?: string;
   onScreenChange?: (nextScreen: ScreenName) => void;
   overlay?: (containerRef: RefObject<HTMLDivElement | null>) => ReactNode;
 }
@@ -32,6 +33,7 @@ interface PhoneFrameProps {
 export function PhoneFrame({
   screen,
   highlightTarget,
+  contextLabel = "Ready to help",
   onScreenChange,
   overlay,
 }: PhoneFrameProps) {
@@ -43,23 +45,39 @@ export function PhoneFrame({
 
   return (
     <div className="flex w-full flex-col items-center">
-      <p className="mb-3 text-[18px] font-bold text-indigo">
-        Simulated app for demonstration
-      </p>
+      <div className="mb-3 flex flex-col items-center gap-1.5 text-center">
+        <div
+          role="status"
+          aria-label="Active guide context"
+          className="inline-flex min-h-[38px] items-center rounded-full border-2 border-indigo/25 bg-white px-4 py-1 text-[16px] font-extrabold text-indigo shadow-sm"
+        >
+          {contextLabel}
+        </div>
+        <p className="text-[16px] font-semibold text-[#1A1F36]/75">
+          Simulated app for demonstration
+        </p>
+      </div>
 
       <div
         aria-label="Simulated phone screen"
         className="relative flex min-h-[680px] w-full flex-col overflow-hidden rounded-[40px] border-[6px] border-[#1A1F36] bg-white shadow-2xl sm:min-h-[780px] sm:max-w-[390px] sm:rounded-[44px]"
       >
-        {/* Phone top notch & status header */}
-        <div className="flex flex-col items-center bg-[#1A1F36] pb-3 pt-2 text-white">
-          <div
-            aria-hidden="true"
-            className="mb-2 h-5 w-32 rounded-full bg-black/70"
-          />
-          <div className="flex w-full items-center justify-between px-6 text-[18px] font-semibold">
-            <span>Demo Phone</span>
+        {/* Realistic Android-style phone status bar + camera cutout */}
+        <div className="flex flex-col items-center bg-[#1A1F36] pb-2.5 pt-2 text-white">
+          <div className="flex w-full items-center justify-between px-6 text-[16px] font-bold">
             <span>9:41</span>
+            <span
+              aria-hidden="true"
+              className="h-4 w-24 rounded-full bg-black/80 ring-1 ring-white/15"
+            />
+            <span
+              aria-hidden="true"
+              className="flex items-center gap-1.5 text-white"
+            >
+              <Signal className="h-4 w-4" />
+              <Wifi className="h-4 w-4" />
+              <BatteryFull className="h-5 w-5" />
+            </span>
           </div>
         </div>
 
@@ -73,6 +91,7 @@ export function PhoneFrame({
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.18 }}
+            className="h-full"
           >
             {screen === "phone_home" && (
               <PhoneHome onOpenApp={(next) => navigate(next)} />
@@ -163,14 +182,6 @@ export function PhoneFrame({
           </motion.div>
 
           {overlay?.(viewportRef)}
-        </div>
-
-        {/* Bottom home indicator bar */}
-        <div className="flex justify-center bg-cream py-3">
-          <div
-            aria-hidden="true"
-            className="h-1.5 w-28 rounded-full bg-[#1A1F36]/30"
-          />
         </div>
       </div>
     </div>
