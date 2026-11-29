@@ -12,7 +12,7 @@ import {
 } from "@/lib/messages";
 import { normalize } from "@/lib/normalize";
 import { redact } from "@/lib/redact";
-import { checkSafety } from "@/lib/safety";
+import { checkSafety, type SafetyReason } from "@/lib/safety";
 import type { GuideStep, Lang } from "@/lib/types";
 
 export type EngineMode =
@@ -50,6 +50,7 @@ export interface EngineResult {
   highlightTarget: string | null;
   screen: string | null;
   showTextFallback: boolean;
+  safetyReason?: SafetyReason | null;
 }
 
 const SCREEN_DESCRIPTION_CUES = [
@@ -231,6 +232,7 @@ export function handleUtterance(
       highlightTarget: null,
       screen: null,
       showTextFallback: false,
+      safetyReason: safety.reason,
     };
   }
 

@@ -1,0 +1,193 @@
+/**
+ * Settings drawer/modal opened via the header gear icon.
+ * Lets users change language, edit family contact & consent, toggle demo mode,
+ * and inspect Sarvam API key connection status.
+ */
+"use client";
+
+import { useState } from "react";
+import { Check, Globe, Settings as SettingsIcon, X } from "lucide-react";
+import { savePrefs, type UserPrefs } from "@/lib/prefs";
+import type { Lang } from "@/lib/types";
+
+interface SettingsProps {
+  isOpen: boolean;
+  prefs: UserPrefs;
+  sarvamConnected: boolean;
+  onSave: (next: UserPrefs) => void;
+  onClose: () => void;
+}
+
+const LANG_OPTIONS: Array<{ code: Lang; label: string }> = [
+  { code: "ta", label: "தமிழ்" },
+  { code: "hi", label: "हिंदी" },
+  { code: "en", label: "English" },
+];
+
+export function Settings({
+  isOpen,
+  prefs,
+  sarvamConnected,
+  onSave,
+  onClose,
+}: SettingsProps) {
+  const [draft, setDraft] = useState<UserPrefs>(prefs);
+
+  if (!isOpen) return null;
+
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned: UserPrefs = {
+      ...draft,
+      onboarded: true,
+      contactName: draft.contactName.trim(),
+      contactPhone: draft.contactPhone.trim(),
+    };
+    savePrefs(cleaned);
+    onSave(cleaned);
+    onClose();
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="BharatByte Settings"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1F36]/60 p-4"
+    >
+      <form
+        onSubmit={handleSave}
+        className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl border-4 border-indigo bg-white p-6 text-[#1A1F36] shadow-2xl"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <SettingsIcon className="h-7 w-7 text-indigo" aria-hidden="true" />
+            <h2 className="text-[24px] font-extrabold text-indigo">Settings</h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-[56px] items-center gap-1 rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-2 text-[18px] font-bold text-[#1A1F36]"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+            <span>Close</span>
+          </button>
+        </div>
+
+        {/* Language selector */}
+        <div>
+          <p className="mb-2 text-[18px] font-bold">Language</p>
+          <div className="grid grid-cols-3 gap-2">
+            {LANG_OPTIONS.map((opt) => {
+              const active = draft.lang === opt.code;
+              return (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => setDraft((p) => ({ ...p, lang: opt.code }))}
+                  aria-pressed={active}
+                  className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 text-[18px] font-bold ${
+                    active
+                      ? "border-indigo bg-indigo text-white"
+                      : "border-indigo/25 bg-cream text-[#1A1F36]"
+                  }`}
+                >
+                  <Globe className="h-5 w-5" aria-hidden="true" />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Family contact & consent */}
+        <div className="space-y-3 rounded-2xl border-2 border-indigo/15 bg-cream p-4">
+          <p className="text-[18px] font-extrabold text-indigo">
+            Family WhatsApp Contact
+          </p>
+
+          <div>
+            <label
+              htmlFor="settings-contact-name"
+              className="mb-1 block text-[18px] font-bold"
+            >
+              Name
+            </label>
+            <input
+              id="settings-contact-name"
+              type="text"
+              value={draft.contactName}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, contactName: e.target.value }))
+              }
+              className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="settings-contact-phone"
+              className="mb-1 block text-[18px] font-bold"
+            >
+              WhatsApp number
+            </label>
+            <input
+              id="settings-contact-phone"
+              type="tel"
+              value={draft.contactPhone}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, contactPhone: e.target.value }))
+              }
+              placeholder="e.g. 919876543210"
+              className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
+            />
+          </div>
+
+          <label className="flex cursor-pointer items-start gap-3 text-[18px] font-medium">
+            <input
+              type="checkbox"
+              checked={draft.contactConsent}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, contactConsent: e.target.checked }))
+              }
+              className="mt-1 h-6 w-6 shrink-0 accent-indigo"
+            />
+            <span>
+              I agree that BharatByte can prepare a message to this person when
+              I ask for help.
+            </span>
+          </label>
+        </div>
+
+        {/* Demo mode toggle */}
+        <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-indigo/20 bg-cream px-4 py-3 text-[18px] font-bold">
+          <span>Demo mode (one-tap sample voice phrases)</span>
+          <input
+            type="checkbox"
+            checked={draft.demoMode}
+            onChange={(e) =>
+              setDraft((p) => ({ ...p, demoMode: e.target.checked }))
+            }
+            className="h-6 w-6 shrink-0 accent-indigo"
+          />
+        </label>
+
+        {/* Sarvam key status line */}
+        <div className="rounded-2xl border border-indigo/20 bg-cream px-4 py-3 text-[18px] font-semibold text-indigo">
+          {sarvamConnected
+            ? "Sarvam: connected"
+            : "Sarvam: key not set, using browser voice"}
+        </div>
+
+        <button
+          type="submit"
+          className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-5 py-3 text-[18px] font-extrabold text-[#1A1F36] shadow"
+        >
+          <Check className="h-6 w-6" aria-hidden="true" />
+          <span>Save Settings</span>
+        </button>
+      </form>
+    </div>
+  );
+}

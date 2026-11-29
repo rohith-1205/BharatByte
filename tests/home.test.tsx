@@ -1,7 +1,7 @@
 /**
  * Integration tests for the main BharatByte voice experience in app/page.tsx.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const speechMocks = vi.hoisted(() => ({
@@ -18,8 +18,30 @@ import HomePage from "@/app/page";
 describe("HomePage voice experience", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.setItem(
+      "bharatbyte_prefs_v1",
+      JSON.stringify({
+        onboarded: true,
+        lang: "en",
+        contactName: "Priya",
+        contactPhone: "919876543210",
+        contactConsent: true,
+        demoMode: false,
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ sarvam: false }), { status: 200 })
+      )
+    );
     speechMocks.isRecognitionSupported.mockReturnValue(true);
     speechMocks.speak.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
   });
 
   it("opens BottomSheet from HelperBubble, keeps spoken step on UI tap, and advances on voice 'done'", async () => {
@@ -29,6 +51,13 @@ describe("HomePage voice experience", () => {
       screen.getByRole("heading", { name: "BharatByte" })
     ).toBeInTheDocument();
     expect(screen.getByText("Live Conversation")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Running in free browser-voice mode. Demo mode available."
+        )
+      ).toBeInTheDocument();
+    });
 
     // Open BottomSheet by tapping the floating HelperBubble
     fireEvent.click(
@@ -102,13 +131,16 @@ describe("HomePage voice experience", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     expect(speechMocks.stopAllSpeech).toHaveBeenCalled();
 
-    // Help triggers handoff
+    // Help triggers FamilyHandoff overlay
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
-    await waitFor(() => {
-      expect(speechMocks.speak).toHaveBeenLastCalledWith(
-        expect.stringContaining("WhatsApp"),
-        "en"
-      );
-    });
+    expect(
+      await screen.findByRole("region", { name: "Family handoff" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Send on WhatsApp" })
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("https://wa.me/919876543210?text=")
+    );
   });
 });
