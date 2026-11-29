@@ -1,33 +1,37 @@
 /**
  * Voice helper BottomSheet sliding up over the bottom half of the simulated phone.
  * Houses the 88px pulsing mic button, >=24px instruction text, "Step X of 4" progress,
- * Repeat / Pause / Help buttons (>=56px tall with icon + label), and a collapse handle.
+ * Repeat / Pause / Help buttons (>=56px tall with icon + label), optional missing-voice
+ * note, TextFallbackBar when showTextFallback is true, and a collapse handle.
  */
 "use client";
 
-import { useState } from "react";
 import {
   ChevronDown,
   HelpCircle,
   Mic,
   Pause,
   RotateCcw,
-  Send,
   ShieldAlert,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { TextFallbackBar } from "@/components/TextFallbackBar";
 import type { EngineMode } from "@/lib/engine";
+import type { Lang } from "@/lib/types";
 
 interface BottomSheetProps {
   isOpen: boolean;
   mode: EngineMode;
+  lang: Lang;
   stepIndex: number;
   totalSteps: number;
   instructionText: string;
   isListening: boolean;
   showTextFallback: boolean;
+  missingVoiceNote: string | null;
   onCollapse: () => void;
   onMicTap: () => void;
+  onDone: () => void;
   onRepeat: () => void;
   onPause: () => void;
   onHelp: () => void;
@@ -42,27 +46,20 @@ export function BottomSheet({
   instructionText,
   isListening,
   showTextFallback,
+  missingVoiceNote,
   onCollapse,
   onMicTap,
+  onDone,
   onRepeat,
   onPause,
   onHelp,
   onSubmitText,
 }: BottomSheetProps) {
-  const [fallbackText, setFallbackText] = useState("");
-
   const isSafety = mode === "safety";
   const progressLabel =
     mode === "done"
       ? `Step ${totalSteps} of ${totalSteps}`
       : `Step ${Math.min(stepIndex + 1, totalSteps)} of ${totalSteps}`;
-
-  function handleFallbackSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!fallbackText.trim()) return;
-    onSubmitText(fallbackText);
-    setFallbackText("");
-  }
 
   return (
     <AnimatePresence>
@@ -73,7 +70,7 @@ export function BottomSheet({
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 26, stiffness: 260 }}
-          className={`absolute inset-x-0 bottom-0 z-30 flex max-h-[78%] flex-col rounded-t-3xl border-t-4 p-4 shadow-2xl ${
+          className={`absolute inset-x-0 bottom-0 z-30 flex max-h-[84%] flex-col overflow-y-auto rounded-t-3xl border-t-4 p-4 shadow-2xl ${
             isSafety
               ? "border-[#9E1629] bg-rose text-white"
               : "border-indigo bg-white text-[#1A1F36]"
@@ -96,9 +93,7 @@ export function BottomSheet({
               onClick={onCollapse}
               aria-label="Collapse voice helper"
               className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1 text-[18px] font-bold ${
-                isSafety
-                  ? "bg-white/20 text-white"
-                  : "bg-cream text-indigo"
+                isSafety ? "bg-white/20 text-white" : "bg-cream text-indigo"
               }`}
             >
               <ChevronDown className="h-5 w-5" aria-hidden="true" />
@@ -107,10 +102,7 @@ export function BottomSheet({
           </div>
 
           {/* Current instruction (>= 24px) */}
-          <div
-            role={isSafety ? "alert" : undefined}
-            className="overflow-y-auto py-2"
-          >
+          <div role={isSafety ? "alert" : undefined} className="py-1">
             {isSafety && (
               <div className="mb-2 flex items-center gap-2 text-[18px] font-extrabold">
                 <ShieldAlert className="h-6 w-6 shrink-0" aria-hidden="true" />
@@ -120,6 +112,11 @@ export function BottomSheet({
             <p className="text-[24px] font-extrabold leading-snug">
               {instructionText}
             </p>
+            {missingVoiceNote && (
+              <p className="mt-2 rounded-xl bg-cream px-3 py-2 text-[18px] font-semibold text-indigo">
+                {missingVoiceNote}
+              </p>
+            )}
           </div>
 
           {/* Giant 88px pulsing mic button */}
@@ -157,59 +154,44 @@ export function BottomSheet({
             </span>
           </div>
 
-          {/* Optional text fallback when speech repeatedly fails */}
-          {showTextFallback && (
-            <form onSubmit={handleFallbackSubmit} className="mb-3 flex gap-2">
-              <label htmlFor="sheet-text-fallback" className="sr-only">
-                Type your response
-              </label>
-              <input
-                id="sheet-text-fallback"
-                type="text"
-                value={fallbackText}
-                onChange={(e) => setFallbackText(e.target.value)}
-                placeholder="Type here instead..."
-                className="min-h-[56px] flex-1 rounded-2xl border-2 border-indigo/30 bg-cream px-3 text-[18px] text-[#1A1F36]"
-              />
+          {showTextFallback ? (
+            <TextFallbackBar
+              inputId="sheet-text-fallback"
+              onSubmitText={onSubmitText}
+              onDone={onDone}
+              onRepeat={onRepeat}
+              onHelp={onHelp}
+            />
+          ) : (
+            <div className="grid grid-cols-3 gap-2 pt-1">
               <button
-                type="submit"
-                className="inline-flex min-h-[56px] items-center gap-1 rounded-2xl bg-indigo px-4 text-[18px] font-bold text-white"
+                type="button"
+                onClick={onRepeat}
+                className="inline-flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-indigo/25 bg-cream px-2 py-2 text-[18px] font-bold text-[#1A1F36]"
               >
-                <Send className="h-5 w-5" aria-hidden="true" />
-                <span>Send</span>
+                <RotateCcw className="h-5 w-5 text-indigo" aria-hidden="true" />
+                <span>Repeat</span>
               </button>
-            </form>
+
+              <button
+                type="button"
+                onClick={onPause}
+                className="inline-flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-teal bg-teal/20 px-2 py-2 text-[18px] font-bold text-[#062B27]"
+              >
+                <Pause className="h-5 w-5" aria-hidden="true" />
+                <span>Pause</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onHelp}
+                className="inline-flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl bg-saffron px-2 py-2 text-[18px] font-extrabold text-[#1A1F36]"
+              >
+                <HelpCircle className="h-5 w-5" aria-hidden="true" />
+                <span>Help</span>
+              </button>
+            </div>
           )}
-
-          {/* Three big action buttons (>= 56px tall with icon + label) */}
-          <div className="grid grid-cols-3 gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onRepeat}
-              className="inline-flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-indigo/25 bg-cream px-2 py-2 text-[18px] font-bold text-[#1A1F36]"
-            >
-              <RotateCcw className="h-5 w-5 text-indigo" aria-hidden="true" />
-              <span>Repeat</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onPause}
-              className="inline-flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-teal bg-teal/20 px-2 py-2 text-[18px] font-bold text-[#062B27]"
-            >
-              <Pause className="h-5 w-5" aria-hidden="true" />
-              <span>Pause</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onHelp}
-              className="inline-flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl bg-saffron px-2 py-2 text-[18px] font-extrabold text-[#1A1F36]"
-            >
-              <HelpCircle className="h-5 w-5" aria-hidden="true" />
-              <span>Help</span>
-            </button>
-          </div>
         </motion.section>
       )}
     </AnimatePresence>

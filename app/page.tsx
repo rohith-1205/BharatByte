@@ -1,12 +1,13 @@
 /**
  * BharatByte Main Page.
  * Coordinates Onboarding, Settings, KeyBanner, PhoneFrame, HelperBubble, BottomSheet,
- * SafetyCard, FamilyHandoff, SuccessCard, TranscriptPanel, lib/engine, and lib/speech.
+ * SafetyCard, FamilyHandoff, SuccessCard, TranscriptPanel, failure fallbacks,
+ * 20-second silence encouragement, lib/engine, and lib/speech.
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Globe, Mic, Settings as SettingsIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Globe, Info, Mic, MicOff, Settings as SettingsIcon } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { BottomSheet } from "@/components/BottomSheet";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
@@ -17,6 +18,7 @@ import { PhoneFrame } from "@/components/PhoneFrame";
 import { SafetyCard } from "@/components/SafetyCard";
 import { Settings } from "@/components/Settings";
 import { SuccessCard } from "@/components/SuccessCard";
+import { TextFallbackBar } from "@/components/TextFallbackBar";
 import {
   TranscriptPanel,
   type TranscriptEntry,
@@ -27,7 +29,6 @@ import {
   type EngineState,
 } from "@/lib/engine";
 import { swiggyChangeAddressGuide } from "@/lib/guides";
-import { SCREEN_NAMES } from "@/lib/messages";
 import {
   DEFAULT_PREFS,
   loadPrefs,
@@ -43,11 +44,24 @@ import {
   stopAllSpeech,
 } from "@/lib/speech";
 import type { Lang, LocalText, ScreenName } from "@/lib/types";
+import { SCREEN_NAMES } from "@/lib/messages";
 
 const IDLE_PROMPT: LocalText = {
   en: "Tap the mic and say 'Change address' to begin.",
   ta: "தொடங்க மைக்கைத் தட்டி 'முகவரி மாற்ற' என்று சொல்லுங்கள்.",
   hi: "शुरू करने के लिए माइक दबाएँ और 'पता बदलना है' बोलें।",
+};
+
+const SILENCE_NUDGE: LocalText = {
+  en: "Take your time. Say 'repeat' to hear the step again.",
+  ta: "அவசரமில்லை, நிதானமாகச் செய்யுங்கள். மீண்டும் கேட்க 'repeat' என்று சொல்லுங்கள்.",
+  hi: "कोई जल्दी नहीं है, आराम से करें। दोबारा सुनने के लिए 'repeat' बोलें।",
+};
+
+const LANGUAGE_NAME: Record<Lang, string> = {
+  en: "English",
+  ta: "Tamil",
+  hi: "Hindi",
 };
 
 const LANGUAGE_OPTIONS: Array<{ code: Lang; label: string }> = [
@@ -62,6 +76,8 @@ const DEMO_PHRASES = [
   { label: "I'm stuck", text: "I'm stuck" },
   { label: "OTP scam test", text: "Someone is asking for my OTP" },
 ];
+
+const SILENCE_TIMEOUT_MS = 20_000;
 
 export default function HomePage() {
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
@@ -78,9 +94,14 @@ export default function HomePage() {
   const [highlightTarget, setHighlightTarget] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
+
+  const [speechSupported, setSpeechSupported] = useState(true);
+  const [micDenied, setMicDenied] = useState(false);
+  const [missingVoiceLang, setMissingVoiceLang] = useState<Lang | null>(null);
   const [showTextFallback, setShowTextFallback] = useState(false);
   const [displayText, setDisplayText] = useState<string>(IDLE_PROMPT.en);
   const [entries, setEntries] = useState<TranscriptEntry[]>([]);
+  const [activityTick, setActivityTick] = useState(0);
 
   const entryCounter = useRef(0);
 
@@ -92,7 +113,9 @@ export default function HomePage() {
     setDisplayText(IDLE_PROMPT[saved.lang]);
     setHydrated(true);
 
-    if (!isRecognitionSupported()) {
+    const supported = isRecognitionSupported();
+    setSpeechSupported(supported);
+    if (!supported) {
       setShowTextFallback(true);
     }
 
@@ -110,14 +133,62 @@ export default function HomePage() {
     };
   }, []);
 
-  function nextEntryId(): string {
+  const nextEntryId = useCallback((): string => {
     entryCounter.current += 1;
     return `entry-${entryCounter.current}`;
-  }
+  }, []);
+
+  const speakWithVoiceCheck = useCallback(
+    async (text: string, lang: Lang) => {
+      setMissingVoiceLang(null);
+      await speak(text, lang, {
+        onMissingVoice: () => {
+          setMissingVoiceLang(lang);
+        },
+      });
+    },
+    []
+  );
+
+  // Gently encourage the user if silent for 20 seconds while guiding.
+  useEffect(() => {
+    if (engineState.mode !== "guiding" || isListening) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const nudgeText = SILENCE_NUDGE[engineState.lang];
+      setDisplayText(nudgeText);
+      setEntries((prev) => [
+        ...prev,
+        {
+          id: nextEntryId(),
+          speaker: "assistant",
+          text: nudgeText,
+          lang: engineState.lang,
+        },
+      ]);
+      void speakWithVoiceCheck(nudgeText, engineState.lang);
+    }, SILENCE_TIMEOUT_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [
+    engineState.mode,
+    engineState.stepIndex,
+    engineState.lang,
+    isListening,
+    activityTick,
+    nextEntryId,
+    speakWithVoiceCheck,
+  ]);
 
   function applyLanguage(lang: Lang) {
     stopAllSpeech();
     setIsListening(false);
+    setMissingVoiceLang(null);
+    setActivityTick((n) => n + 1);
     setEngineState((prev) => ({ ...prev, lang }));
 
     const nextPrefs = { ...prefs, lang };
@@ -133,6 +204,7 @@ export default function HomePage() {
   }
 
   async function processUtterance(rawText: string, confidence: number) {
+    setActivityTick((n) => n + 1);
     const safeUserText = redact(rawText).trim();
     const result = handleUtterance(engineState, rawText, confidence);
 
@@ -171,20 +243,39 @@ export default function HomePage() {
       return next;
     });
 
-    await speak(result.reply.text, result.reply.lang);
+    await speakWithVoiceCheck(result.reply.text, result.reply.lang);
   }
 
   async function handleMicTap() {
+    setActivityTick((n) => n + 1);
     if (isListening) {
       stopAllSpeech();
       setIsListening(false);
       return;
     }
 
+    if (!speechSupported && !sarvamConnected) {
+      setShowTextFallback(true);
+      return;
+    }
+
     stopAllSpeech();
+    setMicDenied(false);
     setIsListening(true);
-    const { text, confidence } = await listenOnce(engineState.lang);
+
+    let denied = false;
+    const { text, confidence } = await listenOnce(engineState.lang, {
+      onPermissionDenied: () => {
+        denied = true;
+        setMicDenied(true);
+        setShowTextFallback(true);
+      },
+    });
     setIsListening(false);
+
+    if (denied) {
+      return;
+    }
 
     await processUtterance(text, confidence);
   }
@@ -192,6 +283,7 @@ export default function HomePage() {
   function handlePause() {
     stopAllSpeech();
     setIsListening(false);
+    setActivityTick((n) => n + 1);
   }
 
   function returnToCurrentGuideStep() {
@@ -207,6 +299,7 @@ export default function HomePage() {
     setUiScreen(step.screen);
     setHighlightTarget(step.target);
     setDisplayText(step.instruction_text[engineState.lang]);
+    setActivityTick((n) => n + 1);
   }
 
   function handleRestart() {
@@ -216,11 +309,16 @@ export default function HomePage() {
     setUiScreen("swiggy_home");
     setHighlightTarget(null);
     setDisplayText(IDLE_PROMPT[prefs.lang]);
+    setActivityTick((n) => n + 1);
   }
 
   const currentStep =
     swiggyChangeAddressGuide.steps[engineState.stepIndex] ??
     swiggyChangeAddressGuide.steps[0];
+
+  const missingVoiceNote = missingVoiceLang
+    ? `Showing text because this device has no ${LANGUAGE_NAME[missingVoiceLang]} voice`
+    : null;
 
   return (
     <div className="min-h-screen bg-cream text-[#1A1F36]">
@@ -325,13 +423,16 @@ export default function HomePage() {
                 <BottomSheet
                   isOpen={sheetOpen}
                   mode={engineState.mode}
+                  lang={engineState.lang}
                   stepIndex={engineState.stepIndex}
                   totalSteps={swiggyChangeAddressGuide.steps.length}
                   instructionText={displayText}
                   isListening={isListening}
                   showTextFallback={showTextFallback}
+                  missingVoiceNote={missingVoiceNote}
                   onCollapse={() => setSheetOpen(false)}
                   onMicTap={() => void handleMicTap()}
+                  onDone={() => void processUtterance("done", 1.0)}
                   onRepeat={() => void processUtterance("repeat", 1.0)}
                   onPause={handlePause}
                   onHelp={() => void processUtterance("help me", 1.0)}
@@ -350,7 +451,9 @@ export default function HomePage() {
                   {engineState.mode === "handoff" && (
                     <FamilyHandoff
                       lang={engineState.lang}
-                      stepName={SCREEN_NAMES[currentStep.screen][engineState.lang]}
+                      stepName={
+                        SCREEN_NAMES[currentStep.screen][engineState.lang]
+                      }
                       contactName={prefs.contactName}
                       contactPhone={prefs.contactPhone}
                       contactConsent={prefs.contactConsent}
@@ -369,6 +472,75 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-4 lg:col-span-7">
+          {!speechSupported && (
+            <section
+              aria-label="Browser voice notice"
+              className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+            >
+              <div className="flex items-start gap-3">
+                <Info
+                  className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                  aria-hidden="true"
+                />
+                <p className="text-[20px] font-bold text-[#1A1F36]">
+                  Voice works best in Google Chrome. You can still type below.
+                </p>
+              </div>
+              {!sheetOpen && (
+                <TextFallbackBar
+                  inputId="browser-fallback-input"
+                  onSubmitText={(text) => void processUtterance(text, 1.0)}
+                  onDone={() => void processUtterance("done", 1.0)}
+                  onRepeat={() => void processUtterance("repeat", 1.0)}
+                  onHelp={() => void processUtterance("help me", 1.0)}
+                />
+              )}
+            </section>
+          )}
+
+          {micDenied && (
+            <section
+              aria-label="Microphone permission help"
+              className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+            >
+              <div className="flex items-start gap-3">
+                <MicOff
+                  className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1 text-[18px]">
+                  <p className="font-extrabold text-indigo">
+                    Microphone access is turned off
+                  </p>
+                  <p className="font-medium text-[#1A1F36]">
+                    To turn it on, tap the lock or microphone icon next to the
+                    website address at the top of your browser, choose{" "}
+                    <strong>Allow</strong> for Microphone, and try again — or
+                    type below.
+                  </p>
+                </div>
+              </div>
+              {!sheetOpen && (
+                <TextFallbackBar
+                  inputId="mic-denied-fallback-input"
+                  onSubmitText={(text) => void processUtterance(text, 1.0)}
+                  onDone={() => void processUtterance("done", 1.0)}
+                  onRepeat={() => void processUtterance("repeat", 1.0)}
+                  onHelp={() => void processUtterance("help me", 1.0)}
+                />
+              )}
+            </section>
+          )}
+
+          {missingVoiceNote && !sheetOpen && (
+            <div
+              role="status"
+              className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
+            >
+              {missingVoiceNote}
+            </div>
+          )}
+
           {prefs.demoMode && (
             <section
               aria-label="Demo mode quick phrases"

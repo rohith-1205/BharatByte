@@ -78,7 +78,8 @@ describe("HomePage voice experience", () => {
     await waitFor(() => {
       expect(speechMocks.speak).toHaveBeenCalledWith(
         expect.stringContaining("Tap the location name"),
-        "en"
+        "en",
+        expect.objectContaining({ onMissingVoice: expect.any(Function) })
       );
     });
     expect(

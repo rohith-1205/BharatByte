@@ -2,7 +2,8 @@
  * Client-side speech input (STT) and output (TTS) wrapper.
  * Uses browser Web Speech API by default with zero API keys, and automatically
  * upgrades to /api/stt and /api/tts when /api/status reports Sarvam is available,
- * falling back cleanly to browser speech if server calls fail.
+ * falling back cleanly to browser speech if server calls fail (logging at most
+ * one console warning without any transcript text).
  * Never logs raw transcripts anywhere.
  */
 import { redact } from "@/lib/redact";
@@ -13,6 +14,14 @@ export const SPEECH_LOCALE_MAP: Record<Lang, string> = {
   hi: "hi-IN",
   en: "en-IN",
 };
+
+export interface ListenOptions {
+  onPermissionDenied?: () => void;
+}
+
+export interface SpeakOptions {
+  onMissingVoice?: () => void;
+}
 
 interface SpeechRecognitionAlternativeLike {
   transcript?: string;
@@ -51,6 +60,26 @@ type SpeechRecognitionCtor = new () => BrowserSpeechRecognition;
 
 let activeAudioElement: HTMLAudioElement | null = null;
 let activeRecognition: BrowserSpeechRecognition | null = null;
+let hasWarnedSarvamFallback = false;
+
+/**
+ * Logs at most one console warning when falling back from Sarvam to browser speech.
+ * Never includes any transcript or spoken text.
+ */
+function warnSarvamFallbackOnce(): void {
+  if (hasWarnedSarvamFallback) return;
+  hasWarnedSarvamFallback = true;
+  console.warn(
+    "Sarvam speech route unavailable; falling back to browser voice."
+  );
+}
+
+/**
+ * Resets the single-warning guard (intended for unit tests).
+ */
+export function resetSarvamWarningState(): void {
+  hasWarnedSarvamFallback = false;
+}
 
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === "undefined") return null;
@@ -80,7 +109,8 @@ async function isSarvamAvailable(): Promise<boolean> {
 }
 
 async function listenWithBrowser(
-  lang: Lang
+  lang: Lang,
+  options?: ListenOptions
 ): Promise<{ text: string; confidence: number }> {
   const Ctor = getSpeechRecognitionCtor();
   if (!Ctor) {
@@ -117,8 +147,14 @@ async function listenWithBrowser(
         finish(safeText, conf);
       };
 
-      recognition.onerror = () => {
+      recognition.onerror = (event) => {
         if (activeRecognition === recognition) activeRecognition = null;
+        if (
+          event?.error === "not-allowed" ||
+          event?.error === "service-not-allowed"
+        ) {
+          options?.onPermissionDenied?.();
+        }
         // Handle errors such as no-speech or not-allowed cleanly without throwing.
         finish("", 0);
       };
@@ -135,7 +171,10 @@ async function listenWithBrowser(
   });
 }
 
-async function recordAudioClip(maxMs = 6000): Promise<Blob | null> {
+async function recordAudioClip(
+  maxMs = 6000,
+  options?: ListenOptions
+): Promise<Blob | null> {
   if (
     typeof navigator === "undefined" ||
     !navigator.mediaDevices?.getUserMedia ||
@@ -144,7 +183,17 @@ async function recordAudioClip(maxMs = 6000): Promise<Blob | null> {
     return null;
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    const errName = (err as { name?: string })?.name;
+    if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+      options?.onPermissionDenied?.();
+    }
+    return null;
+  }
+
   return new Promise((resolve) => {
     const chunks: BlobPart[] = [];
     const recorder = new MediaRecorder(stream);
@@ -184,10 +233,11 @@ async function recordAudioClip(maxMs = 6000): Promise<Blob | null> {
 }
 
 async function listenWithSarvam(
-  lang: Lang
+  lang: Lang,
+  options?: ListenOptions
 ): Promise<{ text: string; confidence: number } | null> {
   try {
-    const audioBlob = await recordAudioClip();
+    const audioBlob = await recordAudioClip(6000, options);
     if (!audioBlob) return null;
 
     const formData = new FormData();
@@ -198,7 +248,10 @@ async function listenWithSarvam(
       method: "POST",
       body: formData,
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      warnSarvamFallbackOnce();
+      return null;
+    }
 
     const data = (await response.json()) as { transcript?: string };
     const safeText = redact(
@@ -209,6 +262,7 @@ async function listenWithSarvam(
     }
     return { text: safeText, confidence: 0.9 };
   } catch {
+    warnSarvamFallbackOnce();
     return null;
   }
 }
@@ -219,16 +273,17 @@ async function listenWithSarvam(
  * uses browser SpeechRecognition (falling back to browser if Sarvam fails).
  */
 export async function listenOnce(
-  lang: Lang
+  lang: Lang,
+  options?: ListenOptions
 ): Promise<{ text: string; confidence: number }> {
   if (await isSarvamAvailable()) {
-    const sarvamResult = await listenWithSarvam(lang);
+    const sarvamResult = await listenWithSarvam(lang, options);
     if (sarvamResult !== null) {
       return sarvamResult;
     }
   }
 
-  return listenWithBrowser(lang);
+  return listenWithBrowser(lang, options);
 }
 
 function stopActiveSpeech(): void {
@@ -251,12 +306,17 @@ function stopActiveSpeech(): void {
   }
 }
 
-async function speakWithBrowser(text: string, lang: Lang): Promise<void> {
+async function speakWithBrowser(
+  text: string,
+  lang: Lang,
+  options?: SpeakOptions
+): Promise<void> {
   if (
     typeof window === "undefined" ||
     !("speechSynthesis" in window) ||
     typeof SpeechSynthesisUtterance === "undefined"
   ) {
+    options?.onMissingVoice?.();
     return;
   }
 
@@ -284,6 +344,8 @@ async function speakWithBrowser(text: string, lang: Lang): Promise<void> {
 
       if (matchingVoice) {
         utterance.voice = matchingVoice;
+      } else {
+        options?.onMissingVoice?.();
       }
 
       utterance.onend = done;
@@ -293,6 +355,7 @@ async function speakWithBrowser(text: string, lang: Lang): Promise<void> {
       timer = setTimeout(done, 8000);
       window.speechSynthesis.speak(utterance);
     } catch {
+      options?.onMissingVoice?.();
       done();
     }
   });
@@ -305,13 +368,17 @@ async function speakWithSarvam(text: string, lang: Lang): Promise<boolean> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, lang }),
     });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      warnSarvamFallbackOnce();
+      return false;
+    }
 
     const data = (await response.json()) as {
       audioBase64?: string;
       mimeType?: string;
     };
     if (!data.audioBase64 || typeof Audio === "undefined") {
+      warnSarvamFallbackOnce();
       return false;
     }
 
@@ -331,10 +398,17 @@ async function speakWithSarvam(text: string, lang: Lang): Promise<boolean> {
       };
 
       audio.onended = () => done(true);
-      audio.onerror = () => done(false);
-      Promise.resolve(audio.play()).catch(() => done(false));
+      audio.onerror = () => {
+        warnSarvamFallbackOnce();
+        done(false);
+      };
+      Promise.resolve(audio.play()).catch(() => {
+        warnSarvamFallbackOnce();
+        done(false);
+      });
     });
   } catch {
+    warnSarvamFallbackOnce();
     return false;
   }
 }
@@ -344,7 +418,11 @@ async function speakWithSarvam(text: string, lang: Lang): Promise<boolean> {
  * Cancels any active speech first; prefers Sarvam TTS when available and
  * falls back cleanly to browser speechSynthesis.
  */
-export async function speak(text: string, lang: Lang): Promise<void> {
+export async function speak(
+  text: string,
+  lang: Lang,
+  options?: SpeakOptions
+): Promise<void> {
   stopActiveSpeech();
 
   const safeText = redact(text).trim();
@@ -355,7 +433,7 @@ export async function speak(text: string, lang: Lang): Promise<void> {
     if (played) return;
   }
 
-  await speakWithBrowser(safeText, lang);
+  await speakWithBrowser(safeText, lang, options);
 }
 
 /**
