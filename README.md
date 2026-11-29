@@ -4,73 +4,81 @@
 
 **Fewer "How do I do this?" calls. More "How are you?" calls.**
 
-Millions of elderly Indians get stuck inside everyday smartphone apps—a moved button, an unexpected popup, or a confusing form—and end up either waiting for family to pick up the phone or trusting a stranger who asks for an OTP. **BharatByte** is a voice-first web prototype for the *"India Runs on Voice"* hackathon that helps elders change a delivery address on a simulated Swiggy screen in Tamil, Hindi, English, or mixed speech, recovers calmly when the screen looks different, warns against common phone scams, and can draft a WhatsApp message to family when real human help is needed.
+Millions of elderly Indians get stuck inside everyday smartphone apps—a moved button, an unexpected popup, or a confusing form—and end up either waiting for family to pick up the phone or trusting a stranger who asks for an OTP. **BharatByte** is a voice-first web prototype for the *"India Runs on Voice"* hackathon that guides elders step by step across **Swiggy**, **WhatsApp**, and **Uber** in Tamil, Hindi, English, or mixed speech, recovers calmly when the screen looks different, warns against common phone scams, and can draft a WhatsApp message to family when real human help is needed.
+
+**Live demo:** Open [http://localhost:3000](http://localhost:3000) after `docker compose up` (no microphone or API keys needed with **Try demo**). Repository: [https://github.com/rohith-1205/BharatByte](https://github.com/rohith-1205/BharatByte).
+
+---
+
+## Supported Tasks (3 Apps)
+
+1. **Swiggy — Change Delivery Address** ([`guides/swiggy_change_address.json`](guides/swiggy_change_address.json)): Tap location header -> select **Add new address** -> enter/confirm address details -> save confirmation.
+2. **WhatsApp — Make a Video Call** ([`guides/whatsapp_video_call.json`](guides/whatsapp_video_call.json)): Open contact chat (e.g., Amma) -> tap the video camera button -> tap **Allow** for camera/microphone if asked -> calling screen.
+3. **Uber — Book a Ride** ([`guides/uber_book_ride.json`](guides/uber_book_ride.json)): Tap **Where to?** -> pick destination -> select a ride (e.g., **Uber Auto**) -> tap **Confirm** to book.
 
 ---
 
 ## Run it in one command
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/rohith-1205/BharatByte.git
 cd BharatByte
-docker compose up
+docker compose up --build
 ```
 
-Then open **http://localhost:3000** in **Google Chrome**.
+Then open **http://localhost:3000** in **Google Chrome**. Works out of the box **with no `.env` file and no API keys**.
 
-- **No API keys required:** BharatByte starts and runs the full core flow offline/keyless using the browser Web Speech API (`SpeechRecognition` + `speechSynthesis`) and deterministic rule-based matching.
-- **Pre-generated demo audio:** Demo mode reply audio is pre-generated with Sarvam Bulbul via `npm run demo:audio` (`scripts/generate-demo-audio.ts`) into `public/demo/audio/` with a `manifest.json` index so demo scenarios sound natural even without API keys (falling back to the normal speech path for any uncached line).
-- **Optional Sarvam upgrade:** To improve live Indian-language speech recognition and synthesis, copy `.env.example` to `.env` and set `SARVAM_API_KEY`. If omitted, the app runs normally in free browser-voice mode.
-- **Local dev without Docker:** `npm install && npm run dev` (or `npm test` to run the Vitest suite).
-
----
-
-## Try it in 60 seconds
-
-1. Click **Try demo** in the header (or enable **Demo mode** in Settings) and pick any of the four scripted scenarios (**1. Tamil**, **2. Hindi**, **3. Mixed English**, **4. Scam**).
-2. Or tap the floating saffron helper bubble on the phone screen, tap the mic, and say:
-   - `"Swiggy address maathanum"` (Tamil/Tanglish)
-   - `"पता बदलना है"` (Hindi)
-   - `"Change address"` (English)
-3. Follow the spoken steps and say `"done"` (`"ஆச்சு"` / `"हो गया"`) after each action, `"repeat"` to hear again, `"I'm stuck"` if the screen looks different, or `"help me"` to draft a WhatsApp message to your family contact.
+- **Try it in 60 seconds:** Click **Try demo** in the header (or enable **Demo mode** in Settings) to play pre-recorded sample utterances in **Tamil**, **Hindi**, **Mixed English**, or **Scam**, OR tap the floating saffron helper bubble, tap the mic, and say `"Swiggy address maathanum"`, `"पता बदलना है"`, `"Amma-ku video call pannanum"`, or `"Uber cab book"`.
+- **Pre-generated demo audio:** Demo reply lines were pre-generated with Sarvam Bulbul via `npm run demo:audio` (`scripts/generate-demo-audio.ts`) into `public/demo/audio/` with a `manifest.json` index so Demo mode sounds natural offline/without keys.
+- **Local dev without Docker:** `npm ci && npm run dev` (`npm test` for tests, `npm run eval` for text evaluation).
 
 ---
 
-## How it works
+## Keyless Mode vs. Enhanced Mode
 
-Every utterance goes through the exact deterministic pipeline in [`lib/engine.ts`](lib/engine.ts):
+| Capability | Keyless Mode (Default — 0 keys) | Enhanced Mode (`SARVAM_API_KEY` + optional `LLM_API_KEY`) |
+| :--- | :--- | :--- |
+| **Speech-to-Text (STT)** | Browser Web Speech API (`SpeechRecognition`) + typed fallback bar | `MediaRecorder` silence detection (`lib/recorder.ts`) -> Sarvam Saaras (`/api/stt`), auto-falls back to browser STT on error |
+| **Text-to-Speech (TTS)** | Browser `speechSynthesis` + pre-generated Sarvam demo audio | Sarvam Bulbul (`/api/tts`) with in-memory cache (`lib/ttsCache.ts`), auto-falls back to browser TTS on error |
+| **Command & Guide Matching** | Deterministic rule engine (`lib/commands.ts`, `lib/router.ts`, `lib/matcher.ts`) | Same rules run **first**; `/api/interpret` (`anthropic` or `gemini`, Zod-validated JSON) helps only if rules cannot decide |
+| **Screen Recovery** | User describes buttons -> keyword step matcher + either/or clarify | Same + optional **Share a screenshot** button (`/api/vision`) extracts visible button words into step matching |
+| **Safety & Redaction** | Code rules (`lib/safety.ts`) + OTP/PIN redaction (`lib/redact.ts`) | Identical deterministic code rules & redaction always run first; **AI never decides safety or writes instructions** |
+
+---
+
+## How it works & Architecture
+
+Every turn follows the deterministic core invariant: **"the AI interprets; our code decides."**
 
 ```text
-listen ──▶ redact ──▶ safety check ──▶ command ──▶ step matching ──▶ speak
+user ──▶ recorder ──▶ STT (Sarvam or browser) ──▶ redact ──▶ safety ──▶ commands/router ──▶ [optional LLM assist] ──▶ engine ──▶ guide JSON ──▶ TTS ──▶ UI
 ```
 
-**Core principle: "the AI interprets; our code decides."**
-
-- **Fixed JSON guides** ([`guides/swiggy_change_address.json`](guides/swiggy_change_address.json)): Every step, button target, and localized instruction is fixed data—never invented or reordered by an LLM.
-- **Deterministic safety rules** ([`lib/safety.ts`](lib/safety.ts)): Scam detection is pure TypeScript logic checking situational risk combinations (`otp_pin`, `remote_app`, `money_pressure`), never a model prompt.
-- **Multilingual fuzzy matching** ([`lib/normalize.ts`](lib/normalize.ts), [`lib/matcher.ts`](lib/matcher.ts), [`lib/commands.ts`](lib/commands.ts)): Handles English, Tamil script, romanised Tamil, Devanagari, and romanised Hindi with edit-distance tolerance for speech recognition variations.
+See [`docs/architecture.md`](docs/architecture.md) for the full Mermaid data-flow diagram and module responsibilities.
 
 ---
 
-## Safety and privacy
+## Safety, Privacy & What Is Sent Where
 
-- **Situational scam checks:** Triggers only on dangerous combinations (never on a single isolated word like `"KYC"` or `"OTP"`):
-  - `otp_pin`: OTP/PIN/password + a request verb (`asking`, `kekkaranga`, `கேக்குறாங்க`, `maang`, `माँग`, `share`, etc.).
-  - `remote_app`: Remote access / screen sharing (`AnyDesk`, `TeamViewer`, `QuickSupport`, `screen share`) or installing an app asked by a caller/stranger.
-  - `money_pressure`: Sending/transferring money paired with urgency or threat words (`immediately`, `police`, `arrest`, `blocked`, `turant`, `உடனே`, `तुरंत`).
-- **OTP & PIN redaction:** [`lib/redact.ts`](lib/redact.ts) replaces any run of 4–8 digits (including space- or dash-separated digits) with `[REDACTED]` before any transcript is displayed, passed to the engine, or returned from `/api/stt`. Raw transcripts are never logged.
-- **Where data goes:**
-  - **Browser voice mode (default):** Audio and speech synthesis are handled by the user's own browser Web Speech service.
-  - **Sarvam mode (optional):** Audio/text is sent to `/api/stt` (Saaras) and `/api/tts` (Bulbul) on your server only when `SARVAM_API_KEY` is configured; if a Sarvam request fails, it falls back silently to browser voice with a single console warning (no transcript logged).
-  - **Browser storage:** Only UI preferences (language, optional family contact, consent checkbox, onboarding state, demo mode) are stored in `localStorage` inside `try/catch`. There is no database.
-- **Fraud reporting (`1930`):** When a scam situation is detected, the rose safety card displays a one-tap `tel:1930` link—India's national cybercrime helpline for reporting financial fraud.
+- **OTP / PIN Redaction ([`lib/redact.ts`](lib/redact.ts)):** Any 4–8 digit sequence (including spaced or hyphenated digits) is replaced with `[REDACTED]` before entering the engine, UI transcript, or `/api/stt` response, and before any optional `/api/interpret` call.
+- **Situational Scam Rules ([`lib/safety.ts`](lib/safety.ts)):** Never triggers on an isolated word like `"OTP"` or `"KYC"`; triggers only on dangerous combinations (`otp_pin`, `remote_app`, `money_pressure`) and shows a rose alert with a one-tap **`tel:1930`** helpline link for reporting financial fraud in India.
+- **What data goes to each service:**
+  - **Browser Web Speech (default keyless):** Audio & TTS are handled locally/by your browser's speech engine; nothing is sent to BharatByte's backend LLM or STT routes.
+  - **Sarvam AI (only when `SARVAM_API_KEY` is set):** `POST /api/stt` sends recorded microphone audio to Saaras (`POST /api/tts` sends guide reply text to Bulbul). Audio is not saved.
+  - **Anthropic / Gemini (only when `LLM_PROVIDER` & `LLM_API_KEY` are set):**
+    - `POST /api/interpret`: receives **already-redacted** utterance text, language, active guide/step IDs, and step keywords; returns schema-validated classification JSON only.
+    - `POST /api/vision`: receives one user-chosen screenshot (`<= 4 MB`, `png`/`jpg`/`webp`) only when **Share a screenshot** is clicked, returns redacted `{ visible_words }`, and never stores the image.
+  - **Browser `localStorage` (no database):** Stores UI settings (`bharatbyte_prefs_v1`) and anonymous Pilot mode counts (`bharatbyte_pilot_sessions_v1`) inside `try/catch`.
 
 ---
 
-## Languages
+## Pilot Mode (Testing with Real Elders)
 
-- **Tested:** Tamil (`ta`), Hindi (`hi`), and English (`en`), including mixed-language utterances (Tanglish and Hinglish).
-- **Not yet validated:** Other Indian languages are not yet supported or tested. Native speakers should review the Tamil and Hindi copy in `guides/swiggy_change_address.json` and `lib/messages.ts` before production rollout.
+Enable **Pilot test mode** in **Settings** when running user studies:
+1. Displays a localized consent dialog ([`components/PilotConsent.tsx`](components/PilotConsent.tsx)) in English, Tamil, or Hindi explaining what counts are logged, confirming zero audio/transcripts/names are saved, and allowing the participant to stop anytime.
+2. Logs only anonymous event counts (`P1`, `P2`..., language, `guide_id`, start/end times, completion, stuck/recovered counts, command counts, safety triggers, text fallback usage) in [`lib/pilot.ts`](lib/pilot.ts).
+3. View aggregated completion rate, average time, recovery rate (`recovered / stuck`), help requests, **Export CSV**, and **Clear all data** at **`/pilot`** ([`app/pilot/page.tsx`](app/pilot/page.tsx)).
+4. Follow the one-page tester script in [`docs/pilot-protocol.md`](docs/pilot-protocol.md).
 
 ---
 
@@ -78,7 +86,7 @@ listen ──▶ redact ──▶ safety check ──▶ command ──▶ step 
 
 ### Automated Text Accuracy (`npm run eval` -> [`eval/results.md`](eval/results.md))
 
-Measured automatically by running the deterministic rule engine (`lib/engine.ts`) across 156 labelled text phrases ([`eval/phrases.json`](eval/phrases.json)): 78 commands (with English, Tamil, Hindi, Tanglish/Hinglish, and misspellings), 30 guide-routing queries across all 3 guides, and 48 safety phrases (24 risky, 24 harmless).
+Measured automatically by running the deterministic rule engine (`lib/engine.ts`) across 156 labelled text phrases ([`eval/phrases.json`](eval/phrases.json)): 78 commands (English, Tamil, Hindi, Tanglish/Hinglish, and misspellings), 30 guide-routing queries across all 3 guides, and 48 safety phrases (24 risky, 24 harmless).
 
 | Metric | en | ta | hi | mixed | overall |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -89,75 +97,48 @@ Measured automatically by running the deterministic rule engine (`lib/engine.ts`
 
 ### Manual Voice Accuracy ([`eval/voice-sheet.md`](eval/voice-sheet.md))
 
-Live microphone / ASR speech accuracy depends on speaker accent, age group, background noise, and voice backend (Browser Web Speech vs. Sarvam Saaras) and is measured **manually** and separately from the text numbers above: **TBD** (template ready in [`eval/voice-sheet.md`](eval/voice-sheet.md)).
+Live microphone / ASR speech accuracy depends on speaker accent, age group, background noise, and speech backend (Browser Web Speech vs. Sarvam Saaras) and is measured **manually** and separately from automated text accuracy: **TBD** (template ready in [`eval/voice-sheet.md`](eval/voice-sheet.md)).
 
 ---
 
-## Limitations
+## Languages & Limitations
 
-- **Simulated screens:** The Swiggy phone UI (`components/PhoneFrame.tsx` and `components/screens/`) is a simulated React demonstration component. BharatByte does not observe, read, or control real third-party apps.
-- **Self-reported screen recovery:** Because it cannot inspect real app pixels, recovery relies on the user describing button words they see on screen.
-- **Device voice variance:** Browser speech recognition and `speechSynthesis` voice availability/quality vary across browsers and operating systems (voice input works best in Google Chrome; text fallback and Demo mode remain available everywhere).
+- **Languages:** Tested in Tamil (`ta`), Hindi (`hi`), and English (`en`), including mixed-language utterances (Tanglish and Hinglish). Other Indian languages are not yet validated; native speakers should review Tamil/Hindi guide text before production rollout.
+- **Simulated screens:** Swiggy, WhatsApp, and Uber UIs (`components/PhoneFrame.tsx` and `components/screens/`) are interactive React simulations—BharatByte does not read or control real third-party Android/iOS apps.
+- **Self-reported screen recovery:** Outside the optional **Share a screenshot** step, recovery depends on the user describing button words they see on screen.
+- **Device voice variance:** Browser speech recognition and `speechSynthesis` quality vary across OS/browsers (Chrome recommended; typed fallback and Demo mode remain available everywhere).
 
 ---
 
-## Project structure
+## Project Structure & Checks
 
-```text
-app/
-  api/
-    health/route.ts    # GET { ok: true } health check
-    status/route.ts    # GET { sarvam: boolean } (never exposes key)
-    stt/route.ts       # Optional Sarvam Saaras STT + redaction
-    tts/route.ts       # Optional Sarvam Bulbul TTS + redaction
-  globals.css          # Tailwind v4 theme palette (#2B3A8F, #F28C28, #0E9F8E, #D7263D, #FFF8EE)
-  layout.tsx
-  page.tsx             # Main voice experience & simulated phone workspace
-components/
-  screens/             # SwiggyHome, AddressList, AddressForm, Saved, HighlightWrap
-  BottomSheet.tsx      # 88px pulsing mic, >=24px instructions, Repeat/Pause/Help
-  DemoPanel.tsx        # 4 scripted demo scenarios
-  FamilyHandoff.tsx    # Localized WhatsApp help draft (wa.me)
-  HelperBubble.tsx     # Draggable 64px saffron floating bubble
-  KeyBanner.tsx        # Free browser-voice mode notice
-  Onboarding.tsx       # First-visit language + optional family contact & consent
-  PhoneFrame.tsx       # ~390x780 simulated smartphone frame
-  SafetyCard.tsx       # Rose (#D7263D) scam alert + 1930 helpline link
-  Settings.tsx         # Language, family contact/consent, demo toggle, key status
-  SuccessCard.tsx      # Teal completion card with confetti
-  TextFallbackBar.tsx  # Typed fallback + Done/Repeat/Help buttons
-  TranscriptPanel.tsx  # Live conversation log with language tags
-guides/
-  swiggy_change_address.json
-lib/
-  commands.ts          # Multilingual command detection
-  demo.ts              # Scripted Tamil, Hindi, Mixed English, and Scam scenarios
-  engine.ts            # Pure conversation state machine
-  guides.ts            # Typed JSON guide loader
-  matcher.ts           # Levenshtein & fuzzy phrase matching
-  messages.ts          # Localized en/ta/hi replies
-  normalize.ts         # Unicode-safe normalization (preserves Tamil/Devanagari marks)
-  prefs.ts             # try/catch localStorage preference helper
-  redact.ts            # 4-8 digit OTP/PIN redaction
-  safety.ts            # Situational scam rules in code
-  speech.ts            # Web Speech API + optional Sarvam STT/TTS wrapper
-  types.ts
-tests/                 # Vitest unit and component integration test suite
-```
+- `app/` — Main UI (`page.tsx`), Pilot results dashboard (`pilot/page.tsx`), and API routes (`api/health`, `api/status`, `api/stt`, `api/tts`, `api/interpret`, `api/vision`).
+- `components/` — Voice sheet, draggable bubble, onboarding, settings, safety card, family handoff, demo panel, pilot consent, and simulated Swiggy/WhatsApp/Uber phone screens (`components/screens/`).
+- `lib/` — Deterministic engine, router, commands, safety, redaction, speech/recorder wrappers, LLM schema/client, TTS cache, demo audio manifest, preferences, and anonymous pilot logger.
+- `guides/` — Fixed JSON guides (`swiggy_change_address.json`, `whatsapp_video_call.json`, `uber_book_ride.json`).
+- `eval/` — Automated evaluation corpus (`phrases.json`), runner (`run-eval.ts`), generated results (`results.md`), and manual voice sheet (`voice-sheet.md`).
+- `docs/` — Architecture diagram (`architecture.md`) and tester script (`pilot-protocol.md`).
+- `tests/` — Vitest suite (**79 tests across 21 files**).
 
-## Tests
-
-Run the full Vitest suite (52 tests across 14 test files):
+Run checks locally:
 
 ```bash
+npx tsc --noEmit
+npm run lint
 npm test
+npm run eval
+npm run build
 ```
+
+---
 
 ## Roadmap
 
 - Native Android accessibility overlay / floating bubble for real everyday apps
-- Additional everyday workflows (UPI safety checks, IRCTC, utility bill payments)
-- Validated support for more Indian languages (Telugu, Kannada, Malayalam, Bengali, Marathi)
+- Additional everyday workflows (UPI safety checks, IRCTC train booking, utility bill payments)
+- Expand rule coverage (such as additional Hindi verb inflections caught in eval) and validate more Indian languages (Telugu, Kannada, Malayalam, Bengali, Marathi)
+
+---
 
 ## Team
 
