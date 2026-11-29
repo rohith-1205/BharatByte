@@ -1,0 +1,219 @@
+{
+  "flowId": "swiggy_change_address",
+  "appName": "Swiggy (Simulated)",
+  "isSimulated": true,
+  "steps": [
+    {
+      "id": "step_1_open_address",
+      "stepNumber": 1,
+      "screenId": "home",
+      "targetElementId": "swiggy-top-address-btn",
+      "title": {
+        "en": "Tap your current address at the top",
+        "ta": "மேலே உள்ள முகவரியைத் தட்டவும்",
+        "hi": "ऊपर अपना मौजूदा पता दबाएँ"
+      },
+      "instruction": {
+        "en": "Look at the top left of the screen. Tap the orange pin and address name.",
+        "ta": "திரையின் மேல் இடது பக்கத்தில் உள்ள ஆரஞ்சு முகவரியைத் தட்டவும்.",
+        "hi": "स्क्रीन के ऊपर बाईं तरफ नारंगी पिन और पते पर टैप करें।"
+      },
+      "spokenText": {
+        "en": "Step 1. Look at the top left of the phone screen. Tap the orange pin next to your current address.",
+        "ta": "படி 1. போனின் மேல் இடது பக்கத்தைப் பாருங்கள். ஆரஞ்சு நிற முகவரியைத் தட்டவும்.",
+        "hi": "पहला कदम। फोन की स्क्रीन के ऊपर बाईं ओर देखें। नारंगी पिन के पास अपने पते को दबाएँ।"
+      },
+      "hint": {
+        "en": "It shows 'Home' with a small down arrow.",
+        "ta": "அங்கே 'Home' என்று சிறிய அம்புக்குறியுடன் இருக்கும்.",
+        "hi": "वहाँ 'Home' और एक छोटा नीचे का तीर दिखेगा।"
+      }
+    },
+    {
+      "id": "step_2_choose_add_new",
+      "stepNumber": 2,
+      "screenId": "address_list",
+      "targetElementId": "swiggy-add-address-btn",
+      "title": {
+        "en": "Pick a saved address or Add New",
+        "ta": "சேமித்த முகவரி அல்லது புதிய முகவரியைத் தேர்ந்தெடுக்கவும்",
+        "hi": "सहेजा पता चुनें या नया पता जोड़ें"
+      },
+      "instruction": {
+        "en": "Tap a saved address below, or tap the big 'Add New Address' button.",
+        "ta": "கீழே உள்ள முகவரியையோ அல்லது 'Add New Address' பொத்தானையோ தட்டவும்.",
+        "hi": "नीचे दिए किसी पते को चुनें, या 'Add New Address' बटन दबाएँ।"
+      },
+      "spokenText": {
+        "en": "Step 2. You can tap a saved address like Daughter's House, or tap Add New Address to enter a new place.",
+        "ta": "படி 2. சேமித்த முகவரியைத் தட்டலாம், அல்லது புதிய முகவரி சேர்க்க Add New Address என்பதைத் தட்டவும்.",
+        "hi": "दूसरा कदम। आप सहेजे हुए पते को चुन सकते हैं, या नया पता डालने के लिए Add New Address दबाएँ।"
+      },
+      "hint": {
+        "en": "Look for the bright orange '+ Add New Address' button.",
+        "ta": "ஆரஞ்சு நிற '+ Add New Address' பொத்தானைப் பாருங்கள்.",
+        "hi": "नारंगी रंग का '+ Add New Address' बटन देखें।"
+      }
+    },
+    {
+      "id": "step_3_confirm_pin",
+      "stepNumber": 3,
+      "screenId": "map_pin",
+      "targetElementId": "swiggy-confirm-location-btn",
+      "title": {
+        "en": "Search street and confirm map pin",
+        "ta": "தெருவைத் தேடி இடத்தை உறுதிப்படுத்தவும்",
+        "hi": "गली खोजें और नक्शे पर जगह पक्की करें"
+      },
+      "instruction": {
+        "en": "Pick or type your street name, then tap 'Confirm Location'.",
+        "ta": "உங்கள் தெருப் பெயரைத் தேர்ந்தெடுத்து, 'Confirm Location' தட்டவும்.",
+        "hi": "अपनी गली या इलाके का नाम चुनें, फिर 'Confirm Location' दबाएँ।"
+      },
+      "spokenText": {
+        "en": "Step 3. Choose your street on the map, then tap the orange Confirm Location button at the bottom.",
+        "ta": "படி 3. உங்கள் தெருவைத் தேர்ந்தெடுத்து, கீழே உள்ள Confirm Location பொத்தானைத் தட்டவும்.",
+        "hi": "तीसरा कदम। अपनी गली चुनें और नीचे नारंगी Confirm Location बटन दबाएँ।"
+      },
+      "hint": {
+        "en": "You never need an OTP or payment to pick a location.",
+        "ta": "இடத்தைத் தேர்ந்தெடுக்க OTP அல்லது பணம் தேவையில்லை.",
+        "hi": "पता चुनने के लिए कभी भी ओटीपी या पैसे नहीं लगते।"
+      }
+    },
+    {
+      "id": "step_4_save_details",
+      "stepNumber": 4,
+      "screenId": "address_details",
+      "targetElementId": "swiggy-save-address-btn",
+      "title": {
+        "en": "Add house number and save",
+        "ta": "வீட்டு எண் சேர்த்து சேமிக்கவும்",
+        "hi": "मकान नंबर लिखकर सेव करें"
+      },
+      "instruction": {
+        "en": "Check your flat or house number, choose Home or Family, and tap 'Save Address'.",
+        "ta": "வீட்டு எண்ணைச் சரிபார்த்து, 'Save Address' பொத்தானைத் தட்டவும்.",
+        "hi": "अपना मकान नंबर जाँचें और 'Save Address' बटन दबाएँ।"
+      },
+      "spokenText": {
+        "en": "Step 4. Check the house number and label, then tap the big orange Save Address button.",
+        "ta": "படி 4. வீட்டு எண்ணைச் சரிபார்த்து, ஆரஞ்சு நிற Save Address பொத்தானைத் தட்டவும்.",
+        "hi": "चौथा कदम। मकान नंबर जाँचें और बड़ा नारंगी Save Address बटन दबाएँ।"
+      },
+      "hint": {
+        "en": "After saving, Swiggy will deliver to this new address.",
+        "ta": "சேமித்த பிறகு, உணவு இந்தப் புதிய முகவரிக்கு வரும்.",
+        "hi": "सेव करने के बाद खाना इस नए पते पर आएगा।"
+      }
+    },
+    {
+      "id": "step_5_done",
+      "stepNumber": 5,
+      "screenId": "confirmed",
+      "targetElementId": "swiggy-confirmed-banner",
+      "title": {
+        "en": "New delivery address is ready!",
+        "ta": "புதிய டெலிவரி முகவரி தயாராகிவிட்டது!",
+        "hi": "नया डिलीवरी पता तैयार है!"
+      },
+      "instruction": {
+        "en": "Well done! Your simulated Swiggy address is updated. You can message family on WhatsApp if you want.",
+        "ta": "அருமை! புதிய முகவரி மாறிவிட்டது. விரும்பினால் குடும்பத்திற்கு WhatsApp செய்தி அனுப்பலாம்.",
+        "hi": "शाबाश! आपका नया पता सेट हो गया है। चाहें तो परिवार को व्हाट्सऐप संदेश भेजें।"
+      },
+      "spokenText": {
+        "en": "All done! Your delivery address is now updated. Would you like me to draft a WhatsApp message to your family?",
+        "ta": "முடிந்தது! உங்கள் முகவரி மாற்றப்பட்டுவிட்டது. குடும்பத்திற்கு WhatsApp செய்தி தயார் செய்யவா?",
+        "hi": "बढ़िया, काम हो गया! आपका डिलीवरी पता बदल गया है। क्या मैं परिवार के लिए व्हाट्सऐप संदेश लिख दूँ?"
+      },
+      "hint": {
+        "en": "Look at the top bar to confirm your new address name.",
+        "ta": "மேலே புதிய முகவரி தெரிகிறதா என்று பாருங்கள்.",
+        "hi": "ऊपर पट्टी में अपना नया पता देख लें।"
+      }
+    }
+  ],
+  "recoveries": [
+    {
+      "id": "recover_promo_popup",
+      "screenId": "promo_popup",
+      "targetElementId": "swiggy-close-popup-btn",
+      "label": {
+        "en": "An ad or offer popup is blocking the screen",
+        "ta": "விளம்பரப் பெட்டி திரையை மறைக்கிறது",
+        "hi": "स्क्रीन पर कोई विज्ञापन या ऑफर आ गया है"
+      },
+      "instruction": {
+        "en": "No problem! Tap the round 'X' button at the top right of the popup to close it.",
+        "ta": "கவலை வேண்டாம்! பெட்டியின் மேல் வலது பக்கத்தில் உள்ள 'X' பொத்தானைத் தட்டவும்.",
+        "hi": "चिंता न करें! बॉक्स के ऊपर दाईं ओर बने 'X' बटन को दबाकर इसे बंद करें।"
+      },
+      "spokenText": {
+        "en": "No problem! That is just an offer popup. Tap the round X button at the top right to close it.",
+        "ta": "கவலைப்படாதீர்கள்! அது சாதாரண விளம்பரம் தான். மேல் வலது பக்கத்தில் உள்ள X பொத்தானைத் தட்டவும்.",
+        "hi": "कोई बात नहीं! यह बस एक विज्ञापन है। इसे बंद करने के लिए ऊपर दाईं ओर गोल X बटन दबाएँ।"
+      }
+    },
+    {
+      "id": "recover_cart_screen",
+      "screenId": "cart_screen",
+      "targetElementId": "swiggy-back-home-btn",
+      "label": {
+        "en": "You landed on the Cart or Checkout page",
+        "ta": "கார்ட் (Cart) பக்கத்திற்கு வந்துவிட்டீர்கள்",
+        "hi": "आप कार्ट या बिल वाले पेज पर आ गए हैं"
+      },
+      "instruction": {
+        "en": "Tap the left arrow '←' at the top left corner to go back to the Home screen.",
+        "ta": "முகப்புக்குத் திரும்ப மேல் இடது பக்கத்தில் உள்ள '←' அம்புக்குறியைத் தட்டவும்.",
+        "hi": "होम स्क्रीन पर वापस जाने के लिए ऊपर बाईं तरफ '←' तीर दबाएँ।"
+      },
+      "spokenText": {
+        "en": "You are on the Cart screen. Tap the back arrow at the top left to return to the Home screen.",
+        "ta": "நீங்கள் கார்ட் பக்கத்தில் இருக்கிறீர்கள். திரும்பிப் போக மேல் இடது அம்புக்குறியைத் தட்டவும்.",
+        "hi": "आप कार्ट पेज पर हैं। वापस जाने के लिए ऊपर बाईं ओर पीछे वाला तीर दबाएँ।"
+      }
+    },
+    {
+      "id": "recover_gps_permission",
+      "screenId": "gps_permission",
+      "targetElementId": "swiggy-gps-manual-btn",
+      "label": {
+        "en": "The phone is asking for Location / GPS permission",
+        "ta": "போன் லொகேஷன் (GPS) அனுமதி கேட்கிறது",
+        "hi": "फोन लोकेशन या GPS की अनुमति मांग रहा है"
+      },
+      "instruction": {
+        "en": "Tap 'Enter Address Manually' so you can type or pick your street easily.",
+        "ta": "எளிதாகத் தெருவைத் தேர்ந்தெடுக்க 'Enter Address Manually' என்பதைத் தட்டவும்.",
+        "hi": "आसानी से पता चुनने के लिए 'Enter Address Manually' दबाएँ।"
+      },
+      "spokenText": {
+        "en": "The screen is asking for GPS location. Tap Enter Address Manually to pick your street yourself.",
+        "ta": "திரை GPS அனுமதி கேட்கிறது. நீங்களே முகவரியைத் தேர்ந்தெடுக்க Enter Address Manually தட்டவும்.",
+        "hi": "फोन लोकेशन पूछ रहा है। खुद पता चुनने के लिए Enter Address Manually दबाएँ।"
+      }
+    },
+    {
+      "id": "recover_scam_popup",
+      "screenId": "scam_popup",
+      "targetElementId": "swiggy-dismiss-scam-btn",
+      "label": {
+        "en": "A suspicious popup is asking for OTP, PIN, or money",
+        "ta": "சந்தேகத்திற்கிடமான பெட்டி OTP அல்லது பணம் கேட்கிறது",
+        "hi": "संदिग्ध पॉपअप ओटीपी, पिन या पैसे मांग रहा है"
+      },
+      "instruction": {
+        "en": "STOP! Do not enter any OTP, PIN, or card number. Tap 'Close & Ignore' immediately.",
+        "ta": "நில்லுங்கள்! OTP, PIN அல்லது கார்டு எண் எதையும் போடாதீர்கள். 'Close & Ignore' தட்டவும்.",
+        "hi": "रुकिए! कोई ओटीपी, पिन या कार्ड नंबर न डालें। तुरंत 'Close & Ignore' दबाएँ।"
+      },
+      "spokenText": {
+        "en": "Stop! Warning! Never enter an OTP, PIN, or pay money to change an address. Tap Close and Ignore immediately.",
+        "ta": "நில்லுங்கள்! எச்சரிக்கை! முகவரி மாற்ற OTP அல்லது பணம் கொடுக்காதீர்கள். உடனே Close and Ignore தட்டவும்.",
+        "hi": "रुकिए! सावधान! पता बदलने के लिए कभी ओटीपी, पिन या पैसे न दें। तुरंत Close and Ignore दबाएँ।"
+      }
+    }
+  ]
+}
