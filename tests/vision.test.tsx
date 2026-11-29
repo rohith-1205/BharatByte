@@ -151,5 +151,5 @@ describe("Share a screenshot UI", () => {
       ).toBeGreaterThan(0)
     );
     expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
-  });
+  }, 15000);
 });

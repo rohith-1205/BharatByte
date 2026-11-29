@@ -6,6 +6,8 @@
  * Never logs audio data.
  */
 
+import { registerRecorder } from "@/lib/stopAll";
+
 export interface RecordAudioOptions {
   silenceMs?: number;
   maxDurationMs?: number;
@@ -21,7 +23,13 @@ export interface RecordAudioResult {
   blob: Blob | null;
   speechMs: number;
   hadSpeech: boolean;
-  reason: "speech" | "no_speech" | "permission_denied" | "unsupported" | "error";
+  reason:
+    | "speech"
+    | "no_speech"
+    | "aborted"
+    | "permission_denied"
+    | "unsupported"
+    | "error";
   durationMs: number;
   noiseLevel: number;
   threshold: number;
@@ -138,8 +146,11 @@ export async function recordWithSilenceDetection(
     let pollInterval: ReturnType<typeof setInterval> | null = null;
     let maxTimer: ReturnType<typeof setTimeout> | null = null;
     let settled = false;
+    let unregisterRecorder: (() => void) | null = null;
 
     const cleanup = () => {
+      unregisterRecorder?.();
+      unregisterRecorder = null;
       if (pollInterval) clearInterval(pollInterval);
       if (maxTimer) clearTimeout(maxTimer);
       options.onLevel?.(0);
@@ -166,6 +177,27 @@ export async function recordWithSilenceDetection(
     let speechMs = 0;
     let speechStarted = false;
     let hasAnalyser = false;
+
+    const abortRecording = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({
+        blob: null,
+        speechMs: 0,
+        hadSpeech: false,
+        reason: "aborted",
+        durationMs: Math.max(0, Date.now() - startedAt),
+        noiseLevel,
+        threshold,
+      });
+    };
+
+    unregisterRecorder = registerRecorder({
+      recorder,
+      stream,
+      cleanup: abortRecording,
+    });
 
     // Set up AnalyserNode adaptive noise calibration & silence detector if available.
     try {

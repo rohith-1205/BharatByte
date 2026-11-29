@@ -85,6 +85,12 @@ import {
   stopAllSpeech,
   type SpeechDebugInfo,
 } from "@/lib/speech";
+import {
+  registerDemoCancel,
+  registerDemoTimer,
+  registerStopHandler,
+  stopAllAudio,
+} from "@/lib/stopAll";
 import type { Lang, LocalText, ScreenName } from "@/lib/types";
 
 const IDLE_PROMPT: LocalText = {
@@ -244,9 +250,47 @@ export default function HomePage() {
         setVisionAvailable(false);
       });
 
-    return () => {
+    const unregisterStopSpeech = registerStopHandler(stopAllSpeech);
+    const unregisterDemoCancel = registerDemoCancel(() => {
       demoRunIdRef.current += 1;
-      stopAllSpeech();
+      setActiveDemoId(null);
+      setDemoProgress({ current: 0, total: 0 });
+    });
+
+    const handlePageHide = () => {
+      setIsListening(false);
+      stopAllAudio();
+    };
+    const handleBeforeUnload = () => {
+      setIsListening(false);
+      stopAllAudio();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        setIsListening(false);
+        stopAllAudio();
+      }
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("pagehide", handlePageHide);
+      window.addEventListener("beforeunload", handleBeforeUnload);
+    }
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+    }
+
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("pagehide", handlePageHide);
+        window.removeEventListener("beforeunload", handleBeforeUnload);
+      }
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }
+      stopAllAudio();
+      unregisterDemoCancel();
+      unregisterStopSpeech();
     };
   }, []);
 
@@ -321,10 +365,7 @@ export default function HomePage() {
   ]);
 
   function stopDemoPlayback() {
-    demoRunIdRef.current += 1;
-    setActiveDemoId(null);
-    setDemoProgress({ current: 0, total: 0 });
-    stopAllSpeech();
+    stopAllAudio();
   }
 
   function applyLanguage(lang: Lang) {
@@ -502,6 +543,7 @@ export default function HomePage() {
     detectedLang: Lang | null = null,
     usedTextFallback = false
   ) {
+    stopAllAudio();
     setListenNotice(null);
     setActivityTick((n) => n + 1);
     const prevState = engineState;
@@ -533,11 +575,13 @@ export default function HomePage() {
       savePilotSession(updated);
     }
 
-    await speakWithVoiceCheck(result.reply.text, result.reply.lang);
+    if (!result.showTextFallback) {
+      await speakWithVoiceCheck(result.reply.text, result.reply.lang);
+    }
   }
 
   async function playDemoScenario(scenario: DemoScenario) {
-    stopAllSpeech();
+    stopAllAudio();
     setListenNotice(null);
     demoRunIdRef.current += 1;
     const runId = demoRunIdRef.current;
@@ -578,7 +622,12 @@ export default function HomePage() {
 
       if (i < scenario.utterances.length - 1) {
         await new Promise<void>((resolve) => {
-          setTimeout(resolve, DEMO_PAUSE_MS);
+          let unregisterTimer: (() => void) | null = null;
+          const timer = setTimeout(() => {
+            unregisterTimer?.();
+            resolve();
+          }, DEMO_PAUSE_MS);
+          unregisterTimer = registerDemoTimer(timer, () => resolve());
         });
       }
     }
@@ -661,10 +710,9 @@ export default function HomePage() {
   }
 
   async function handleMicTap() {
-    stopDemoPlayback();
     setActivityTick((n) => n + 1);
     if (isListening) {
-      stopAllSpeech();
+      stopAllAudio();
       setIsListening(false);
       return;
     }
@@ -674,7 +722,7 @@ export default function HomePage() {
       return;
     }
 
-    stopAllSpeech();
+    stopAllAudio();
     setMicDenied(false);
     setPendingConfirm(null);
     setListenNotice(null);
@@ -770,7 +818,7 @@ export default function HomePage() {
   }
 
   function handlePause() {
-    stopDemoPlayback();
+    stopAllAudio();
     setIsListening(false);
     setActivityTick((n) => n + 1);
   }
@@ -1298,13 +1346,13 @@ export default function HomePage() {
               </section>
             )}
 
-                        <TranscriptPanel
-                          entries={entries}
-                          onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
-                        />
+            <TranscriptPanel
+              entries={entries}
+              onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
+            />
 
-                        {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
-                      </div>
+            {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
+          </div>
 
           <div
             ref={demoSectionRef}

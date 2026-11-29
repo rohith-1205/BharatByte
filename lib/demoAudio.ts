@@ -4,6 +4,7 @@
  * and the browser client so reply lines resolve directly to static audio files.
  */
 import { redact } from "@/lib/redact";
+import { registerAudioElement } from "@/lib/stopAll";
 import type { Lang } from "@/lib/types";
 
 export type DemoAudioManifest = Record<string, string>;
@@ -12,6 +13,7 @@ const MANIFEST_URL = "/demo/audio/manifest.json";
 
 let cachedManifest: DemoAudioManifest | null = null;
 let activeDemoAudio: HTMLAudioElement | null = null;
+let unregisterActiveDemoAudio: (() => void) | null = null;
 
 function fnv1a32(bytes: Uint8Array, seed: number): string {
   let hash = seed >>> 0;
@@ -66,8 +68,12 @@ export async function loadDemoManifest(): Promise<DemoAudioManifest> {
  * Stops any currently playing pre-generated demo audio element.
  */
 export function stopDemoAudio(): void {
+  unregisterActiveDemoAudio?.();
+  unregisterActiveDemoAudio = null;
   if (!activeDemoAudio) return;
   try {
+    activeDemoAudio.onended = null;
+    activeDemoAudio.onerror = null;
     activeDemoAudio.pause();
     activeDemoAudio.currentTime = 0;
   } catch {
@@ -97,15 +103,27 @@ export async function playDemoAudioIfPresent(
     const audio = new Audio(fileUrl);
     activeDemoAudio = audio;
     let settled = false;
+    let unregister: (() => void) | null = null;
 
     const done = (ok: boolean) => {
       if (settled) return;
       settled = true;
+      unregister?.();
+      unregister = null;
+      if (unregisterActiveDemoAudio === unregister) {
+        unregisterActiveDemoAudio = null;
+      }
       if (activeDemoAudio === audio) {
         activeDemoAudio = null;
       }
       resolve(ok);
     };
+
+    unregister = registerAudioElement(audio, fileUrl.startsWith("blob:") ? fileUrl : undefined, () => {
+      if (activeDemoAudio === audio) activeDemoAudio = null;
+      done(true);
+    });
+    unregisterActiveDemoAudio = unregister;
 
     audio.onended = () => done(true);
     audio.onerror = () => done(false);

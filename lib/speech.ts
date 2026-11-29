@@ -11,6 +11,12 @@ import {
 } from "@/lib/demoAudio";
 import { recordWithSilenceDetection } from "@/lib/recorder";
 import { redact } from "@/lib/redact";
+import {
+  cancelQueuedSpeech,
+  getSpeakEpoch,
+  registerAudioElement,
+  registerRecognition,
+} from "@/lib/stopAll";
 import type { Lang } from "@/lib/types";
 
 export const SPEECH_LOCALE_MAP: Record<Lang, string> = {
@@ -93,6 +99,7 @@ type SpeechRecognitionCtor = new () => BrowserSpeechRecognition;
 
 let activeAudioElement: HTMLAudioElement | null = null;
 let activeRecognition: BrowserSpeechRecognition | null = null;
+let activeBrowserDone: (() => void) | null = null;
 let hasWarnedSarvamFallback = false;
 let consecutiveSarvamFailures = 0;
 let sarvamDisabledForSession = false;
@@ -180,9 +187,12 @@ async function listenWithBrowser(
   return new Promise((resolve) => {
     let settled = false;
     let lastSafeInterim = "";
+    let unregisterRecognition: (() => void) | null = null;
     const finish = (text: string, confidence: number) => {
       if (settled) return;
       settled = true;
+      unregisterRecognition?.();
+      unregisterRecognition = null;
       options?.onDebug?.({
         speechMode: "browser",
         transcriptLength: text.length,
@@ -194,6 +204,17 @@ async function listenWithBrowser(
     try {
       const recognition = new Ctor();
       activeRecognition = recognition;
+      unregisterRecognition = registerRecognition({
+        abort: () => {
+          try {
+            recognition.abort();
+          } catch {
+            // Ignore abort errors.
+          }
+          if (activeRecognition === recognition) activeRecognition = null;
+          finish("", 0);
+        },
+      });
       recognition.lang = SPEECH_LOCALE_MAP[lang];
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
@@ -298,6 +319,10 @@ async function listenWithSarvam(
       transcriptLength: 0,
       confidence: 0,
     });
+    return { text: "", confidence: 0 };
+  }
+
+  if (recording.reason === "aborted") {
     return { text: "", confidence: 0 };
   }
 
@@ -446,10 +471,15 @@ export async function listenOnce(
 }
 
 function stopActiveSpeech(): void {
+  cancelQueuedSpeech();
   stopDemoAudio();
+  activeBrowserDone?.();
+  activeBrowserDone = null;
 
   if (activeAudioElement) {
     try {
+      activeAudioElement.onended = null;
+      activeAudioElement.onerror = null;
       activeAudioElement.pause();
       activeAudioElement.currentTime = 0;
     } catch {
@@ -457,21 +487,17 @@ function stopActiveSpeech(): void {
     }
     activeAudioElement = null;
   }
-
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // Ignore cleanup errors cleanly.
-    }
-  }
 }
 
 async function speakWithBrowser(
   text: string,
   lang: Lang,
-  options?: SpeakOptions
+  options?: SpeakOptions,
+  epoch?: number
 ): Promise<void> {
+  if (epoch !== undefined && epoch !== getSpeakEpoch()) {
+    return;
+  }
   if (
     typeof window === "undefined" ||
     !("speechSynthesis" in window) ||
@@ -481,6 +507,8 @@ async function speakWithBrowser(
     return;
   }
 
+  activeBrowserDone?.();
+
   return new Promise((resolve) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -488,11 +516,20 @@ async function speakWithBrowser(
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
+      if (activeBrowserDone === done) {
+        activeBrowserDone = null;
+      }
       resolve();
     };
+    activeBrowserDone = done;
 
     try {
       window.speechSynthesis.cancel();
+      if (epoch !== undefined && epoch !== getSpeakEpoch()) {
+        done();
+        return;
+      }
+
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = SPEECH_LOCALE_MAP[lang];
       utterance.rate = 0.85;
@@ -524,7 +561,8 @@ async function speakWithBrowser(
 async function speakWithSarvam(
   text: string,
   lang: Lang,
-  options?: SpeakOptions
+  options?: SpeakOptions,
+  epoch?: number
 ): Promise<boolean> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), CLIENT_SARVAM_TIMEOUT_MS);
@@ -536,6 +574,9 @@ async function speakWithSarvam(
       body: JSON.stringify({ text, lang }),
       signal: controller.signal,
     });
+    if (epoch !== undefined && epoch !== getSpeakEpoch()) {
+      return true;
+    }
     if (!response.ok) {
       recordSarvamFailure(options?.onSarvamSessionFallback);
       return false;
@@ -545,6 +586,9 @@ async function speakWithSarvam(
       audioBase64?: string;
       mimeType?: string;
     };
+    if (epoch !== undefined && epoch !== getSpeakEpoch()) {
+      return true;
+    }
     if (!data.audioBase64 || typeof Audio === "undefined") {
       recordSarvamFailure(options?.onSarvamSessionFallback);
       return false;
@@ -557,14 +601,18 @@ async function speakWithSarvam(
 
     return await new Promise<boolean>((resolve) => {
       let settled = false;
+      let unregisterAudio: (() => void) | null = null;
       const done = (ok: boolean) => {
         if (settled) return;
         settled = true;
+        unregisterAudio?.();
+        unregisterAudio = null;
         if (activeAudioElement === audio) {
           activeAudioElement = null;
         }
         resolve(ok);
       };
+      unregisterAudio = registerAudioElement(audio, undefined, () => done(true));
 
       audio.onended = () => done(true);
       audio.onerror = () => {
@@ -577,6 +625,9 @@ async function speakWithSarvam(
       });
     });
   } catch {
+    if (epoch !== undefined && epoch !== getSpeakEpoch()) {
+      return true;
+    }
     recordSarvamFailure(options?.onSarvamSessionFallback);
     return false;
   } finally {
@@ -586,8 +637,8 @@ async function speakWithSarvam(
 
 /**
  * Speaks text aloud at a gentle elder-friendly pace (rate 0.85).
- * Cancels any active speech first; prefers Sarvam Bulbul TTS when available and
- * falls back cleanly to browser speechSynthesis.
+ * Cancels any current or queued speech first so only one utterance can ever be pending;
+ * prefers Sarvam Bulbul TTS when available and falls back cleanly to browser speechSynthesis.
  */
 export async function speak(
   text: string,
@@ -595,21 +646,24 @@ export async function speak(
   options?: SpeakOptions
 ): Promise<void> {
   stopActiveSpeech();
+  const epoch = getSpeakEpoch();
 
   const safeText = redact(text).trim();
   if (!safeText) return;
 
   if (options?.preferDemoAudio) {
     const playedDemo = await playDemoAudioIfPresent(safeText, lang);
-    if (playedDemo) return;
+    if (playedDemo || epoch !== getSpeakEpoch()) return;
   }
 
   if (await isSarvamAvailable()) {
-    const played = await speakWithSarvam(safeText, lang, options);
-    if (played) return;
+    if (epoch !== getSpeakEpoch()) return;
+    const played = await speakWithSarvam(safeText, lang, options, epoch);
+    if (played || epoch !== getSpeakEpoch()) return;
   }
 
-  await speakWithBrowser(safeText, lang, options);
+  if (epoch !== getSpeakEpoch()) return;
+  await speakWithBrowser(safeText, lang, options, epoch);
 }
 
 /**
