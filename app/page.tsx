@@ -104,6 +104,7 @@ export default function HomePage() {
 
   const [speechSupported, setSpeechSupported] = useState(true);
   const [micDenied, setMicDenied] = useState(false);
+  const [usingBrowserVoice, setUsingBrowserVoice] = useState(false);
   const [missingVoiceLang, setMissingVoiceLang] = useState<Lang | null>(null);
   const [showTextFallback, setShowTextFallback] = useState(false);
   const [displayText, setDisplayText] = useState<string>(IDLE_PROMPT.en);
@@ -152,6 +153,9 @@ export default function HomePage() {
     await speak(text, lang, {
       onMissingVoice: () => {
         setMissingVoiceLang(lang);
+      },
+      onSarvamSessionFallback: () => {
+        setUsingBrowserVoice(true);
       },
     });
   }, []);
@@ -263,9 +267,23 @@ export default function HomePage() {
     });
   }
 
-  async function processUtterance(rawText: string, confidence: number) {
+  async function processUtterance(
+    rawText: string,
+    confidence: number,
+    detectedLang: Lang | null = null
+  ) {
     setActivityTick((n) => n + 1);
-    const result = handleUtterance(engineState, rawText, confidence);
+    const result = handleUtterance(
+      engineState,
+      rawText,
+      confidence,
+      detectedLang
+    );
+    if (result.state.lang !== prefs.lang) {
+      const nextPrefs = { ...prefs, lang: result.state.lang };
+      setPrefs(nextPrefs);
+      savePrefs(nextPrefs);
+    }
     applyEngineResult(result, rawText, false);
     await speakWithVoiceCheck(result.reply.text, result.reply.lang);
   }
@@ -333,20 +351,26 @@ export default function HomePage() {
     setIsListening(true);
 
     let denied = false;
-    const { text, confidence } = await listenOnce(engineState.lang, {
-      onPermissionDenied: () => {
-        denied = true;
-        setMicDenied(true);
-        setShowTextFallback(true);
-      },
-    });
+    const { text, confidence, detectedLang } = await listenOnce(
+      engineState.lang,
+      {
+        onPermissionDenied: () => {
+          denied = true;
+          setMicDenied(true);
+          setShowTextFallback(true);
+        },
+        onSarvamSessionFallback: () => {
+          setUsingBrowserVoice(true);
+        },
+      }
+    );
     setIsListening(false);
 
     if (denied) {
       return;
     }
 
-    await processUtterance(text, confidence);
+    await processUtterance(text, confidence, detectedLang ?? null);
   }
 
   function handlePause() {
@@ -482,6 +506,15 @@ export default function HomePage() {
           visible={!sarvamConnected && !bannerDismissed}
           onDismiss={() => setBannerDismissed(true)}
         />
+
+        {usingBrowserVoice && (
+          <div
+            role="status"
+            className="mx-auto mt-3 max-w-6xl rounded-2xl border-2 border-saffron bg-white px-4 py-2 text-[18px] font-bold text-indigo shadow-sm"
+          >
+            Using browser voice
+          </div>
+        )}
       </header>
 
       <main className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-8 px-4 py-8 lg:grid-cols-12">

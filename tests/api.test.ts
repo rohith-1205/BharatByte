@@ -1,21 +1,24 @@
 // @vitest-environment node
 /**
- * Unit tests for /api/status, /api/stt, and /api/tts routes.
+ * Unit tests for /api/health, /api/status, /api/stt, and /api/tts routes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getStatus } from "@/app/api/status/route";
 import { POST as postStt } from "@/app/api/stt/route";
 import { POST as postTts } from "@/app/api/tts/route";
+import { clearTtsCache } from "@/lib/ttsCache";
 
 describe("Speech & status API routes", () => {
   const originalSarvamKey = process.env.SARVAM_API_KEY;
 
   beforeEach(() => {
     delete process.env.SARVAM_API_KEY;
+    clearTtsCache();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     if (originalSarvamKey !== undefined) {
       process.env.SARVAM_API_KEY = originalSarvamKey;
@@ -63,15 +66,15 @@ describe("Speech & status API routes", () => {
     expect(await ttsRes.json()).toEqual({ error: "key not set" });
   });
 
-  it("POST /api/stt calls Sarvam Saaras and redacts 4-8 digit numbers before returning", async () => {
+  it("POST /api/stt calls Saaras with automatic detection + codemix and redacts 4-8 digit numbers", async () => {
     process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
 
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
           request_id: "req_1",
-          transcript: "My OTP is 482910 please check",
-          language_code: "en-IN",
+          transcript: "My OTP is 482910 address maathanum",
+          language_code: "ta-IN",
         }),
         { status: 200 }
       )
@@ -80,7 +83,6 @@ describe("Speech & status API routes", () => {
 
     const form = new FormData();
     form.append("file", new Blob(["audio"], { type: "audio/webm" }), "a.webm");
-    form.append("language_code", "en-IN");
 
     const res = await postStt(
       new Request("http://localhost/api/stt", { method: "POST", body: form })
@@ -88,18 +90,50 @@ describe("Speech & status API routes", () => {
     expect(res.status).toBe(200);
 
     const data = await res.json();
-    expect(data.transcript).toBe("My OTP is [REDACTED] please check");
-    expect(data.transcript).not.toContain("482910");
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.sarvam.ai/speech-to-text",
-      expect.objectContaining({
-        method: "POST",
-        headers: { "api-subscription-key": "secret-sarvam-test-key" },
-      })
-    );
+    expect(data).toEqual({
+      text: "My OTP is [REDACTED] address maathanum",
+      confidence: 0.9,
+      detectedLang: "ta",
+    });
+    expect(data.text).not.toContain("482910");
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const sentForm = init.body as FormData;
+    expect(sentForm.get("model")).toBe("saaras:v4");
+    expect(sentForm.get("mode")).toBe("codemix");
+    expect(sentForm.get("language_code")).toBe("unknown");
   });
 
-  it("POST /api/tts calls Sarvam Bulbul with pace 0.85 and redacts digits", async () => {
+  it("POST /api/stt returns 502 on upstream failure or 8-second timeout", async () => {
+    process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
+    vi.useFakeTimers();
+
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const form = new FormData();
+    form.append("file", new Blob(["audio"], { type: "audio/webm" }), "a.webm");
+
+    const resPromise = postStt(
+      new Request("http://localhost/api/stt", { method: "POST", body: form })
+    );
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+    await vi.advanceTimersByTimeAsync(8100);
+    const res = await resPromise;
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toHaveProperty("error");
+  });
+
+  it("POST /api/tts calls Bulbul with warm speaker + pace 0.85, caches by text+lang hash, and returns 502 on error", async () => {
     process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
 
     const fetchMock = vi.fn().mockResolvedValue(
@@ -113,23 +147,50 @@ describe("Speech & status API routes", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const res = await postTts(
-      new Request("http://localhost/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: "Never share 1234", lang: "hi" }),
-      })
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
+    const req1 = new Request("http://localhost/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Never share 1234", lang: "hi" }),
+    });
+    const res1 = await postTts(req1);
+    expect(res1.status).toBe(200);
+    expect(await res1.json()).toEqual({
       audioBase64: "UklGRg==",
       mimeType: "audio/wav",
+      cached: false,
     });
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const sentPayload = JSON.parse(String(init.body));
     expect(sentPayload.language_code).toBe("hi-IN");
+    expect(sentPayload.model).toBe("bulbul:v3");
+    expect(sentPayload.speaker).toBe("priya");
     expect(sentPayload.pace).toBe(0.85);
     expect(sentPayload.text).toBe("Never share [REDACTED]");
+
+    // Second identical call hits in-memory cache (fetch not called again)
+    const req2 = new Request("http://localhost/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Never share 1234", lang: "hi" }),
+    });
+    const res2 = await postTts(req2);
+    expect(res2.status).toBe(200);
+    expect(await res2.json()).toEqual({
+      audioBase64: "UklGRg==",
+      mimeType: "audio/wav",
+      cached: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Different text + upstream 500 -> returns 502
+    fetchMock.mockResolvedValueOnce(new Response("down", { status: 500 }));
+    const req3 = new Request("http://localhost/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Fresh line", lang: "ta" }),
+    });
+    const res3 = await postTts(req3);
+    expect(res3.status).toBe(502);
   });
 });

@@ -1,22 +1,37 @@
 /**
- * Unit tests for client-side speech wrapper (lib/speech.ts).
+ * Unit tests for client-side speech wrapper (lib/speech.ts),
+ * including Sarvam key-missing, 502, timeout, and 2-failure session fallback.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { isRecognitionSupported, listenOnce, speak } from "@/lib/speech";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  isRecognitionSupported,
+  isSarvamDisabledForSession,
+  listenOnce,
+  resetSarvamWarningState,
+  speak,
+} from "@/lib/speech";
 
 describe("lib/speech", () => {
+  beforeEach(() => {
+    resetSarvamWarningState();
+  });
+
   afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     const win = window as unknown as Record<string, unknown>;
     delete win.SpeechRecognition;
     delete win.webkitSpeechRecognition;
+    delete win.speechSynthesis;
   });
 
   it("detects SpeechRecognition support accurately", () => {
     expect(isRecognitionSupported()).toBe(false);
 
-    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition =
-      class {};
+    (
+      window as unknown as { webkitSpeechRecognition: unknown }
+    ).webkitSpeechRecognition = class {};
     expect(isRecognitionSupported()).toBe(true);
   });
 
@@ -64,7 +79,6 @@ describe("lib/speech", () => {
     expect(capturedInterim).toBe(false);
     expect(result).toEqual({ text: "ஆச்சு", confidence: 0.91 });
 
-    // Error handling: no-speech resolves cleanly with empty text & 0 confidence
     class ErrorRecognition extends MockRecognition {
       start() {
         this.onerror?.({ error: "no-speech" });
@@ -77,23 +91,24 @@ describe("lib/speech", () => {
     expect(errResult).toEqual({ text: "", confidence: 0 });
   });
 
-  it("speak cancels active speech, uses rate 0.85, selects matching voice, and falls back when Sarvam TTS fails", async () => {
-    // Sarvam says true, then /api/tts returns 500 -> falls back to speechSynthesis
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ sarvam: true }), { status: 200 })
-      )
-      .mockResolvedValueOnce(new Response("error", { status: 500 }));
+  it("falls back to browser on 502 and switches to browser for the rest of the session after 2 failures", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/status")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ sarvam: true }), { status: 200 })
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: "bad gateway" }), { status: 502 })
+      );
+    });
     vi.stubGlobal("fetch", fetchMock);
 
-    const cancelMock = vi.fn();
-    let spokenUtterance: {
-      rate?: number;
-      lang?: string;
-      voice?: { lang: string };
-    } | null = null;
-
+    const speakMock = vi.fn((u: { onend?: (() => void) | null }) =>
+      u.onend?.()
+    );
     class MockUtterance {
       text: string;
       lang = "";
@@ -105,27 +120,78 @@ describe("lib/speech", () => {
         this.text = text;
       }
     }
-
     vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
     Object.defineProperty(window, "speechSynthesis", {
       configurable: true,
       value: {
-        cancel: cancelMock,
+        cancel: vi.fn(),
         getVoices: () => [{ lang: "ta-IN", name: "Tamil Voice" }],
-        speak: (u: MockUtterance) => {
-          spokenUtterance = u;
-          u.onend?.();
-        },
+        speak: speakMock,
       },
     });
 
-    await speak("திரும்ப சொல்லு", "ta");
+    const onSessionFallback = vi.fn();
 
-    expect(cancelMock).toHaveBeenCalled();
-    expect(spokenUtterance).not.toBeNull();
-    expect(spokenUtterance!.rate).toBe(0.85);
-    expect(spokenUtterance!.lang).toBe("ta-IN");
-    expect(spokenUtterance!.voice?.lang).toBe("ta-IN");
+    // 1st failure -> falls back for this turn, session fallback not triggered yet
+    await speak("திரும்ப சொல்லு", "ta", { onSarvamSessionFallback: onSessionFallback });
+    expect(isSarvamDisabledForSession()).toBe(false);
+    expect(onSessionFallback).not.toHaveBeenCalled();
+
+    // 2nd failure in a row -> disables Sarvam for the rest of the session
+    await speak("திரும்ப சொல்லு", "ta", { onSarvamSessionFallback: onSessionFallback });
+    expect(isSarvamDisabledForSession()).toBe(true);
+    expect(onSessionFallback).toHaveBeenCalledTimes(1);
+
+    // 3rd call skips /api/status and /api/tts completely
+    const callsBeforeThird = fetchMock.mock.calls.length;
+    await speak("ஆச்சு", "ta", { onSarvamSessionFallback: onSessionFallback });
+    expect(fetchMock.mock.calls.length).toBe(callsBeforeThird);
+    expect(speakMock).toHaveBeenCalledTimes(3);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back cleanly when /api/tts times out (AbortError)", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/status")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ sarvam: true }), { status: 200 })
+        );
+      }
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    class MockUtterance {
+      text: string;
+      onend: (() => void) | null = null;
+      constructor(t: string) {
+        this.text = t;
+      }
+    }
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    const speakMock = vi.fn((u: MockUtterance) => u.onend?.());
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        cancel: vi.fn(),
+        getVoices: () => [{ lang: "en-IN" }],
+        speak: speakMock,
+      },
+    });
+
+    const p = speak("Tap Add address", "en");
+    await vi.advanceTimersByTimeAsync(9500);
+    await p;
+
+    expect(speakMock).toHaveBeenCalledTimes(1);
   });
 
   it("speak resolves cleanly even when no voice or speechSynthesis exists", async () => {

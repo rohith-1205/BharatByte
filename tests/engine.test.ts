@@ -188,4 +188,38 @@ describe("handleUtterance", () => {
       swiggyChangeAddressGuide.steps[0].instruction_text.hi
     );
   });
+
+  it("keeps preferred language on 1 turn in another language and switches after 2 consecutive turns", () => {
+    const start = handleUtterance(
+      createInitialState("en"),
+      "change address",
+      0.95,
+      "en"
+    );
+    expect(start.state.lang).toBe("en");
+
+    // 1st turn detected in Tamil -> keeps replying in English
+    const turn1Ta = handleUtterance(start.state, "ஆச்சு", 0.95, "ta");
+    expect(turn1Ta.state.lang).toBe("en");
+    expect(turn1Ta.reply.lang).toBe("en");
+    expect(turn1Ta.state.pendingLang).toBe("ta");
+    expect(turn1Ta.state.pendingLangCount).toBe(1);
+
+    // 2nd consecutive turn detected in Tamil -> switches to Tamil
+    const turn2Ta = handleUtterance(turn1Ta.state, "ஆச்சு", 0.95, "ta");
+    expect(turn2Ta.state.lang).toBe("ta");
+    expect(turn2Ta.reply.lang).toBe("ta");
+    expect(turn2Ta.state.pendingLang).toBeNull();
+    expect(turn2Ta.state.pendingLangCount).toBe(0);
+
+    // Single Hindi turn followed by Tamil resets pendingLang without switching
+    const turn1Hi = handleUtterance(turn2Ta.state, "समझ नहीं आया", 0.95, "hi");
+    expect(turn1Hi.state.lang).toBe("ta");
+    expect(turn1Hi.state.pendingLang).toBe("hi");
+
+    const backToTa = handleUtterance(turn1Hi.state, "ஆச்சு", 0.95, "ta");
+    expect(backToTa.state.lang).toBe("ta");
+    expect(backToTa.state.pendingLang).toBeNull();
+    expect(backToTa.state.pendingLangCount).toBe(0);
+  });
 });

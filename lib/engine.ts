@@ -32,6 +32,8 @@ export interface EngineState {
   stepIndex: number;
   failCount: number;
   mismatchCount: number;
+  pendingLang?: Lang | null;
+  pendingLangCount?: number;
 }
 
 export type ReplyKind =
@@ -84,6 +86,8 @@ export function createInitialState(lang: Lang = "en"): EngineState {
     stepIndex: 0,
     failCount: 0,
     mismatchCount: 0,
+    pendingLang: null,
+    pendingLangCount: 0,
   };
 }
 
@@ -185,6 +189,40 @@ function clearlyDescribesScreen(
   return matchAny(text, SCREEN_DESCRIPTION_CUES) !== null && match.hits >= 1;
 }
 
+function resolvePreferredLanguage(
+  state: EngineState,
+  detectedLang: Lang | null | undefined
+): {
+  lang: Lang;
+  pendingLang: Lang | null;
+  pendingLangCount: number;
+} {
+  if (!detectedLang) {
+    return {
+      lang: state.lang,
+      pendingLang: state.pendingLang ?? null,
+      pendingLangCount: state.pendingLangCount ?? 0,
+    };
+  }
+
+  if (detectedLang === state.lang) {
+    return { lang: state.lang, pendingLang: null, pendingLangCount: 0 };
+  }
+
+  const nextCount =
+    state.pendingLang === detectedLang ? (state.pendingLangCount ?? 0) + 1 : 1;
+
+  if (nextCount >= 2) {
+    return { lang: detectedLang, pendingLang: null, pendingLangCount: 0 };
+  }
+
+  return {
+    lang: state.lang,
+    pendingLang: detectedLang,
+    pendingLangCount: nextCount,
+  };
+}
+
 /**
  * Processes one user utterance deterministically following the exact 7-step order:
  * 1. Redact 4-8 digit numbers
@@ -194,14 +232,14 @@ function clearlyDescribesScreen(
  * 5. Route idle utterances across all guides (clear match, either-or clarify, or all-apps clarify)
  * 6. Handle screen recovery strictly within the active guide's steps
  * 7. Fall back to clarifying with the current step instruction
+ * Keeps replying in state.lang and switches only after two clear turns in another detectedLang.
  */
 export function handleUtterance(
   state: EngineState,
   rawText: string,
-  confidence: number
+  confidence: number,
+  detectedLang: Lang | null = null
 ): EngineResult {
-  const { lang } = state;
-
   // 1. Always redact 4-8 digit numbers first.
   const text = redact(rawText);
 
@@ -216,8 +254,8 @@ export function handleUtterance(
     return {
       state: nextState,
       reply: {
-        text: MESSAGES.retryLowConfidence[lang],
-        lang,
+        text: MESSAGES.retryLowConfidence[state.lang],
+        lang: state.lang,
         kind: "retry",
       },
       highlightTarget: meta.highlightTarget,
@@ -226,9 +264,14 @@ export function handleUtterance(
     };
   }
 
-  // Clear audio resets consecutive failCount.
+  // Clear audio resets consecutive failCount and evaluates 2-turn language switching.
+  const langResolution = resolvePreferredLanguage(state, detectedLang);
+  const lang = langResolution.lang;
   const baseState: EngineState = {
     ...state,
+    lang,
+    pendingLang: langResolution.pendingLang,
+    pendingLangCount: langResolution.pendingLangCount,
     failCount: 0,
   };
 
