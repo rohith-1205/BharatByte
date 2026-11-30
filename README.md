@@ -68,7 +68,10 @@ Live microphone speech recognition accuracy across accents, speaker age groups, 
 
 ## Team
 
-Built for the **India Runs on Voice** hackathon by **Rohith Sivakumar**.
+Built for the **India Runs on Voice** hackathon by **Team BharatByte**:
+
+- **Sanjay Krishnaa**
+- **Rohith Sivakumar**
 
 Built by voice with Wispr Flow
 
