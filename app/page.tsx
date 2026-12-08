@@ -33,6 +33,7 @@ import { Onboarding } from "@/components/Onboarding";
 import { PhoneFrame } from "@/components/PhoneFrame";
 import { PilotConsent } from "@/components/PilotConsent";
 import { SafetyCard } from "@/components/SafetyCard";
+import { ScreenHelp } from "@/components/ScreenHelp";
 import { Settings } from "@/components/Settings";
 import { SpeechDebugPanel } from "@/components/SpeechDebugPanel";
 import { SuccessCard } from "@/components/SuccessCard";
@@ -43,6 +44,11 @@ import {
   type TurnTrace,
 } from "@/components/TranscriptPanel";
 import { detectCommand } from "@/lib/commands";
+import {
+  clearActiveGuide,
+  loadActiveGuide,
+  saveActiveGuide,
+} from "@/lib/activeGuide";
 import {
   DEMO_PAUSE_MS,
   DEMO_SCENARIOS,
@@ -154,7 +160,7 @@ export default function HomePage() {
   const [llmSucceeded, setLlmSucceeded] = useState(false);
   const [visionAvailable, setVisionAvailable] = useState(false);
   const [modeInfoOpen, setModeInfoOpen] = useState(false);
-  const [isReadingScreenshot, setIsReadingScreenshot] = useState(false);
+  const [screenHelpBlob, setScreenHelpBlob] = useState<Blob | null>(null);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
@@ -217,6 +223,7 @@ export default function HomePage() {
   const entryCounter = useRef(0);
   const demoRunIdRef = useRef(0);
   const lastNudgedStepRef = useRef<string | null>(null);
+  const hadActiveGuideRef = useRef(false);
   const phoneSectionRef = useRef<HTMLDivElement | null>(null);
   const demoSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -234,6 +241,42 @@ export default function HomePage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       setDebugEnabled(params.get("debug") === "1");
+
+      const restored = loadActiveGuide();
+      const restoredGuide = restored ? getGuideById(restored.guideId) : null;
+      const isResumeLaunch = params.get("resume") === "1";
+      const isStuckLaunch = params.get("stuck") === "1";
+      if ((isResumeLaunch || isStuckLaunch) && restored && restoredGuide) {
+        const safeIdx = Math.max(
+          0,
+          Math.min(restored.stepIndex, restoredGuide.steps.length - 1)
+        );
+        const restoredStep = restoredGuide.steps[safeIdx];
+
+        hadActiveGuideRef.current = true;
+        setEngineState({
+          ...createInitialState(restored.lang),
+          mode: isStuckLaunch ? "awaiting_screen" : "guiding",
+          guideId: restoredGuide.guide_id,
+          stepIndex: safeIdx,
+        });
+        setUiScreen(restoredStep.screen);
+        setHighlightTarget(restoredStep.target);
+        setDisplayText(
+          isStuckLaunch
+            ? MESSAGES.stuckPrompt[restored.lang]
+            : restoredStep.instruction_text[restored.lang]
+        );
+        setDisplayEnglishText(
+          restored.lang !== "en"
+            ? isStuckLaunch
+              ? MESSAGES.stuckPrompt.en
+              : restoredStep.instruction_text.en
+            : null
+        );
+        setSheetOpen(true);
+        setHasOpenedBubble(true);
+      }
     }
 
     const supported = isRecognitionSupported();
@@ -303,6 +346,38 @@ export default function HomePage() {
       unregisterStopSpeech();
     };
   }, []);
+
+  // Persist the active guide and step for 30 minutes across Android Share Target hops.
+  useEffect(() => {
+    if (activeDemoId) return;
+
+    if (
+      (engineState.mode === "guiding" ||
+        engineState.mode === "awaiting_screen" ||
+        engineState.mode === "safety" ||
+        engineState.mode === "handoff") &&
+      engineState.guideId
+    ) {
+      hadActiveGuideRef.current = true;
+      saveActiveGuide({
+        guideId: engineState.guideId,
+        stepIndex: engineState.stepIndex,
+        lang: engineState.lang,
+      });
+    } else if (
+      hadActiveGuideRef.current &&
+      (engineState.mode === "done" || engineState.mode === "idle")
+    ) {
+      hadActiveGuideRef.current = false;
+      clearActiveGuide();
+    }
+  }, [
+    activeDemoId,
+    engineState.guideId,
+    engineState.lang,
+    engineState.mode,
+    engineState.stepIndex,
+  ]);
 
   const nextEntryId = useCallback((): string => {
     entryCounter.current += 1;
@@ -897,44 +972,11 @@ export default function HomePage() {
     setActivityTick((n) => n + 1);
   }
 
-  async function handleShareScreenshot(file: File) {
+  function handleShareScreenshot(file: File) {
+    // Process screenshots locally via tesseract.js OCR — never call /api/vision.
+    stopAllAudio();
     setScreenshotError(null);
-    setIsReadingScreenshot(true);
-
-    try {
-      const formData = new FormData();
-      formData.append("image", file, file.name);
-
-      const response = await fetch("/api/vision", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        setScreenshotError(
-          "Could not read that screenshot. Please tell me one or two button names."
-        );
-        return;
-      }
-
-      const data = (await response.json()) as { visible_words?: string[] };
-      const words = Array.isArray(data.visible_words) ? data.visible_words : [];
-      const joined = words.join(" ").trim();
-      if (!joined) {
-        setScreenshotError(
-          "No clear button words found. Please tell me what you see."
-        );
-        return;
-      }
-
-      await processUtterance(joined, 1.0);
-    } catch {
-      setScreenshotError(
-        "Could not read that screenshot. Please tell me one or two button names."
-      );
-    } finally {
-      setIsReadingScreenshot(false);
-    }
+    setScreenHelpBlob(file);
   }
 
   function returnToCurrentGuideStep() {
@@ -976,6 +1018,8 @@ export default function HomePage() {
 
   function handleRestart() {
     stopDemoPlayback();
+    clearActiveGuide();
+    hadActiveGuideRef.current = false;
     lastNudgedStepRef.current = null;
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
@@ -1305,9 +1349,9 @@ export default function HomePage() {
                       showTextFallback={showTextFallback}
                       missingVoiceNote={missingVoiceNote}
                       visionAvailable={visionAvailable}
-                      isReadingScreenshot={isReadingScreenshot}
+                      isReadingScreenshot={false}
                       screenshotError={screenshotError}
-                      onShareScreenshot={(file) => void handleShareScreenshot(file)}
+                      onShareScreenshot={(file) => handleShareScreenshot(file)}
                       onCollapse={() => setSheetOpen(false)}
                       onMicTap={() => void handleMicTap()}
                       onDone={() => void processUtterance("done", 1.0)}
@@ -1501,6 +1545,133 @@ export default function HomePage() {
         </main>
 
         <HowItWorksFooter />
+
+        {screenHelpBlob && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="On-device screen help dialog"
+            className="fixed inset-0 z-50 overflow-y-auto bg-[#FFF8EE]/95 px-4 py-6"
+          >
+            <ScreenHelp
+              imageBlob={screenHelpBlob}
+              activeGuide={activeGuide ?? null}
+              stepIndex={engineState.stepIndex}
+              lang={engineState.lang}
+              showDebugWords={debugEnabled}
+              onSelectGuide={(guideId) => {
+                const selected = getGuideById(guideId);
+                if (!selected) return;
+                const firstStep = selected.steps[0];
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "guiding",
+                  guideId: selected.guide_id,
+                  stepIndex: 0,
+                  failCount: 0,
+                  mismatchCount: 0,
+                }));
+                setUiScreen(firstStep.screen);
+                setHighlightTarget(firstStep.target);
+                setDisplayText(firstStep.instruction_text[engineState.lang]);
+                setDisplayEnglishText(
+                  engineState.lang !== "en"
+                    ? firstStep.instruction_text.en
+                    : null
+                );
+                setSheetOpen(true);
+              }}
+              onStepSynced={(newIndex) => {
+                if (!activeGuide) return;
+                const step =
+                  activeGuide.steps[newIndex] ?? activeGuide.steps[0];
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "guiding",
+                  stepIndex: newIndex,
+                  mismatchCount: 0,
+                }));
+                setUiScreen(step.screen);
+                setHighlightTarget(step.target);
+                setDisplayText(step.instruction_text[engineState.lang]);
+                setDisplayEnglishText(
+                  engineState.lang !== "en" ? step.instruction_text.en : null
+                );
+              }}
+              onNotSure={(syncedIdx) => {
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "awaiting_screen",
+                  stepIndex: syncedIdx,
+                }));
+                setDisplayText(MESSAGES.screenNotSureButton[engineState.lang]);
+                setDisplayEnglishText(
+                  engineState.lang !== "en"
+                    ? MESSAGES.screenNotSureButton.en
+                    : null
+                );
+              }}
+              onDone={async (syncedIdx) => {
+                setScreenHelpBlob(null);
+                if (!activeGuide) return;
+                const syncedState: EngineState = {
+                  ...engineState,
+                  mode: "guiding",
+                  stepIndex: syncedIdx,
+                };
+                const result = handleUtterance(syncedState, "done", 1.0);
+                applyEngineResult(syncedState, result, "done", false, "You said");
+                if (!result.showTextFallback) {
+                  await speakWithVoiceCheck(
+                    result.reply.text,
+                    result.reply.lang
+                  );
+                }
+              }}
+              onBackToGuide={(syncedIdx) => {
+                setScreenHelpBlob(null);
+                if (!activeGuide) {
+                  returnToCurrentGuideStep();
+                  return;
+                }
+                const step =
+                  activeGuide.steps[syncedIdx] ?? activeGuide.steps[0];
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "guiding",
+                  stepIndex: syncedIdx,
+                  mismatchCount: 0,
+                }));
+                setSafetyReason(null);
+                setLastReplyKind("instruction");
+                setUiScreen(step.screen);
+                setHighlightTarget(step.target);
+                setDisplayText(step.instruction_text[engineState.lang]);
+                setDisplayEnglishText(
+                  engineState.lang !== "en" ? step.instruction_text.en : null
+                );
+                setSheetOpen(true);
+              }}
+              onTellWhatYouSee={(syncedIdx) => {
+                setScreenHelpBlob(null);
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "awaiting_screen",
+                  stepIndex: syncedIdx,
+                }));
+                setSheetOpen(true);
+                setDisplayText(MESSAGES.stuckPrompt[engineState.lang]);
+                setDisplayEnglishText(
+                  engineState.lang !== "en" ? MESSAGES.stuckPrompt.en : null
+                );
+                void speakWithVoiceCheck(
+                  MESSAGES.stuckPrompt[engineState.lang],
+                  engineState.lang
+                );
+              }}
+            />
+          </div>
+        )}
       </div>
     </MotionConfig>
   );

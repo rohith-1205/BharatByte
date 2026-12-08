@@ -61,6 +61,26 @@ export const MESSAGES = {
     ta: "சரி, நிறுத்திவிட்டேன். அடுத்து என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்.",
     hi: "ठीक है, मैंने रोक दिया। बताइए अब आप क्या करना चाहते हैं।",
   },
+  tapCircledButton: {
+    en: "Tap the circled button.",
+    ta: "வட்டமிட்ட பொத்தானைத் தட்டுங்கள்.",
+    hi: "गोले वाले बटन पर टैप करें।",
+  },
+  screenNotSureButton: {
+    en: "I'm not sure which button. Tell me what you see.",
+    ta: "எந்த பொத்தான் என்று உறுதியாகத் தெரியவில்லை. திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+    hi: "मुझे पक्का नहीं दिख रहा कौन सा बटन है। बताइए स्क्रीन पर क्या दिख रहा है।",
+  },
+  readingYourScreen: {
+    en: "Reading your screen...",
+    ta: "உங்கள் திரையைப் படிக்கிறேன்...",
+    hi: "आपकी स्क्रीन पढ़ी जा रही है...",
+  },
+  whichTaskPrompt: {
+    en: "Which task do you need help with?",
+    ta: "எந்த வேலைக்கு உதவி வேண்டும்?",
+    hi: "आपको किस काम में मदद चाहिए?",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {

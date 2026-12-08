@@ -5,7 +5,7 @@
  * "not_found" when missing or below the confidence threshold.
  */
 import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
-import type { OcrBox, OcrWord } from "@/lib/screen/types";
+import { getWordBbox, type OcrBox, type OcrWord } from "@/lib/screen/types";
 
 export const MIN_MATCH_CONFIDENCE = 60;
 
@@ -74,16 +74,19 @@ function groupWordsIntoLines(words: readonly OcrWord[]): IndexedWord[][] {
 
   // Sort roughly top-to-bottom, then left-to-right before clustering into lines.
   indexed.sort((a, b) => {
-    const cyDiff = getBoxCenterY(a.word.bbox) - getBoxCenterY(b.word.bbox);
+    const aBox = getWordBbox(a.word);
+    const bBox = getWordBbox(b.word);
+    const cyDiff = getBoxCenterY(aBox) - getBoxCenterY(bBox);
     if (Math.abs(cyDiff) > 2) return cyDiff;
-    return a.word.bbox.x0 - b.word.bbox.x0;
+    return aBox.x0 - bBox.x0;
   });
 
   const lines: LineGroup[] = [];
 
   for (const item of indexed) {
-    const cy = getBoxCenterY(item.word.bbox);
-    const height = getBoxHeight(item.word.bbox);
+    const itemBox = getWordBbox(item.word);
+    const cy = getBoxCenterY(itemBox);
+    const height = getBoxHeight(itemBox);
 
     const matchingLine = lines.find(
       (line) => Math.abs(cy - line.avgCy) <= Math.max(height, line.avgHeight) * 0.6
@@ -101,7 +104,7 @@ function groupWordsIntoLines(words: readonly OcrWord[]): IndexedWord[][] {
   }
 
   for (const line of lines) {
-    line.items.sort((a, b) => a.word.bbox.x0 - b.word.bbox.x0);
+    line.items.sort((a, b) => getWordBbox(a.word).x0 - getWordBbox(b.word).x0);
   }
 
   return lines.map((line) => line.items);
@@ -109,8 +112,10 @@ function groupWordsIntoLines(words: readonly OcrWord[]): IndexedWord[][] {
 
 /** True when two left-to-right words on the same line sit close enough to form one phrase. */
 function areNeighbouringWords(prev: OcrWord, next: OcrWord): boolean {
-  const maxHeight = Math.max(getBoxHeight(prev.bbox), getBoxHeight(next.bbox), 10);
-  const gap = next.bbox.x0 - prev.bbox.x1;
+  const prevBox = getWordBbox(prev);
+  const nextBox = getWordBbox(next);
+  const maxHeight = Math.max(getBoxHeight(prevBox), getBoxHeight(nextBox), 10);
+  const gap = nextBox.x0 - prevBox.x1;
   return gap >= -maxHeight * 0.5 && gap <= Math.max(maxHeight * 3, 40);
 }
 
@@ -179,7 +184,9 @@ export function findTarget(
             );
             if (minConfidence >= MIN_MATCH_CONFIDENCE) {
               matches.push({
-                box: mergeBoxes(collectedWords.map((item) => item.word.bbox)),
+                box: mergeBoxes(
+                  collectedWords.map((item) => getWordBbox(item.word))
+                ),
                 confidence: minConfidence,
                 wordIndices: collectedWords.map((item) => item.index),
               });

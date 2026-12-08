@@ -1,8 +1,15 @@
 /**
- * Component tests for optional "Share a screenshot" button inside the "What do you see?" step.
+ * Integration tests for the on-device "Show my screen" helper in HomePage and BottomSheet.
+ * Verifies the button appears on every guide step even without API keys, syncs steps via
+ * local OCR, and never calls /api/vision or sends FormData over fetch.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+
+const ocrMocks = vi.hoisted(() => ({
+  MAX_SCREENSHOT_SIDE: 2400,
+  readScreenshot: vi.fn(),
+}));
 
 const speechMocks = vi.hoisted(() => ({
   isRecognitionSupported: vi.fn(() => false),
@@ -11,11 +18,12 @@ const speechMocks = vi.hoisted(() => ({
   stopAllSpeech: vi.fn(),
 }));
 
+vi.mock("@/lib/screen/ocr", () => ocrMocks);
 vi.mock("@/lib/speech", () => speechMocks);
 
 import HomePage from "@/app/page";
 
-describe("Share a screenshot UI", () => {
+describe("Show my screen flow (on-device)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.setItem(
@@ -37,77 +45,50 @@ describe("Share a screenshot UI", () => {
     window.localStorage.clear();
   });
 
-  it("hides 'Share a screenshot' when vision is false, shows it when true, and jumps to matched step", async () => {
-    // 1. When vision is false -> hidden even in awaiting_screen
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(
-          JSON.stringify({ sarvam: false, llm: false, vision: false }),
-          { status: 200 }
-        )
+  it("shows 'Show my screen' on every guide step without vision keys, syncs step locally, and never calls /api/vision", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ sarvam: false, llm: false, vision: false }),
+        { status: 200 }
       )
     );
+    vi.stubGlobal("fetch", fetchMock);
 
-    const { unmount } = render(<HomePage />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open BharatByte voice helper" })
-    );
-    fireEvent.change(screen.getByPlaceholderText("Type what you want to say"), {
-      target: { value: "change address" },
+    ocrMocks.readScreenshot.mockResolvedValueOnce({
+      ms: 280,
+      words: [
+        {
+          text: "Saved",
+          confidence: 92,
+          box: { x: 20, y: 40, width: 70, height: 24 },
+        },
+        {
+          text: "addresses",
+          confidence: 92,
+          box: { x: 98, y: 40, width: 95, height: 24 },
+        },
+        {
+          text: "Home",
+          confidence: 95,
+          box: { x: 20, y: 120, width: 60, height: 24 },
+        },
+        {
+          text: "Work",
+          confidence: 94,
+          box: { x: 20, y: 180, width: 60, height: 24 },
+        },
+        {
+          text: "Add",
+          confidence: 93,
+          box: { x: 40, y: 420, width: 45, height: 28 },
+        },
+        {
+          text: "address",
+          confidence: 91,
+          box: { x: 92, y: 420, width: 85, height: 28 },
+        },
+      ],
     });
-    fireEvent.click(screen.getByRole("button", { name: "Send typed message" }));
-    await waitFor(() =>
-      expect(
-        screen.getAllByText(/Tap the location name/i).length
-      ).toBeGreaterThan(0)
-    );
-
-    fireEvent.change(screen.getByPlaceholderText("Type what you want to say"), {
-      target: { value: "i'm stuck" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Send typed message" }));
-    await waitFor(() =>
-      expect(
-        screen.getAllByText(/What do you see on the screen now/i).length
-      ).toBeGreaterThan(0)
-    );
-    expect(
-      screen.queryByRole("button", { name: "Share a screenshot" })
-    ).not.toBeInTheDocument();
-    unmount();
-
-    // 2. When llm && vision are true -> shown in awaiting_screen and feeds visible_words into screen matcher
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.includes("/api/status")) {
-          return Promise.resolve(
-            new Response(
-              JSON.stringify({ sarvam: false, llm: true, vision: true }),
-              { status: 200 }
-            )
-          );
-        }
-        if (url.includes("/api/vision")) {
-          return Promise.resolve(
-            new Response(
-              JSON.stringify({
-                visible_words: [
-                  "Saved addresses",
-                  "Home",
-                  "Work",
-                  "Add address",
-                ],
-              }),
-              { status: 200 }
-            )
-          );
-        }
-        return Promise.resolve(new Response("{}", { status: 404 }));
-      })
-    );
 
     render(<HomePage />);
     fireEvent.click(
@@ -118,24 +99,16 @@ describe("Share a screenshot UI", () => {
       target: { value: "change address" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send typed message" }));
+
     await waitFor(() =>
       expect(
         screen.getAllByText(/Tap the location name/i).length
       ).toBeGreaterThan(0)
     );
 
-    fireEvent.change(screen.getByPlaceholderText("Type what you want to say"), {
-      target: { value: "i'm stuck" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Send typed message" }));
-
+    // Shown immediately on step 1 without entering "What do you see?" and with vision: false.
     expect(
-      await screen.findByRole("button", { name: "Share a screenshot" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Your screenshot is only used to find your step and is not saved."
-      )
+      screen.getByRole("button", { name: "Show my screen" })
     ).toBeInTheDocument();
 
     const fileInput = screen.getByLabelText("Choose screenshot image");
@@ -146,10 +119,25 @@ describe("Share a screenshot UI", () => {
 
     await waitFor(() =>
       expect(
-        screen.getAllByText(/Got it, you are on the saved addresses screen/i)
-          .length
-      ).toBeGreaterThan(0)
+        screen.getByText(
+          /Tap 'Add address' at the bottom\. Tap the circled button\./i
+        )
+      ).toBeInTheDocument()
     );
-    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
-  }, 15000);
+
+    const dialog = screen.getByRole("dialog", {
+      name: "On-device screen help dialog",
+    });
+    const canvas = within(dialog).getByLabelText(
+      "Screenshot with sensitive numbers blacked out"
+    );
+    expect(canvas).toHaveAttribute("data-has-ring", "true");
+    expect(within(dialog).getByText("Step 2 of 4")).toBeInTheDocument();
+
+    // Assert fetch was NEVER called with /api/vision or any FormData body.
+    for (const [url, init] of fetchMock.mock.calls as [string, RequestInit?][]) {
+      expect(String(url)).not.toContain("/api/vision");
+      expect(init?.body instanceof FormData).toBe(false);
+    }
+  });
 });

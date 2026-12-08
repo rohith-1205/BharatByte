@@ -89,7 +89,6 @@ export function BottomSheet({
   pendingConfirm = null,
   showTextFallback,
   missingVoiceNote,
-  visionAvailable = false,
   isReadingScreenshot = false,
   screenshotError = null,
   onShareScreenshot,
@@ -111,7 +110,10 @@ export function BottomSheet({
   const [editDraft, setEditDraft] = useState("");
 
   const isSafety = mode === "safety";
-  const showScreenshotOption = mode === "awaiting_screen" && visionAvailable;
+  const showScreenshotOption =
+    (mode === "guiding" || mode === "awaiting_screen") &&
+    totalSteps > 0 &&
+    Boolean(onShareScreenshot);
   const showEnglishSub =
     Boolean(englishSubtitle) &&
     lang !== "en" &&
@@ -156,11 +158,6 @@ export function BottomSheet({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-
-    if (file.size > 2 * 1024 * 1024) {
-      setLocalError("Image must be 2 MB or smaller.");
-      return;
-    }
 
     setLocalError(null);
     onShareScreenshot?.(file);
@@ -252,13 +249,13 @@ export function BottomSheet({
             )}
           </div>
 
-          {/* Optional screenshot upload inside "What do you see?" step */}
+          {/* On-device screenshot helper available on every guide step */}
           {showScreenshotOption && (
             <div className="my-1.5 space-y-1.5 rounded-2xl border border-teal bg-cream p-2.5">
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp"
+                accept="image/*"
                 aria-label="Choose screenshot image"
                 onChange={handleFileChange}
                 className="sr-only"
@@ -267,17 +264,18 @@ export function BottomSheet({
                 type="button"
                 disabled={isReadingScreenshot}
                 onClick={() => fileInputRef.current?.click()}
+                aria-label="Show my screen"
                 className="type-chip inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-3 py-2 font-extrabold text-[#062B27] disabled:opacity-60"
               >
                 <Camera className="h-5 w-5" aria-hidden="true" />
                 <span>
                   {isReadingScreenshot
-                    ? "Reading screenshot..."
-                    : "Share a screenshot"}
+                    ? "Reading your screen..."
+                    : "Show my screen"}
                 </span>
               </button>
               <p className="type-meta font-medium text-[#1A1F36]">
-                Your screenshot is only used to find your step and is not saved.
+                Stays on your phone. Numbers like OTPs are blacked out first.
               </p>
               {(localError || screenshotError) && (
                 <p className="type-meta font-bold text-indigo">

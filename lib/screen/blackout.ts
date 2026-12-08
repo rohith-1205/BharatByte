@@ -3,7 +3,7 @@
  * (ignoring spaces and hyphens) so sensitive numbers such as OTPs, PINs, or
  * phone digits can be blacked out on-device before showing a screenshot.
  */
-import type { OcrBox, OcrWord } from "@/lib/screen/types";
+import { getWordBbox, type OcrBox, type OcrWord } from "@/lib/screen/types";
 
 const DIGIT_SENSITIVE_PATTERN = /^\d{4,8}$/;
 
@@ -19,7 +19,7 @@ export function findBlackoutBoxes(words: readonly OcrWord[]): OcrBox[] {
     // Remove whitespace and hyphens so formats like "1234 5678" or "12-34-56" are caught.
     const compact = word.text.replace(/[\s-]+/g, "");
     if (DIGIT_SENSITIVE_PATTERN.test(compact)) {
-      boxes.push({ ...word.bbox });
+      boxes.push({ ...getWordBbox(word) });
     }
   }
 

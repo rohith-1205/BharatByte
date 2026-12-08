@@ -1,0 +1,652 @@
+/**
+ * Elder-friendly on-device ScreenHelp view.
+ * Flow: run local tesseract.js OCR -> black out 4-8 digit numbers on a canvas copy
+ * -> sync the active guide step via screen keywords -> match step.target_words ->
+ * draw a thick saffron ring + arrow and speak simple instructions, or fall back to
+ * "Tell me what you see" when ambiguous or missing. Never sends images to a server.
+ */
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  MessageSquare,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import type { GuideStepV2 } from "@/lib/contracts/guide";
+import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
+import { findBestScreenMatch } from "@/lib/engine";
+import { ALL_GUIDES } from "@/lib/guides";
+import { GUIDE_CHOICE_LABELS, MESSAGES } from "@/lib/messages";
+import { findBlackoutBoxes } from "@/lib/screen/blackout";
+import { findTarget } from "@/lib/screen/findTarget";
+import {
+  MAX_SCREENSHOT_SIDE,
+  readScreenshot,
+  type OcrDetectedWord,
+} from "@/lib/screen/ocr";
+import { speak } from "@/lib/speech";
+import type { Guide, Lang } from "@/lib/types";
+
+export interface ScreenHelpProps {
+  imageBlob: Blob;
+  activeGuide: Guide | null;
+  stepIndex: number;
+  lang: Lang;
+  showDebugWords?: boolean;
+  onSelectGuide?: (guideId: string) => void;
+  onStepSynced?: (newStepIndex: number) => void;
+  onNotSure?: (syncedStepIndex: number, joinedOcrText: string) => void;
+  onDone?: (syncedStepIndex: number) => void;
+  onBackToGuide?: (syncedStepIndex: number) => void;
+  onTellWhatYouSee?: (syncedStepIndex: number, joinedOcrText: string) => void;
+}
+
+type HelpPhase = "select_guide" | "reading" | "ready" | "error";
+
+/** Decodes and scales an image Blob onto an offscreen canvas (skipping jsdom mocks cleanly). */
+async function drawScaledScreenshot(blob: Blob): Promise<HTMLCanvasElement | null> {
+  if (
+    typeof window === "undefined" ||
+    typeof document === "undefined" ||
+    typeof navigator === "undefined" ||
+    /jsdom/i.test(navigator.userAgent) ||
+    typeof URL?.createObjectURL !== "function" ||
+    typeof Image === "undefined"
+  ) {
+    return null;
+  }
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(blob);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Could not decode the screenshot."));
+    };
+    image.src = objectUrl;
+  });
+
+  const naturalWidth = Math.max(1, img.naturalWidth);
+  const naturalHeight = Math.max(1, img.naturalHeight);
+  const longerSide = Math.max(naturalWidth, naturalHeight);
+  const scale =
+    longerSide > MAX_SCREENSHOT_SIDE ? MAX_SCREENSHOT_SIDE / longerSide : 1;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(naturalHeight * scale));
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/** Draws a thick saffron ring and pointing arrow around the matched button box. */
+function drawTargetHighlight(
+  ctx: CanvasRenderingContext2D,
+  box: ScreenBox,
+  canvasWidth: number,
+  canvasHeight: number
+) {
+  const pad = Math.max(8, Math.round(canvasWidth * 0.014));
+  const strokeWidth = Math.max(6, Math.round(canvasWidth * 0.01));
+
+  const rx = Math.max(4, box.x - pad);
+  const ry = Math.max(4, box.y - pad);
+  const rw = Math.min(canvasWidth - rx - 4, box.width + pad * 2);
+  const rh = Math.min(canvasHeight - ry - 4, box.height + pad * 2);
+  const radius = Math.min(18, Math.round(Math.min(rw, rh) * 0.28));
+
+  ctx.save();
+  ctx.fillStyle = "rgba(242, 140, 40, 0.14)";
+  ctx.beginPath();
+  ctx.roundRect?.(rx, ry, rw, rh, radius);
+  ctx.fill();
+
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#1A1F36";
+  ctx.lineWidth = strokeWidth + 4;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(rx, ry, rw, rh, radius);
+  } else {
+    ctx.rect(rx, ry, rw, rh);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = "#F28C28";
+  ctx.lineWidth = strokeWidth;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(rx, ry, rw, rh, radius);
+  } else {
+    ctx.rect(rx, ry, rw, rh);
+  }
+  ctx.stroke();
+
+  const arrowLen = Math.max(42, Math.round(canvasWidth * 0.08));
+  const headSize = Math.max(14, Math.round(canvasWidth * 0.024));
+  const targetX = rx + rw / 2;
+
+  let startX = targetX;
+  let startY = ry - arrowLen;
+  let endX = targetX;
+  let endY = ry - 6;
+
+  if (startY < 10) {
+    startY = Math.min(canvasHeight - 10, ry + rh + arrowLen);
+    endY = ry + rh + 6;
+  }
+
+  if (Math.abs(startY - endY) < 20) {
+    startY = ry + rh / 2;
+    endY = startY;
+    if (rx > arrowLen + 14) {
+      startX = rx - arrowLen;
+      endX = rx - 6;
+    } else {
+      startX = Math.min(canvasWidth - 10, rx + rw + arrowLen);
+      endX = rx + rw + 6;
+    }
+  }
+
+  const angle = Math.atan2(endY - startY, endX - startX);
+  const drawArrow = (color: string, width: number) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(
+      endX - headSize * Math.cos(angle - Math.PI / 6),
+      endY - headSize * Math.sin(angle - Math.PI / 6)
+    );
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(
+      endX - headSize * Math.cos(angle + Math.PI / 6),
+      endY - headSize * Math.sin(angle + Math.PI / 6)
+    );
+    ctx.stroke();
+  };
+
+  drawArrow("#1A1F36", strokeWidth + 4);
+  drawArrow("#F28C28", strokeWidth);
+  ctx.restore();
+}
+
+export function ScreenHelp({
+  imageBlob,
+  activeGuide,
+  stepIndex,
+  lang,
+  showDebugWords = false,
+  onSelectGuide,
+  onStepSynced,
+  onNotSure,
+  onDone,
+  onBackToGuide,
+  onTellWhatYouSee,
+}: ScreenHelpProps) {
+  const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const preparedCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const runIdRef = useRef(0);
+  const stepIndexRef = useRef(stepIndex);
+  stepIndexRef.current = stepIndex;
+
+  const callbacksRef = useRef({
+    onStepSynced,
+    onNotSure,
+  });
+  callbacksRef.current = { onStepSynced, onNotSure };
+
+  const [phase, setPhase] = useState<HelpPhase>(
+    activeGuide ? "reading" : "select_guide"
+  );
+  const [progress, setProgress] = useState(0);
+  const [statusNote, setStatusNote] = useState("");
+  const [syncedStepIndex, setSyncedStepIndex] = useState(stepIndex);
+  const [matchResult, setMatchResult] = useState<ScreenMatch | null>(null);
+  const [detectedWords, setDetectedWords] = useState<OcrDetectedWord[]>([]);
+  const [joinedText, setJoinedText] = useState("");
+  const [spokenText, setSpokenText] = useState("");
+  const [englishText, setEnglishText] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [canvasRevision, setCanvasRevision] = useState(0);
+
+  // Ask which task if there is no active guide yet.
+  useEffect(() => {
+    if (activeGuide) return;
+    setPhase("select_guide");
+    void speak(MESSAGES.whichTaskPrompt[lang], lang).catch(() => {});
+  }, [activeGuide, lang]);
+
+  // Run local OCR, paint 4-8 digit blackouts on a canvas copy, sync step, and locate target.
+  useEffect(() => {
+    if (!activeGuide) return;
+
+    const runId = ++runIdRef.current;
+    setPhase("reading");
+    setProgress(5);
+    setStatusNote(MESSAGES.readingYourScreen[lang]);
+    setMatchResult(null);
+    setDetectedWords([]);
+    setErrorMsg(null);
+    preparedCanvasRef.current = null;
+
+    async function analyzeScreen(guide: Guide) {
+      try {
+        const [{ words, ms }, offscreenCanvas] = await Promise.all([
+          readScreenshot(imageBlob, (pct, note) => {
+            if (runId !== runIdRef.current) return;
+            setProgress(pct);
+            if (note) setStatusNote(note);
+          }),
+          drawScaledScreenshot(imageBlob).catch(() => null),
+        ]);
+
+        if (runId !== runIdRef.current) return;
+
+        // Paint solid black over any 4-8 digit numbers before showing the canvas.
+        const blackoutBoxes = findBlackoutBoxes(words);
+        const canvas = offscreenCanvas ?? document.createElement("canvas");
+        if (!offscreenCanvas) {
+          canvas.width = 400;
+          canvas.height = 800;
+        }
+        const ctx =
+          typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent)
+            ? null
+            : canvas.getContext?.("2d");
+        if (ctx) {
+          ctx.fillStyle = "#000000";
+          for (const box of blackoutBoxes) {
+            ctx.fillRect(
+              box.x0,
+              box.y0,
+              Math.max(0, box.x1 - box.x0),
+              Math.max(0, box.y1 - box.y0)
+            );
+          }
+        }
+        preparedCanvasRef.current = canvas;
+
+        // Sync active guide step if OCR screen keywords strongly match a different step.
+        const ocrJoined = words
+          .map((w) => w.text)
+          .join(" ")
+          .trim();
+        let nextStepIndex = Math.max(
+          0,
+          Math.min(stepIndexRef.current, guide.steps.length - 1)
+        );
+        const screenMatch = findBestScreenMatch(ocrJoined, guide);
+        if (
+          screenMatch &&
+          screenMatch.hits >= 2 &&
+          screenMatch.stepIndex !== nextStepIndex
+        ) {
+          nextStepIndex = screenMatch.stepIndex;
+          callbacksRef.current.onStepSynced?.(nextStepIndex);
+        }
+
+        const currentStep = guide.steps[nextStepIndex] ?? guide.steps[0];
+        const targetWords = (currentStep as GuideStepV2).target_words ?? [];
+
+        let finalMatch: ScreenMatch;
+        if (words.length === 0) {
+          finalMatch = {
+            status: "no_text",
+            confidence: 0,
+            blackedOutCount: 0,
+            ms,
+          };
+        } else if (targetWords.length === 0) {
+          finalMatch = {
+            status: "not_found",
+            confidence: 0,
+            blackedOutCount: blackoutBoxes.length,
+            ms,
+          };
+        } else {
+          const found = findTarget(words, targetWords);
+          finalMatch = {
+            ...found,
+            blackedOutCount: blackoutBoxes.length,
+            ms,
+          };
+        }
+
+        let replyLine: string;
+        let replyEn: string | null = null;
+
+        if (finalMatch.status === "found" && finalMatch.box) {
+          replyLine = `${currentStep.simple_text[lang]} ${MESSAGES.tapCircledButton[lang]}`;
+          if (lang !== "en") {
+            replyEn = `${currentStep.simple_text.en} ${MESSAGES.tapCircledButton.en}`;
+          }
+        } else {
+          replyLine = MESSAGES.screenNotSureButton[lang];
+          if (lang !== "en") {
+            replyEn = MESSAGES.screenNotSureButton.en;
+          }
+          callbacksRef.current.onNotSure?.(nextStepIndex, ocrJoined);
+        }
+
+        setSyncedStepIndex(nextStepIndex);
+        setDetectedWords(words);
+        setJoinedText(ocrJoined);
+        setMatchResult(finalMatch);
+        setSpokenText(replyLine);
+        setEnglishText(replyEn);
+        setProgress(100);
+        setStatusNote("");
+        setPhase("ready");
+        setCanvasRevision((n) => n + 1);
+
+        void speak(replyLine, lang).catch(() => {});
+      } catch (err) {
+        if (runId !== runIdRef.current) return;
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : "Could not read that screenshot."
+        );
+        setPhase("error");
+      }
+    }
+
+    void analyzeScreen(activeGuide);
+
+    return () => {
+      runIdRef.current += 1;
+    };
+  }, [activeGuide, imageBlob, lang]);
+
+  // Draw the blacked-out canvas copy and thick saffron ring+arrow onto the visible canvas.
+  useEffect(() => {
+    if (phase !== "ready") return;
+    const baseCanvas = preparedCanvasRef.current;
+    const displayCanvas = displayCanvasRef.current;
+    if (!baseCanvas || !displayCanvas) return;
+
+    displayCanvas.width = baseCanvas.width;
+    displayCanvas.height = baseCanvas.height;
+
+    if (
+      typeof navigator !== "undefined" &&
+      /jsdom/i.test(navigator.userAgent)
+    ) {
+      return;
+    }
+
+    const ctx = displayCanvas.getContext?.("2d");
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, displayCanvas.width, displayCanvas.height);
+    if (typeof ctx.drawImage === "function") {
+      ctx.drawImage(baseCanvas, 0, 0);
+    }
+
+    if (matchResult?.status === "found" && matchResult.box) {
+      drawTargetHighlight(
+        ctx,
+        matchResult.box,
+        displayCanvas.width,
+        displayCanvas.height
+      );
+    }
+  }, [canvasRevision, matchResult, phase]);
+
+  const handleRepeat = useCallback(() => {
+    if (!spokenText) return;
+    void speak(spokenText, lang).catch(() => {});
+  }, [lang, spokenText]);
+
+  const hasRing = matchResult?.status === "found" && Boolean(matchResult.box);
+
+  return (
+    <section
+      aria-label="On-device screen help"
+      className="mx-auto w-full max-w-xl space-y-4 rounded-3xl border-2 border-[#2B3A8F]/20 bg-[#FFF8EE] p-4 text-[#1A1F36] shadow-lg sm:p-6"
+    >
+      {/* Privacy trust header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 rounded-full bg-[#0E9F8E]/15 px-4 py-1.5 text-sm font-extrabold text-[#065E53]">
+          <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+          <span>Stays on your phone</span>
+        </span>
+
+        {activeGuide && phase === "ready" && (
+          <span className="rounded-full bg-[#F28C28] px-3.5 py-1 text-sm font-extrabold text-[#1A1F36]">
+            Step {syncedStepIndex + 1} of {activeGuide.steps.length}
+          </span>
+        )}
+      </div>
+
+      {/* No active guide: ask which task and show the 3 guide buttons */}
+      {phase === "select_guide" && (
+        <div className="space-y-4 rounded-2xl border-2 border-[#2B3A8F]/15 bg-white p-5 shadow-sm">
+          <h2 className="text-[24px] leading-snug font-extrabold text-[#2B3A8F]">
+            {MESSAGES.whichTaskPrompt[lang]}
+          </h2>
+          {lang !== "en" && (
+            <p className="text-[18px] font-medium text-[#475569]">
+              {MESSAGES.whichTaskPrompt.en}
+            </p>
+          )}
+          <div className="space-y-3">
+            {ALL_GUIDES.map((guide) => {
+              const label =
+                GUIDE_CHOICE_LABELS[guide.guide_id]?.[lang] ?? guide.title[lang];
+              return (
+                <button
+                  key={guide.guide_id}
+                  type="button"
+                  onClick={() => onSelectGuide?.(guide.guide_id)}
+                  aria-label={guide.title[lang]}
+                  className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#2B3A8F] bg-white px-5 py-3 text-left text-[20px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+                >
+                  <span className="inline-flex items-center gap-3">
+                    <Sparkles
+                      className="h-6 w-6 shrink-0 text-[#F28C28]"
+                      aria-hidden="true"
+                    />
+                    <span>{guide.title[lang]}</span>
+                  </span>
+                  <span className="text-sm font-bold text-[#0E9F8E]">
+                    {label !== guide.title[lang] ? "" : "Start"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* OCR loading progress */}
+      {phase === "reading" && (
+        <div
+          aria-live="polite"
+          className="space-y-4 rounded-2xl border-2 border-[#2B3A8F]/20 bg-white p-6 shadow-sm"
+        >
+          <p className="text-[24px] font-extrabold text-[#2B3A8F]">
+            {MESSAGES.readingYourScreen[lang]}
+          </p>
+          {lang !== "en" && (
+            <p className="text-[18px] font-medium text-[#475569]">
+              {MESSAGES.readingYourScreen.en}
+            </p>
+          )}
+          <div
+            role="progressbar"
+            aria-label="Reading screen progress"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-5 w-full overflow-hidden rounded-full bg-[#2B3A8F]/10"
+          >
+            <div
+              className="h-full rounded-full bg-[#0E9F8E] transition-all duration-200"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          {statusNote && (
+            <p className="text-[18px] font-semibold text-[#3B4256]">
+              {statusNote}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Error state */}
+      {phase === "error" && (
+        <div
+          role="alert"
+          className="space-y-4 rounded-2xl border-2 border-[#F28C28] bg-white p-5 shadow-sm"
+        >
+          <p className="text-[24px] font-extrabold text-[#2B3A8F]">
+            {MESSAGES.screenNotSureButton[lang]}
+          </p>
+          {errorMsg && (
+            <p className="text-[18px] text-[#3B4256]">{errorMsg}</p>
+          )}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
+              aria-label="Tell me what you see"
+              className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-4 py-3 text-[18px] font-extrabold text-[#1A1F36]"
+            >
+              <MessageSquare className="h-5 w-5" aria-hidden="true" />
+              <span>Tell me what you see</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onBackToGuide?.(syncedStepIndex)}
+              aria-label="Back to the guide"
+              className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F] bg-white px-4 py-3 text-[18px] font-extrabold text-[#2B3A8F]"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+              <span>Back to the guide</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Ready state: instruction/fallback card, redacted canvas, big action buttons */}
+      {phase === "ready" && matchResult && (
+        <div className="space-y-4">
+          <div
+            className={`rounded-2xl border-2 p-5 shadow-sm ${
+              hasRing
+                ? "border-[#0E9F8E] bg-white"
+                : "border-[#F28C28] bg-[#FFF2DF]"
+            }`}
+          >
+            <p className="text-[24px] leading-snug font-extrabold text-[#1A1F36]">
+              {spokenText}
+            </p>
+            {englishText && (
+              <p className="mt-1 text-[18px] font-medium text-[#3B4256]">
+                {englishText}
+              </p>
+            )}
+            <p className="mt-2 text-[16px] font-bold text-[#2B3A8F]">
+              Read in {(matchResult.ms / 1000).toFixed(1)}s •{" "}
+              {matchResult.blackedOutCount} sensitive{" "}
+              {matchResult.blackedOutCount === 1 ? "number" : "numbers"} hidden
+            </p>
+          </div>
+
+          <div className="rounded-2xl border-2 border-[#2B3A8F]/20 bg-white p-2 shadow-sm">
+            <canvas
+              ref={displayCanvasRef}
+              data-has-ring={hasRing ? "true" : "false"}
+              aria-label="Screenshot with sensitive numbers blacked out"
+              className="h-auto w-full rounded-xl"
+            />
+          </div>
+
+          {/* Four large elder-friendly buttons (>= 56px tall, icon + text + aria-label) */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => onDone?.(syncedStepIndex)}
+              aria-label="Done"
+              className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-4 py-3 text-[20px] font-extrabold text-[#062B27] shadow-sm transition hover:bg-[#0c8d7e]"
+            >
+              <Check className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span>Done</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRepeat}
+              aria-label="Repeat"
+              className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-4 py-3 text-[20px] font-extrabold text-white shadow-sm transition hover:bg-[#233078]"
+            >
+              <RotateCcw className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span>Repeat</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
+              aria-label="Tell me what you see"
+              className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-4 py-3 text-[19px] font-extrabold text-[#1A1F36] shadow-sm transition hover:bg-[#e17e1d]"
+            >
+              <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span>Tell me what you see</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onBackToGuide?.(syncedStepIndex)}
+              aria-label="Back to the guide"
+              className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F] bg-white px-4 py-3 text-[19px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+            >
+              <ArrowLeft className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span>Back to the guide</span>
+            </button>
+          </div>
+
+          {showDebugWords && (
+            <details
+              open
+              className="rounded-2xl border border-[#2B3A8F]/15 bg-white p-4 shadow-sm"
+            >
+              <summary className="cursor-pointer text-[18px] font-bold text-[#2B3A8F]">
+                Detected words debug ({detectedWords.length}) — {matchResult.ms}
+                ms
+              </summary>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {detectedWords.map((word, index) => (
+                  <span
+                    key={`${word.text}-${index}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DAC5] bg-[#FFF8EE] px-2.5 py-1 text-sm text-[#1A1F36]"
+                  >
+                    <span className="font-semibold">{word.text}</span>
+                    <span className="text-xs font-bold text-[#2B3A8F]">
+                      {Math.round(word.confidence)}%
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </details>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

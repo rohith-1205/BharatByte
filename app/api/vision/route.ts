@@ -160,6 +160,11 @@ async function callAnthropicVision(
 }
 
 export async function POST(request: Request) {
+  // Cloud vision is disabled by default so screenshots stay strictly on-device.
+  if (process.env.ALLOW_CLOUD_VISION !== "true") {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const apiKey = process.env.LLM_API_KEY?.trim();
   const provider = process.env.LLM_PROVIDER?.trim().toLowerCase();
 

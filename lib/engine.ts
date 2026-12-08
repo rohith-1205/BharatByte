@@ -138,14 +138,14 @@ function stepMetaForState(state: EngineState): {
   return { highlightTarget: step.target, screen: step.screen };
 }
 
-interface ScreenMatchCandidate {
+export interface ScreenMatchCandidate {
   stepIndex: number;
   hits: number;
   exactHits: number;
   totalRatio: number;
 }
 
-function findBestScreenMatch(
+export function findBestScreenMatch(
   text: string,
   guide: Guide
 ): ScreenMatchCandidate | null {

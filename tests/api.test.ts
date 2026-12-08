@@ -14,11 +14,13 @@ describe("Speech & status API routes", () => {
   const originalSarvamKey = process.env.SARVAM_API_KEY;
   const originalLlmKey = process.env.LLM_API_KEY;
   const originalLlmProvider = process.env.LLM_PROVIDER;
+  const originalAllowCloudVision = process.env.ALLOW_CLOUD_VISION;
 
   beforeEach(() => {
     delete process.env.SARVAM_API_KEY;
     delete process.env.LLM_API_KEY;
     delete process.env.LLM_PROVIDER;
+    delete process.env.ALLOW_CLOUD_VISION;
     clearTtsCache();
   });
 
@@ -39,6 +41,11 @@ describe("Speech & status API routes", () => {
       process.env.LLM_PROVIDER = originalLlmProvider;
     } else {
       delete process.env.LLM_PROVIDER;
+    }
+    if (originalAllowCloudVision !== undefined) {
+      process.env.ALLOW_CLOUD_VISION = originalAllowCloudVision;
+    } else {
+      delete process.env.ALLOW_CLOUD_VISION;
     }
   });
 
@@ -283,7 +290,23 @@ describe("Speech & status API routes", () => {
     expect(res3.status).toBe(502);
   });
 
-  it("POST /api/vision returns 501 when missing key, enforces type/4MB limit, validates with zod, and redacts digits", async () => {
+  it("POST /api/vision returns 404 by default unless ALLOW_CLOUD_VISION=true, then enforces key/type/size/zod/redact", async () => {
+    const disabledForm = new FormData();
+    disabledForm.append(
+      "image",
+      new Blob(["pngbytes"], { type: "image/png" }),
+      "screen.png"
+    );
+    const disabledRes = await postVision(
+      new Request("http://localhost/api/vision", {
+        method: "POST",
+        body: disabledForm,
+      })
+    );
+    expect(disabledRes.status).toBe(404);
+
+    process.env.ALLOW_CLOUD_VISION = "true";
+
     const formNoKey = new FormData();
     formNoKey.append(
       "image",

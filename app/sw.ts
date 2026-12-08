@@ -53,8 +53,15 @@ self.addEventListener("fetch", (event: FetchEvent) => {
   }
 });
 
+// Normalize Windows path separators in generated precache entries so offline OCR & icons match HTTP URLs.
+const precacheEntries = (self.__SW_MANIFEST ?? []).map((entry) =>
+  typeof entry === "string"
+    ? entry.replace(/\\/g, "/")
+    : { ...entry, url: entry.url.replace(/\\/g, "/") }
+);
+
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
+  precacheEntries,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,

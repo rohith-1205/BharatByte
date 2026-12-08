@@ -14,10 +14,11 @@
 .env*.local
 
 
-# Serwist generated service worker artifacts
+# Serwist & self-hosted OCR artifacts (copied on postinstall / generated on build)
 public/sw.js
 public/sw.js.map
 public/swe-worker-*.js
+public/tesseract/
 
 # Coverage & debug
 /coverage
