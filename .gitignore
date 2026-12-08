@@ -14,6 +14,11 @@
 .env*.local
 
 
+# Serwist generated service worker artifacts
+public/sw.js
+public/sw.js.map
+public/swe-worker-*.js
+
 # Coverage & debug
 /coverage
 npm-debug.log*
