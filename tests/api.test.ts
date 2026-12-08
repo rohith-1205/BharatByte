@@ -49,10 +49,10 @@ describe("Speech & status API routes", () => {
     }
   });
 
-  it("GET /api/health returns { ok: true }", async () => {
+  it("GET /api/health returns { ok: true, db: 'not_configured' } without DATABASE_URL", async () => {
     const res = await getHealth();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
+    expect(await res.json()).toEqual({ ok: true, db: "not_configured" });
   });
 
   it("GET /api/status returns { sarvam, llm, vision } booleans and never leaks keys", async () => {
