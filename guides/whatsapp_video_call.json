@@ -23,6 +23,7 @@
       "step_id": "step_01",
       "screen": "wa_chats",
       "target": "chat_row_amma",
+      "target_words": ["Amma"],
       "instruction_text": {
         "en": "Open the chat of the person you want to call, such as 'Amma'. Tell me when it's done, or tell me what you see.",
         "ta": "நீங்கள் பேச விரும்பும் நபரின் 'Amma' சேட்டைத் தட்டித் திறக்கவும். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
@@ -47,6 +48,7 @@
       "step_id": "step_02",
       "screen": "wa_chat",
       "target": "video_call_btn",
+      "target_words": ["Video call", "Video"],
       "instruction_text": {
         "en": "Tap the video camera icon at the top right of the screen. Tell me when it's done, or tell me what you see.",
         "ta": "திரையின் மேல் வலது பக்கத்தில் உள்ள வீடியோ கேமரா ஐகானைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
@@ -71,6 +73,7 @@
       "step_id": "step_03",
       "screen": "wa_permission",
       "target": "allow_btn",
+      "target_words": ["Allow"],
       "instruction_text": {
         "en": "If asked, tap 'Allow' for camera and microphone. Tell me when it's done, or tell me what you see.",
         "ta": "அனுமதி கேட்டால், கேமரா மற்றும் மைக்கிற்கு 'Allow' என்பதைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
@@ -95,6 +98,7 @@
       "step_id": "step_04",
       "screen": "wa_calling",
       "target": null,
+      "target_words": [],
       "instruction_text": {
         "en": "You are calling now; wait for them to answer. Tell me when it's done, or tell me what you see.",
         "ta": "இப்போது கால் போகிறது; அவர்கள் எடுக்கும் வரை காத்திருங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",

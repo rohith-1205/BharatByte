@@ -4,15 +4,19 @@
  * words on the same horizontal line, returning "multiple" when ambiguous and
  * "not_found" when missing or below the confidence threshold.
  */
+import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
 import type { OcrBox, OcrWord } from "@/lib/screen/types";
 
 export const MIN_MATCH_CONFIDENCE = 60;
 
-export interface FindTargetResult {
-  status: "found" | "multiple" | "not_found";
-  box?: OcrBox;
-  confidence: number;
-}
+/**
+ * Subset of ScreenMatch produced by target matching before timing and blackout
+ * counts are attached by /screen.
+ */
+export type FindTargetResult = Pick<ScreenMatch, "confidence"> & {
+  status: Exclude<ScreenMatch["status"], "no_text">;
+  box?: ScreenBox;
+};
 
 interface IndexedWord {
   index: number;
@@ -217,16 +221,26 @@ export function findTarget(
     return { status: "not_found", confidence: 0 };
   }
 
+  const clampConfidence = (value: number) => Math.max(0, Math.min(100, value));
+
   if (distinctMatches.length > 1) {
     return {
       status: "multiple",
-      confidence: Math.max(...distinctMatches.map((m) => m.confidence)),
+      confidence: clampConfidence(
+        Math.max(...distinctMatches.map((m) => m.confidence))
+      ),
     };
   }
 
+  const bestBox = distinctMatches[0].box;
   return {
     status: "found",
-    box: distinctMatches[0].box,
-    confidence: distinctMatches[0].confidence,
+    box: {
+      x: bestBox.x0,
+      y: bestBox.y0,
+      width: Math.max(0, bestBox.x1 - bestBox.x0),
+      height: Math.max(0, bestBox.y1 - bestBox.y0),
+    },
+    confidence: clampConfidence(distinctMatches[0].confidence),
   };
 }

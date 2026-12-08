@@ -23,7 +23,7 @@ describe("findTarget", () => {
     const result = findTarget(words, ["Save"]);
     expect(result).toEqual({
       status: "found",
-      box: { x0: 20, y0: 200, x1: 120, y1: 240 },
+      box: { x: 20, y: 200, width: 100, height: 40 },
       confidence: 94,
     });
   });
@@ -36,7 +36,7 @@ describe("findTarget", () => {
     const result = findTarget(words, ["continue"]);
     expect(result).toEqual({
       status: "found",
-      box: { x0: 40, y0: 300, x1: 180, y1: 340 },
+      box: { x: 40, y: 300, width: 140, height: 40 },
       confidence: 85,
     });
   });
@@ -50,7 +50,7 @@ describe("findTarget", () => {
     const result = findTarget(words, ["video call"]);
     expect(result).toEqual({
       status: "found",
-      box: { x0: 20, y0: 100, x1: 155, y1: 129 },
+      box: { x: 20, y: 100, width: 135, height: 29 },
       confidence: 86,
     });
   });

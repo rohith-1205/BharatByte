@@ -23,7 +23,8 @@ import {
   SHARED_SCREENSHOT_CACHE,
   SHARED_SCREENSHOT_KEY,
 } from "@/lib/screen/sharedCache";
-import type { OcrBox, OcrWord } from "@/lib/screen/types";
+import type { ScreenBox } from "@/lib/contracts/screen";
+import type { OcrWord } from "@/lib/screen/types";
 
 type ReaderStatus = "idle" | "reading" | "ready" | "error";
 
@@ -49,17 +50,17 @@ function loadImageFromBlob(blob: Blob): Promise<HTMLImageElement> {
 /** Draws a thick saffron ring and pointing arrow around the matched button box. */
 function drawTargetHighlight(
   ctx: CanvasRenderingContext2D,
-  box: OcrBox,
+  box: ScreenBox,
   canvasWidth: number,
   canvasHeight: number
 ) {
   const pad = Math.max(8, Math.round(canvasWidth * 0.014));
   const strokeWidth = Math.max(6, Math.round(canvasWidth * 0.01));
 
-  const rx = Math.max(4, box.x0 - pad);
-  const ry = Math.max(4, box.y0 - pad);
-  const rw = Math.min(canvasWidth - rx - 4, box.x1 - box.x0 + pad * 2);
-  const rh = Math.min(canvasHeight - ry - 4, box.y1 - box.y0 + pad * 2);
+  const rx = Math.max(4, box.x - pad);
+  const ry = Math.max(4, box.y - pad);
+  const rw = Math.min(canvasWidth - rx - 4, box.width + pad * 2);
+  const rh = Math.min(canvasHeight - ry - 4, box.height + pad * 2);
   const radius = Math.min(18, Math.round(Math.min(rw, rh) * 0.28));
 
   ctx.save();
