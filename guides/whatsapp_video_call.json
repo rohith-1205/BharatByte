@@ -48,7 +48,7 @@
       "step_id": "step_02",
       "screen": "wa_chat",
       "target": "video_call_btn",
-      "target_words": ["Video call", "Video"],
+      "target_words": [],
       "instruction_text": {
         "en": "Tap the video camera icon at the top right of the screen. Tell me when it's done, or tell me what you see.",
         "ta": "திரையின் மேல் வலது பக்கத்தில் உள்ள வீடியோ கேமரா ஐகானைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
@@ -73,7 +73,7 @@
       "step_id": "step_03",
       "screen": "wa_permission",
       "target": "allow_btn",
-      "target_words": ["Allow"],
+      "target_words": ["While using the app"],
       "instruction_text": {
         "en": "If asked, tap 'Allow' for camera and microphone. Tell me when it's done, or tell me what you see.",
         "ta": "அனுமதி கேட்டால், கேமரா மற்றும் மைக்கிற்கு 'Allow' என்பதைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",

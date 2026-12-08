@@ -53,7 +53,7 @@
       "step_id": "step_02",
       "screen": "address_list",
       "target": "add_address_btn",
-      "target_words": ["Add address"],
+      "target_words": ["Add address", "Add new address"],
       "instruction_text": {
         "en": "Tap 'Add address' below the saved addresses. Tell me when it's done, or tell me what you see.",
         "ta": "சேமித்த முகவரிகளுக்குக் கீழே உள்ள 'Add address' ஐ அழுத்துங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
