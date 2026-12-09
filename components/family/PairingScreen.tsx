@@ -1,11 +1,11 @@
 /**
  * Full-screen QR + 3-word pairing flow for a family member connecting an elder's phone.
  * Generates the QR code in browser memory via `qrcode` (SVG), counts down from 10:00,
- * polls GET /api/family every 3 seconds until paired, and stops all timers on close.
+ * polls GET /api/family every 2 seconds (and on visibilitychange) until paired, and stops all timers on close, success, or expiry.
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { motion } from "framer-motion";
 import {
@@ -47,6 +47,12 @@ export function PairingScreen({
   const [qrSvgDataUrl, setQrSvgDataUrl] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(600);
   const [errorText, setErrorText] = useState<string | null>(null);
+
+  // Latest-callback ref so parent re-renders with new closures never restart polling.
+  const onConnectedRef = useRef(onConnected);
+  useEffect(() => {
+    onConnectedRef.current = onConnected;
+  }, [onConnected]);
 
   const issueNewCode = useCallback(async () => {
     setPhase("loading");
@@ -114,28 +120,43 @@ export function PairingScreen({
     };
   }, [pairData, phase]);
 
-  // Poll GET /api/family every 3 seconds while code is active; stop on close or completion.
+  // Poll GET /api/family every 2 seconds (plus immediately on visibilitychange) while active.
+  // Depends only on elder.id and phase so parent re-renders cannot reset the interval.
   useEffect(() => {
     if (phase !== "active") return;
 
     let cancelled = false;
-    const poller = setInterval(async () => {
-      if (cancelled) return;
+
+    const checkPaired = async () => {
+      if (cancelled || document.visibilityState === "hidden") return;
       const res = await getFamilyDashboard();
       if (cancelled || !res.ok) return;
 
       const updated = res.data.elders.find((item) => item.id === elder.id);
       if (updated?.status === "paired") {
+        cancelled = true;
         setPhase("connected");
-        onConnected();
+        onConnectedRef.current();
       }
-    }, 3000);
+    };
+
+    const poller = setInterval(() => {
+      void checkPaired();
+    }, 2000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== "hidden") {
+        void checkPaired();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       cancelled = true;
       clearInterval(poller);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [elder.id, onConnected, phase]);
+  }, [elder.id, phase]);
 
   return (
     <motion.div

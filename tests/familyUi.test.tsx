@@ -326,11 +326,12 @@ describe("Family & Connect UI flows", () => {
     });
     expect(screen.getByText("Amma's phone is connected")).toBeInTheDocument();
 
-    // Close pairing screen and confirm polling stopped
+    // Close pairing screen; dashboard shows Connected badge and only the 3s dashboard poll runs
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Done" }));
       await Promise.resolve();
     });
+    expect(screen.getByText(/Connected/)).toBeInTheDocument();
     const countFamilyPolls = () =>
       fetchMock.mock.calls.filter(([url]) => String(url) === "/api/family")
         .length;
@@ -338,7 +339,7 @@ describe("Family & Connect UI flows", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(9000);
     });
-    expect(countFamilyPolls()).toBe(callCountAfterClose);
+    expect(countFamilyPolls()).toBe(callCountAfterClose + 3);
 
     assertAllMutationsUseJson(
       fetchMock.mock.calls as Array<[RequestInfo | URL, RequestInit?]>

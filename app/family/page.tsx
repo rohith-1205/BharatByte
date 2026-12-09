@@ -207,7 +207,15 @@ export default function FamilyPage() {
 
   const isDashboard = pageState.view === "dashboard";
 
-  // Poll /api/alerts every 3s while visible; pause cleanly when tab is hidden
+  const handleClosePairing = useCallback(() => {
+    setPairingElder(null);
+  }, []);
+
+  const handleElderConnected = useCallback(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  // Poll /api/alerts and /api/family every 3s while visible; pause cleanly when tab is hidden
   useEffect(() => {
     if (!isDashboard) return;
 
@@ -218,6 +226,7 @@ export default function FamilyPage() {
       intervalId = setInterval(() => {
         if (document.visibilityState === "hidden") return;
         void refreshAlerts(true);
+        void loadDashboard();
       }, 3000);
     };
 
@@ -238,6 +247,7 @@ export default function FamilyPage() {
         stopPolling();
       } else {
         void refreshAlerts(true);
+        void loadDashboard();
         startPolling();
       }
     };
@@ -247,7 +257,7 @@ export default function FamilyPage() {
       stopPolling();
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [isDashboard, refreshAlerts]);
+  }, [isDashboard, loadDashboard, refreshAlerts]);
 
   // Reflect unseen alert count in browser tab title while viewing dashboard
   useEffect(() => {
@@ -811,8 +821,8 @@ export default function FamilyPage() {
         {pairingElder && (
           <PairingScreen
             elder={pairingElder}
-            onClose={() => setPairingElder(null)}
-            onConnected={() => void loadDashboard()}
+            onClose={handleClosePairing}
+            onConnected={handleElderConnected}
           />
         )}
       </AnimatePresence>
