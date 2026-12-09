@@ -50,6 +50,8 @@ interface BottomSheetProps {
   showTextFallback: boolean;
   missingVoiceNote: string | null;
   showGuideChips?: boolean;
+  /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
+  teachRequestText?: string | null;
   visionAvailable?: boolean;
   isReadingScreenshot?: boolean;
   screenshotError?: string | null;
@@ -94,6 +96,7 @@ export function BottomSheet({
   showTextFallback,
   missingVoiceNote,
   showGuideChips = false,
+  teachRequestText = null,
   isReadingScreenshot = false,
   screenshotError = null,
   onShareScreenshot,
@@ -260,6 +263,7 @@ export function BottomSheet({
                   lang={lang}
                   onSelectGuide={onSelectGuide}
                   onTellFamily={onTellFamily}
+                  teachRequestText={teachRequestText}
                 />
               )}
             {missingVoiceNote && (

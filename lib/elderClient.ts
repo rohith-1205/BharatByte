@@ -1,5 +1,8 @@
 /**
  * Typed same-origin client helpers for an elder's paired phone (getMe, sendAlert).
+ * All calls use requestContract, which goes through lib/net.ts fetchJson:
+ * 8-second timeout, GET retries once, and POST /api/alerts may retry once
+ * (safe because the server ignores duplicate alerts within 60 seconds).
  */
 import { z } from "zod";
 import type { AlertCreate } from "@/lib/contracts/alert";
@@ -23,7 +26,7 @@ export function getMe(): Promise<ClientResult<ElderMeData>> {
   return getElderMe();
 }
 
-/** Sends a structured help or scam alert to the paired family (never free text). */
+/** Sends a structured help, scam, or teach alert to the paired family. */
 export function sendAlert(
   input: AlertCreate
 ): Promise<ClientResult<AlertCreatedData>> {

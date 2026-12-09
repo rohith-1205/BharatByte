@@ -60,6 +60,8 @@ const precacheEntries = (self.__SW_MANIFEST ?? []).map((entry) =>
     : { ...entry, url: entry.url.replace(/\\/g, "/") }
 );
 
+// skipWaiting + clientsClaim: an installed app switches to the newest version
+// the next time it opens, instead of staying on an old cached build.
 const serwist = new Serwist({
   precacheEntries,
   skipWaiting: true,

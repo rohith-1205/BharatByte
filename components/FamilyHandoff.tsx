@@ -3,6 +3,8 @@
  * When paired (for help requests), provides a primary "Send to my family" button
  * that posts a structured alert to /api/alerts, keeping WhatsApp as secondary
  * ("Also send on WhatsApp"). When unpaired or in demo mode, keeps the WhatsApp flow.
+ * If the alert cannot be sent: "Couldn't reach your family." with "Try again" and
+ * "Send on WhatsApp"; a slow send (> 1.5s) shows a calm "Connecting..." notice.
  */
 "use client";
 
@@ -19,6 +21,8 @@ import { motion } from "framer-motion";
 import { sendAlert } from "@/lib/elderClient";
 import { MESSAGES } from "@/lib/messages";
 import { normalizeWhatsAppPhone } from "@/lib/prefs";
+import { AlertSendFailed } from "@/components/AlertSendFailed";
+import { SlowActionNotice } from "@/components/SlowActionNotice";
 import { redact } from "@/lib/redact";
 import type { Lang } from "@/lib/types";
 
@@ -90,7 +94,7 @@ export function FamilyHandoff({
 }: FamilyHandoffProps) {
   const [sendingAlert, setSendingAlert] = useState(false);
   const [alertSent, setAlertSent] = useState(false);
-  const [alertError, setAlertError] = useState<string | null>(null);
+  const [alertFailed, setAlertFailed] = useState(false);
 
   const cleanPhone = normalizeWhatsAppPhone(contactPhone);
   const canSendWhatsApp = contactConsent && cleanPhone.length >= 8;
@@ -104,7 +108,7 @@ export function FamilyHandoff({
 
   async function handleSendToFamily() {
     setSendingAlert(true);
-    setAlertError(null);
+    setAlertFailed(false);
     const res = await sendAlert({
       kind: "help",
       guideId: guideId ?? undefined,
@@ -117,7 +121,8 @@ export function FamilyHandoff({
       return;
     }
 
-    setAlertError(res.message);
+    // Offline, timeout or server error: offer Try again + WhatsApp.
+    setAlertFailed(true);
   }
 
   return (
@@ -165,10 +170,16 @@ export function FamilyHandoff({
         </div>
       )}
 
-      {alertError && (
-        <p className="rounded-2xl border-2 border-saffron bg-saffron/15 p-3 text-[18px] font-bold text-[#1A1F36]">
-          {alertError}
-        </p>
+      <SlowActionNotice busy={sendingAlert} lang={lang} />
+
+      {alertFailed && !alertSent && (
+        <AlertSendFailed
+          lang={lang}
+          whatsappMessage={previewMessage}
+          whatsappHref={canSendWhatsApp ? waUrl : undefined}
+          retrying={sendingAlert}
+          onRetry={() => void handleSendToFamily()}
+        />
       )}
 
       <div className="flex flex-col gap-3">

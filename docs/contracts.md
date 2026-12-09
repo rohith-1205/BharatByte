@@ -56,7 +56,16 @@ Links a family member to an elder's device using an expiring QR payload or a 3-w
 
 ## 3. Alerts (`lib/contracts/alert.ts`)
 
-Used when the elder taps Family Help or triggers the scam protection card (`kind` is `"help"` or `"scam"`).
+Used when the elder taps Family Help, triggers the scam protection card, or asks the family to teach an unknown task (`kind` is `"help"`, `"scam"` or `"teach"`).
+
+A `"teach"` alert must carry `requestText` (1-80 characters); every other kind must not. The server redacts it again (`lib/teachRequest.ts`), refuses it if it matches a `lib/safety.ts` rule, and builds the summary `<Elder> wants to learn: "<request text>"`. The same elder sign-in, ownership, 6/min rate limit and 60-second duplicate rule (same request text) apply.
+
+```json
+{
+  "kind": "teach",
+  "requestText": "check train timings for [REDACTED]"
+}
+```
 
 `AlertCreate`:
 
@@ -80,6 +89,8 @@ Used when the elder taps Family Help or triggers the scam protection card (`kind
   "seen": false
 }
 ```
+
+`AlertView` may also include `elderId`, and `requestText` on teach alerts (both optional).
 
 ## 4. Screen OCR Match (`lib/contracts/screen.ts`)
 

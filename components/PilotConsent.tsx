@@ -1,8 +1,9 @@
 /**
  * Multilingual Pilot Test Consent modal.
  * Explains in the user's chosen language what is measured (completion, time,
- * stuck/recovery counts, commands used), confirms no audio or personal details
- * are stored, and allows stopping at any time.
+ * stuck/recovery counts, commands used), says honestly that a speech service turns
+ * the voice into text (no recording is kept, no name is written down), that no real
+ * money, OTP or account is ever used, and that they can stop at any time.
  */
 "use client";
 
@@ -31,14 +32,14 @@ const CONSENT_COPY: Record<
     hi: "BharatByte को बेहतर बनाने के लिए हम केवल यह गिनते हैं: काम पूरा हुआ या नहीं, लगा समय, अटकने और संभलने की संख्या, और इस्तेमाल किए गए कमांड।",
   },
   privacy: {
-    en: "No audio, no voice transcripts, and no personal details or names are stored. Everything stays anonymous (P1, P2...).",
-    ta: "உங்கள் குரல் பதிவு, பேச்சு வரிகள், அல்லது தனிப்பட்ட பெயர்/விவரங்கள் எதுவும் சேமிக்கப்படாது. அனைத்தும் பெயரில்லாமல் (P1, P2...) மட்டுமே இருக்கும்.",
-    hi: "कोई ऑडियो, बातचीत के शब्द, या व्यक्तिगत नाम/विवरण सेव नहीं किए जाते। सब कुछ गुमनाम (P1, P2...) रहता है।",
+    en: "Your voice is turned into text by a speech service. We don't keep any recording, and we don't write down your name. You can stop at any time.",
+    ta: "உங்கள் குரல் ஒரு பேச்சு சேவை மூலம் எழுத்தாக மாற்றப்படுகிறது. எந்தப் பதிவையும் நாங்கள் வைத்துக்கொள்வதில்லை, உங்கள் பெயரை எழுதுவதில்லை. நீங்கள் எப்போது வேண்டுமானாலும் நிறுத்தலாம்.",
+    hi: "आपकी आवाज़ को एक स्पीच सेवा टेक्स्ट में बदलती है। हम कोई रिकॉर्डिंग नहीं रखते, और आपका नाम नहीं लिखते। आप कभी भी रोक सकते हैं।",
   },
-  stopAnytime: {
-    en: "You can stop the test at any time.",
-    ta: "நீங்கள் எப்போது வேண்டுமானாலும் இந்தச் சோதனையை நிறுத்தலாம்.",
-    hi: "आप जब चाहें इस परीक्षण को रोक सकते हैं।",
+  noRealMoney: {
+    en: "No real money, OTP or account is ever used.",
+    ta: "உண்மையான பணம், OTP அல்லது கணக்கு எதுவும் ஒருபோதும் பயன்படுத்தப்படாது.",
+    hi: "कभी भी असली पैसा, OTP या खाता इस्तेमाल नहीं होता।",
   },
 };
 
@@ -69,7 +70,7 @@ export function PilotConsent({
           <p className="font-medium">{CONSENT_COPY.measure[lang]}</p>
           <p className="font-bold text-indigo">{CONSENT_COPY.privacy[lang]}</p>
           <p className="font-semibold text-[#0A6E62]">
-            {CONSENT_COPY.stopAnytime[lang]}
+            {CONSENT_COPY.noRealMoney[lang]}
           </p>
         </div>
 

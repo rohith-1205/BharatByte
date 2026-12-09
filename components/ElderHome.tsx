@@ -55,6 +55,8 @@ interface ElderHomeProps {
   speechSupported: boolean;
   micDenied: boolean;
   showGuideChips: boolean;
+  /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
+  teachRequestText?: string | null;
   safetyReason: SafetyReason | null;
   scamFlagged: boolean;
   demoMode: boolean;
@@ -106,6 +108,7 @@ export function ElderHome({
   speechSupported,
   micDenied,
   showGuideChips,
+  teachRequestText = null,
   safetyReason,
   scamFlagged,
   demoMode,
@@ -404,6 +407,7 @@ export function ElderHome({
               lang={lang}
               onSelectGuide={onSelectGuide}
               onTellFamily={onTellFamily}
+              teachRequestText={teachRequestText}
             />
           )}
 

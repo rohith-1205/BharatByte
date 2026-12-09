@@ -3,12 +3,17 @@
  * Displays a calm shield icon, large safety warning, reason line, 1930 call link,
  * a "Tell my family" button (sending a scam alert if paired, or falling back to
  * FamilyHandoff WhatsApp), and an "I understand, continue" button.
+ * If the family cannot be reached at all (offline / timeout), it shows
+ * "Couldn't reach your family." with "Try again" and "Send on WhatsApp" in place.
  */
 "use client";
 
 import { useState } from "react";
 import { Check, CheckCircle2, Phone, ShieldAlert, ShieldCheck } from "lucide-react";
 import { motion } from "framer-motion";
+import { AlertSendFailed } from "@/components/AlertSendFailed";
+import { buildHandoffMessage } from "@/components/FamilyHandoff";
+import { SlowActionNotice } from "@/components/SlowActionNotice";
 import { sendAlert } from "@/lib/elderClient";
 import { MESSAGES } from "@/lib/messages";
 import type { SafetyReason } from "@/lib/safety";
@@ -47,6 +52,7 @@ export function SafetyCard({
 }: SafetyCardProps) {
   const [sending, setSending] = useState(false);
   const [sentToFamily, setSentToFamily] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
 
   const reasonLine = reason ? REASON_LINES[reason][lang] : REASON_LINES.otp_pin[lang];
 
@@ -57,6 +63,7 @@ export function SafetyCard({
     }
 
     setSending(true);
+    setUnreachable(false);
     const res = await sendAlert({
       kind: "scam",
       reason: reason ?? undefined,
@@ -70,7 +77,13 @@ export function SafetyCard({
       return;
     }
 
-    // Fall back to the existing WhatsApp hand-off if sending fails.
+    // No connection at all: stay here and offer Try again + WhatsApp.
+    if (res.code === "network_error") {
+      setUnreachable(true);
+      return;
+    }
+
+    // Any other failure: fall back to the existing WhatsApp hand-off.
     onFallbackToHandoff?.();
   }
 
@@ -124,6 +137,17 @@ export function SafetyCard({
             <ShieldAlert className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>{sending ? "..." : MESSAGES.tellMyFamilyBtn[lang]}</span>
           </button>
+        )}
+
+        <SlowActionNotice busy={sending} lang={lang} />
+
+        {unreachable && !sentToFamily && (
+          <AlertSendFailed
+            lang={lang}
+            whatsappMessage={buildHandoffMessage(lang, "", "", "scam")}
+            retrying={sending}
+            onRetry={() => void handleTellFamily()}
+          />
         )}
 
         <button

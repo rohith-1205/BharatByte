@@ -1,0 +1,135 @@
+/**
+ * "Ask my family to teach me" card, shown under the "I don't know that task yet"
+ * reply on a PAIRED phone. Flow: big button -> preview of exactly what will be sent
+ * ("I'll send your family: '<request>'") with Send / Cancel -> POST /api/alerts
+ * { kind: "teach", requestText } -> calm "I've asked your family" confirmation.
+ * The request text arrives already redacted, trimmed to 80 chars and safety-checked.
+ * If the family cannot be reached: "Couldn't reach your family." + Try again + WhatsApp.
+ */
+"use client";
+
+import { useState } from "react";
+import { CheckCircle2, GraduationCap, Send, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { AlertSendFailed } from "@/components/AlertSendFailed";
+import { SlowActionNotice } from "@/components/SlowActionNotice";
+import { sendAlert } from "@/lib/elderClient";
+import { MESSAGES } from "@/lib/messages";
+import type { Lang } from "@/lib/types";
+
+interface AskFamilyToTeachProps {
+  lang: Lang;
+  /** Cleaned request text (see lib/teachRequest.ts). */
+  requestText: string;
+}
+
+/** Where the elder is in the ask-to-teach flow. */
+type Phase = "offer" | "preview" | "sending" | "sent" | "failed";
+
+export function AskFamilyToTeach({ lang, requestText }: AskFamilyToTeachProps) {
+  const [phase, setPhase] = useState<Phase>("offer");
+
+  async function handleSend() {
+    setPhase("sending");
+    const res = await sendAlert({ kind: "teach", requestText });
+    setPhase(res.ok ? "sent" : "failed");
+  }
+
+  // 1) Done: calm confirmation in teal.
+  if (phase === "sent") {
+    return (
+      <motion.div
+        role="status"
+        initial={{ opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="mt-3 flex items-start gap-3 rounded-3xl border-2 border-teal bg-gradient-to-br from-[#E6FBF7] to-white p-4 shadow-sm"
+      >
+        <CheckCircle2
+          className="mt-1 h-8 w-8 shrink-0 text-teal"
+          aria-hidden="true"
+        />
+        <p className="text-[22px] leading-snug font-extrabold text-[#065E53]">
+          {MESSAGES.teachRequestSent[lang]}
+        </p>
+      </motion.div>
+    );
+  }
+
+  // 2) First look: one big, friendly button.
+  if (phase === "offer") {
+    return (
+      <button
+        type="button"
+        onClick={() => setPhase("preview")}
+        aria-label={MESSAGES.askFamilyToTeachBtn[lang]}
+        className="mt-3 inline-flex min-h-[64px] w-full items-center justify-center gap-3 rounded-3xl bg-gradient-to-r from-indigo via-[#5B3FA8] to-teal px-5 py-3 text-[22px] font-extrabold text-white shadow-lg transition hover:brightness-110"
+      >
+        <GraduationCap
+          className="h-7 w-7 shrink-0 text-[#FFD27A]"
+          aria-hidden="true"
+        />
+        <span>{MESSAGES.askFamilyToTeachBtn[lang]}</span>
+      </button>
+    );
+  }
+
+  // 3) Preview: show exactly what will be sent, then Send or Cancel.
+  const isSending = phase === "sending";
+  return (
+    <motion.section
+      aria-label={MESSAGES.askFamilyToTeachBtn[lang]}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mt-3 space-y-4 rounded-3xl border-2 border-indigo/30 bg-gradient-to-br from-[#EEF0FF] via-white to-[#FFF1DC] p-5 shadow-md"
+    >
+      <p className="text-[24px] leading-snug font-extrabold text-indigo">
+        {MESSAGES.teachPreviewIntro[lang]}
+      </p>
+      <blockquote
+        data-testid="teach-preview-text"
+        className="rounded-2xl border-l-8 border-saffron bg-white px-4 py-3 text-[22px] font-bold break-words text-[#1A1F36]"
+      >
+        &lsquo;{requestText}&rsquo;
+      </blockquote>
+
+      <SlowActionNotice busy={isSending} lang={lang} />
+
+      {phase === "failed" && (
+        <AlertSendFailed
+          lang={lang}
+          whatsappMessage={`${MESSAGES.askFamilyToTeachBtn[lang]}: ${requestText}`}
+          onRetry={() => void handleSend()}
+        />
+      )}
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        {phase !== "failed" && (
+          <button
+            type="button"
+            disabled={isSending}
+            onClick={() => void handleSend()}
+            aria-label={MESSAGES.teachSendBtn[lang]}
+            className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl bg-saffron px-5 py-3 text-[22px] font-extrabold text-[#1A1F36] shadow-md transition hover:brightness-95 disabled:opacity-60"
+          >
+            <Send className="h-6 w-6" aria-hidden="true" />
+            <span>
+              {isSending
+                ? MESSAGES.teachSending[lang]
+                : MESSAGES.teachSendBtn[lang]}
+            </span>
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={isSending}
+          onClick={() => setPhase("offer")}
+          aria-label={MESSAGES.teachCancelBtn[lang]}
+          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-indigo/30 bg-white px-5 py-3 text-[20px] font-extrabold text-indigo disabled:opacity-60"
+        >
+          <X className="h-6 w-6" aria-hidden="true" />
+          <span>{MESSAGES.teachCancelBtn[lang]}</span>
+        </button>
+      </div>
+    </motion.section>
+  );
+}

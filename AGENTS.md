@@ -35,9 +35,13 @@
 - `lib/prefs.ts`: Safe `try/catch` `localStorage` preferences helper (`UserPrefs`).
 - `lib/pilot.ts`: Anonymous Pilot mode session creator, turn counter (`recordPilotTurn`), summary calculator, and CSV serializer (`bharatbyte_pilot_sessions_v1`).
 - `lib/types.ts`: Shared `Lang`, `LocalText`, `ScreenName`, `Guide`, and `GuideStep` types.
+- `lib/net.ts`: `fetchJson` (8s timeout; GET and POST `/api/alerts` retry once after 1s, other writes never) and `wakeDatabase()` (background `GET /api/health`).
+- `lib/teachRequest.ts`: Cleans "Ask my family to teach me" request text (redact, trim to 80, refuse safety matches); used on the phone and again on the server.
+- `lib/pilotObserver.ts`: Observer notes for the exploratory pilot (localStorage only) and per-round "X of Y" results.
 
 ### `components/` & `components/screens/`
 - Voice & flow UI: `HelperBubble.tsx`, `BottomSheet.tsx`, `PhoneFrame.tsx`, `SafetyCard.tsx`, `FamilyHandoff.tsx`, `SuccessCard.tsx`, `TranscriptPanel.tsx`, `TextFallbackBar.tsx`, `DemoPanel.tsx`, `Onboarding.tsx`, `Settings.tsx`, `PilotConsent.tsx`, `KeyBanner.tsx`.
+- Teach & reliability UI: `AskFamilyToTeach.tsx` (unknown task -> preview -> teach alert), `SlowActionNotice.tsx` (1.5s "Connecting..."), `OfflineBanner.tsx`, `AlertSendFailed.tsx` (Try again + WhatsApp), `FriendlyErrorScreen.tsx` (used by `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`), `ObserverNotesForm.tsx`.
 - Simulated screens (`components/screens/`): `PhoneHome.tsx`, `HighlightWrap.tsx`, Swiggy (`SwiggyHome.tsx`, `AddressList.tsx`, `AddressForm.tsx`, `Saved.tsx`), WhatsApp (`WaChats.tsx`, `WaChat.tsx`, `WaPermission.tsx`, `WaCalling.tsx`), and Uber (`UberHome.tsx`, `UberSearch.tsx`, `UberRides.tsx`, `UberBooked.tsx`).
 
 ### `guides/`, `eval/`, `scripts/`, `docs/`, `tests/`

@@ -63,11 +63,13 @@ export const alerts = pgTable("alerts", {
   elderId: uuid("elder_id")
     .notNull()
     .references(() => elders.id, { onDelete: "cascade" }),
-  kind: text("kind").$type<"help" | "scam">().notNull(),
+  kind: text("kind").$type<"help" | "scam" | "teach">().notNull(),
   reason: text("reason").$type<SafetyReason | null>(),
   guideId: text("guide_id"),
   stepId: text("step_id"),
   summary: text("summary").notNull(),
+  // Redacted "what I want to learn" text; only set on "teach" alerts (migration 0003).
+  requestText: text("request_text"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

@@ -2,10 +2,12 @@
  * Anonymous Pilot test session logger and summary calculator.
  * Stores ONLY participant codes (P1, P2...), language, guide_id, timestamps,
  * completion boolean, and event counts in localStorage wrapped in try/catch.
+ * Observer notes (lib/pilotObserver.ts) are saved on the same session record.
  * Never stores transcripts, audio, or personal details.
  */
 import type { Command } from "@/lib/commands";
 import type { EngineMode, EngineResult } from "@/lib/engine";
+import type { ObserverNotes } from "@/lib/pilotObserver";
 import type { Lang } from "@/lib/types";
 
 const PILOT_STORAGE_KEY = "bharatbyte_pilot_sessions_v1";
@@ -25,6 +27,8 @@ export interface PilotSession {
   helpCount: number;
   safetyCount: number;
   textFallbackUsed: boolean;
+  /** Filled in by the observer after the session (optional). */
+  observer?: ObserverNotes;
 }
 
 export interface PilotSummary {
@@ -197,6 +201,20 @@ export function pilotSessionsToCsv(sessions: PilotSession[]): string {
     "help",
     "safety_warnings",
     "text_fallback_used",
+    // Observer notes (empty when the observer skipped the form)
+    "observer_participant_code",
+    "round",
+    "build",
+    "hints_given",
+    "finished_alone",
+    "voice_commands",
+    "voice_understood_first_try",
+    "scam_warning_understood",
+    "screenshot_attempt_1",
+    "screenshot_attempt_2",
+    "would_use_again",
+    "family_interest_rs49",
+    "observer_note",
   ].join(",");
 
   const rows = sessions.map((s) =>
@@ -216,6 +234,19 @@ export function pilotSessionsToCsv(sessions: PilotSession[]): string {
       s.helpCount,
       s.safetyCount,
       s.textFallbackUsed ? "yes" : "no",
+      s.observer?.participantCode ?? null,
+      s.observer?.round ?? null,
+      s.observer?.build ?? null,
+      s.observer?.hints ?? null,
+      s.observer?.finishedAlone ?? null,
+      s.observer ? s.observer.voiceCommands : null,
+      s.observer ? s.observer.voiceUnderstoodFirstTry : null,
+      s.observer?.scamWarningUnderstood ?? null,
+      s.observer?.screenshotAttempt1 ?? null,
+      s.observer?.screenshotAttempt2 ?? null,
+      s.observer?.wouldUseAgain ?? null,
+      s.observer?.familyInterestRs49 ?? null,
+      s.observer?.note ?? null,
     ]
       .map(escapeCsvCell)
       .join(",")

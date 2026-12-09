@@ -3,6 +3,7 @@
  * Displays trilingual instructions before connecting (since the elder's language
  * is not yet known), claims ?code=... or typed 3-word codes via POST /api/pair/claim,
  * then switches to the elder's returned language with a big button to open BharatByte.
+ * Wakes the database on load and reassures the elder if connecting takes > 1.5s.
  */
 "use client";
 
@@ -11,7 +12,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2, HeartHandshake, Link2 } from "lucide-react";
+import { SlowActionNotice } from "@/components/SlowActionNotice";
 import { claimPairingCode } from "@/lib/familyClient";
+import { wakeDatabase } from "@/lib/net";
 import { MESSAGES } from "@/lib/messages";
 import { loadPrefs, savePrefs } from "@/lib/prefs";
 import type { Lang } from "@/lib/types";
@@ -67,6 +70,11 @@ function ConnectPageContent() {
       setWordCode(urlCode);
     }
   }, [urlCode]);
+
+  // Start waking a sleeping database now, so "Connect" is fast later.
+  useEffect(() => {
+    wakeDatabase();
+  }, []);
 
   async function handleConnectSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -211,6 +219,7 @@ function ConnectPageContent() {
                 <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>{submitting ? "..." : CONNECT_LABEL_TRILINGUAL}</span>
               </button>
+              <SlowActionNotice busy={submitting} lang="all" />
             </form>
           </motion.section>
         )}
