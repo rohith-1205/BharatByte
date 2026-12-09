@@ -11,7 +11,9 @@
 ## Module Map
 
 ### `app/` (Next.js App Router & API Routes)
-- `app/page.tsx`: Main workspace wiring `PhoneFrame`, `HelperBubble`, `BottomSheet`, `SafetyCard`, `FamilyHandoff`, `SuccessCard`, `DemoPanel`, `Onboarding`, `Settings`, `PilotConsent`, and anonymous Pilot turn tracking.
+- `app/page.tsx`: `/` elder home (title "BharatByte") rendering `<BharatByteApp variant="home" />`.
+- `app/practice/page.tsx`: `/practice` practice screens (title "Practice screens - BharatByte") rendering `<BharatByteApp variant="practice" />`.
+- `app/family/layout.tsx`: Sets the "BharatByte Family" title for `/family`.
 - `app/pilot/page.tsx`: `/pilot` dashboard showing completion rate, average time, recovery rate (`recovered / stuck`), help requests, session table, CSV export, and Clear all data.
 - `app/api/health/route.ts`: `GET /api/health` -> `{ ok: true }`.
 - `app/api/status/route.ts`: `GET /api/status` -> `{ sarvam, llm, vision }` booleans (never exposes keys).
@@ -31,7 +33,6 @@
 - `lib/messages.ts`: Localized `en`/`ta`/`hi` prompts, confirmations, clarify questions, and safety messages.
 - `lib/speech.ts`, `lib/recorder.ts`, `lib/ttsCache.ts`: MediaRecorder silence-gated audio capture (`1.5s` silence / `15s` max), PCM/WAV conversion, browser Web Speech fallback, and in-memory TTS cache.
 - `lib/interpretSchema.ts` & `lib/interpretClient.ts`: Shared Zod schema for `/api/interpret` and client fallback caller.
-- `lib/demo.ts` & `lib/demoAudio.ts`: Scripted scenarios (Swiggy Tamil/Hindi/Mixed, WhatsApp Tamil, Uber Hindi, Scam) and pre-generated Sarvam demo audio manifest lookup.
 - `lib/prefs.ts`: Safe `try/catch` `localStorage` preferences helper (`UserPrefs`).
 - `lib/pilot.ts`: Anonymous Pilot mode session creator, turn counter (`recordPilotTurn`), summary calculator, and CSV serializer (`bharatbyte_pilot_sessions_v1`).
 - `lib/types.ts`: Shared `Lang`, `LocalText`, `ScreenName`, `Guide`, and `GuideStep` types.
@@ -40,14 +41,15 @@
 - `lib/pilotObserver.ts`: Observer notes for the exploratory pilot (localStorage only) and per-round "X of Y" results.
 
 ### `components/` & `components/screens/`
-- Voice & flow UI: `HelperBubble.tsx`, `BottomSheet.tsx`, `PhoneFrame.tsx`, `SafetyCard.tsx`, `FamilyHandoff.tsx`, `SuccessCard.tsx`, `TranscriptPanel.tsx`, `TextFallbackBar.tsx`, `DemoPanel.tsx`, `Onboarding.tsx`, `Settings.tsx`, `PilotConsent.tsx`, `KeyBanner.tsx`.
+- App shell: `BharatByteApp.tsx` (all voice/engine wiring for both pages), `AppHeader.tsx` (logo, language picker, Settings, "For families"), `ElderHome.tsx` (big mic, conversation, quick buttons), `HomeSidePanel.tsx` (lg+ only), `SiteFooter.tsx` (lg+ only), `PilotStatusBar.tsx`, `SpeechDebugPanel.tsx` (`?debug=1` only).
+- Voice & flow UI: `HelperBubble.tsx`, `BottomSheet.tsx`, `PhoneFrame.tsx`, `SafetyCard.tsx`, `FamilyHandoff.tsx`, `SuccessCard.tsx`, `TranscriptPanel.tsx`, `TextFallbackBar.tsx`, `Onboarding.tsx`, `Settings.tsx`, `PilotConsent.tsx`.
 - Teach & reliability UI: `AskFamilyToTeach.tsx` (unknown task -> preview -> teach alert), `SlowActionNotice.tsx` (1.5s "Connecting..."), `OfflineBanner.tsx`, `AlertSendFailed.tsx` (Try again + WhatsApp), `FriendlyErrorScreen.tsx` (used by `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`), `ObserverNotesForm.tsx`.
 - Simulated screens (`components/screens/`): `PhoneHome.tsx`, `HighlightWrap.tsx`, Swiggy (`SwiggyHome.tsx`, `AddressList.tsx`, `AddressForm.tsx`, `Saved.tsx`), WhatsApp (`WaChats.tsx`, `WaChat.tsx`, `WaPermission.tsx`, `WaCalling.tsx`), and Uber (`UberHome.tsx`, `UberSearch.tsx`, `UberRides.tsx`, `UberBooked.tsx`).
 
 ### `guides/`, `eval/`, `scripts/`, `docs/`, `tests/`
 - `guides/`: `swiggy_change_address.json`, `whatsapp_video_call.json`, `uber_book_ride.json`.
 - `eval/`: `phrases.json`, `run-eval.ts` (`npm run eval`), `results.md`, and `voice-sheet.md`.
-- `scripts/generate-demo-audio.ts`: Pre-generates demo reply audio into `public/demo/audio/` (`npm run demo:audio`).
+- `scripts/migrate.ts` (`npm run db:migrate`) and `scripts/copy-tesseract.mjs` (postinstall).
 - `docs/`: `architecture.md` and `pilot-protocol.md`.
 - `tests/`: Vitest unit & Testing Library integration specs.
 

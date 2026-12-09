@@ -1,10 +1,9 @@
 /**
- * Component tests for SafetyCard, FamilyHandoff, SuccessCard, Onboarding, Settings, and KeyBanner.
+ * Component tests for SafetyCard, FamilyHandoff, SuccessCard, Onboarding and Settings.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
-import { KeyBanner } from "@/components/KeyBanner";
 import { Onboarding } from "@/components/Onboarding";
 import { SafetyCard } from "@/components/SafetyCard";
 import { Settings } from "@/components/Settings";
@@ -120,7 +119,7 @@ describe("Remaining UI screens", () => {
     );
   });
 
-  it("Settings shows Sarvam key status and toggles demo mode", () => {
+  it("Settings shows which voice is in use and has no demo mode toggle", () => {
     const onSave = vi.fn();
     const { rerender } = render(
       <Settings
@@ -132,9 +131,8 @@ describe("Remaining UI screens", () => {
       />
     );
 
-    expect(
-      screen.getByText("Sarvam: key not set, using browser voice")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Voice: browser")).toBeInTheDocument();
+    expect(screen.queryByText(/demo mode/i)).toBeNull();
 
     rerender(
       <Settings
@@ -145,19 +143,6 @@ describe("Remaining UI screens", () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.getByText("Sarvam: connected")).toBeInTheDocument();
-  });
-
-  it("KeyBanner displays free browser-voice message and dismisses cleanly", () => {
-    const onDismiss = vi.fn();
-    render(<KeyBanner visible={true} onDismiss={onDismiss} />);
-
-    expect(
-      screen.getByText("Running in free browser-voice mode. Demo mode available.")
-    ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Dismiss mode notice" })
-    );
-    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Voice: Sarvam")).toBeInTheDocument();
   });
 });

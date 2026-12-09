@@ -35,11 +35,11 @@ function InteractivePhoneHarness({
 }
 
 describe("PhoneFrame", () => {
-  it("shows the demonstration disclaimer and allows tapping through the full Swiggy address flow", async () => {
+  it("shows the practice-screen label and allows tapping through the full Swiggy address flow", async () => {
     render(<InteractivePhoneHarness initialScreen="swiggy_home" />);
 
     expect(
-      screen.getByText("Simulated app for demonstration")
+      screen.getByText("Practice screen, no real account")
     ).toBeInTheDocument();
 
     const locationBtn = document.getElementById("location_header");

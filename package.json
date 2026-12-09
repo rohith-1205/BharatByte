@@ -9,7 +9,6 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "demo:audio": "tsx scripts/generate-demo-audio.ts",
     "eval": "tsx eval/run-eval.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "postinstall": "node scripts/copy-tesseract.mjs"

@@ -1,8 +1,7 @@
 /**
- * Tests for audio/speech/recorder/demo lifecycle teardown (lib/stopAll.ts + HomePage):
+ * Tests for audio/speech/recorder lifecycle teardown (lib/stopAll.ts + the practice page):
  * - Calling speak() twice cancels the first and leaves only the latest utterance
  * - pagehide, beforeunload, and visibilitychange (hidden) invoke stopAllAudio()
- * - Demo timers & playback stop when the page becomes hidden
  * - Listening never restarts automatically after a reply; 2 failures show text fallback silently
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +12,7 @@ import {
   speak,
 } from "@/lib/speech";
 import * as stopAllMod from "@/lib/stopAll";
-import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 
 describe("Audio & lifecycle cleanup (stopAllAudio)", () => {
   beforeEach(() => {
@@ -142,7 +141,7 @@ describe("Audio & lifecycle cleanup (stopAllAudio)", () => {
     }
   });
 
-  it("calls stopAllAudio() on pagehide and visibilitychange, and clears demo timers when hidden", async () => {
+  it("calls stopAllAudio() on pagehide and when the page becomes hidden", async () => {
     vi.useFakeTimers();
     const stopAllSpy = vi.spyOn(stopAllMod, "stopAllAudio");
 
@@ -153,7 +152,7 @@ describe("Audio & lifecycle cleanup (stopAllAudio)", () => {
       )
     );
 
-    render(<HomePage />);
+    render(<PracticePage />);
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -166,20 +165,7 @@ describe("Audio & lifecycle cleanup (stopAllAudio)", () => {
     expect(stopAllSpy).toHaveBeenCalled();
     const countAfterPageHide = stopAllSpy.mock.calls.length;
 
-    // Start demo scenario 4 (Scam) which schedules a 2.5s timer for utterance 2 ("help me")
-    fireEvent.click(screen.getByRole("button", { name: "Try demo" }));
-    fireEvent.click(screen.getByRole("button", { name: "4. Scam" }));
-
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(
-      screen.getByRole("alert", { name: "Safety warning card" })
-    ).toBeInTheDocument();
-
-    // Hide the document -> triggers visibilitychange -> stopAllAudio cancels demo & clears timers
+    // Hide the document -> triggers visibilitychange -> stopAllAudio
     Object.defineProperty(document, "visibilityState", {
       configurable: true,
       value: "hidden",
@@ -188,12 +174,6 @@ describe("Audio & lifecycle cleanup (stopAllAudio)", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     expect(stopAllSpy.mock.calls.length).toBeGreaterThan(countAfterPageHide);
-
-    // Advance past 2500ms demo pause -> second utterance must NEVER run
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(5000);
-    });
-    expect(screen.queryByText("help me")).not.toBeInTheDocument();
 
     // Restore visibilityState
     Object.defineProperty(document, "visibilityState", {
@@ -253,7 +233,7 @@ describe("Audio & lifecycle cleanup (stopAllAudio)", () => {
     (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition =
       ManualRecognition;
 
-    render(<HomePage />);
+    render(<PracticePage />);
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();

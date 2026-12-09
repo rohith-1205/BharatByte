@@ -1,5 +1,5 @@
 /**
- * Unit and UI tests for Pilot test mode:
+ * Unit and UI tests for Pilot mode:
  * lib/pilot.ts, PilotConsent, /pilot page, and HomePage integration.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,7 @@ const speechMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/speech", () => speechMocks);
 
-import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 import PilotPage from "@/app/pilot/page";
 import { PilotConsent } from "@/components/PilotConsent";
 import { createInitialState, handleUtterance } from "@/lib/engine";
@@ -270,11 +270,11 @@ describe("HomePage Pilot mode end-to-end", () => {
     window.localStorage.clear();
   });
 
-  it("shows consent when Pilot test mode is enabled and logs anonymous counts only", async () => {
-    render(<HomePage />);
+  it("shows consent when Pilot mode is enabled and logs anonymous counts only", async () => {
+    render(<PracticePage />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
-    const pilotCheckbox = screen.getByLabelText("Pilot test mode");
+    const pilotCheckbox = screen.getByLabelText("Pilot mode");
     fireEvent.click(pilotCheckbox);
     fireEvent.click(screen.getByRole("button", { name: "Save Settings" }));
 

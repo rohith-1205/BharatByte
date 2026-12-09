@@ -2,7 +2,7 @@
  * Family handoff card rendered over the bottom sheet.
  * When paired (for help requests), provides a primary "Send to my family" button
  * that posts a structured alert to /api/alerts, keeping WhatsApp as secondary
- * ("Also send on WhatsApp"). When unpaired or in demo mode, keeps the WhatsApp flow.
+ * ("Also send on WhatsApp"). When unpaired, keeps the WhatsApp flow.
  * If the alert cannot be sent: "Couldn't reach your family." with "Try again" and
  * "Send on WhatsApp"; a slow send (> 1.5s) shows a calm "Connecting..." notice.
  */
@@ -28,7 +28,6 @@ import type { Lang } from "@/lib/types";
 
 export type HandoffSituation = "stuck" | "scam";
 
-const DEMO_CONTACT_NAME = "Priya (demo)";
 
 const SCAM_MESSAGE: Record<Lang, string> = {
   en: "Someone called asking for my OTP or PIN. Please call me now.",
@@ -41,7 +40,6 @@ interface FamilyHandoffProps {
   appName?: string;
   stepName: string;
   situation?: HandoffSituation;
-  demoMode?: boolean;
   paired?: boolean;
   guideId?: string | null;
   stepId?: string | null;
@@ -81,7 +79,6 @@ export function FamilyHandoff({
   appName = "this app",
   stepName,
   situation = "stuck",
-  demoMode = false,
   paired = false,
   guideId = null,
   stepId = null,
@@ -98,9 +95,8 @@ export function FamilyHandoff({
 
   const cleanPhone = normalizeWhatsAppPhone(contactPhone);
   const canSendWhatsApp = contactConsent && cleanPhone.length >= 8;
-  const showDemoPreview = !canSendWhatsApp && demoMode;
-  const showPairedPrimary = paired && !demoMode && situation === "stuck";
-  const previewName = showDemoPreview ? DEMO_CONTACT_NAME : contactName;
+  const showPairedPrimary = paired && situation === "stuck";
+  const previewName = contactName;
   const previewMessage = buildHandoffMessage(lang, appName, stepName, situation);
   const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
     previewMessage
@@ -154,15 +150,7 @@ export function FamilyHandoff({
         </p>
       </div>
 
-      {showDemoPreview && (
-        <div className="rounded-2xl border-2 border-teal bg-teal/15 p-4 text-[18px] font-medium text-[#1A1F36]">
-          <strong>Demo:</strong> nothing is sent. In real use, this opens
-          WhatsApp with the message for the family member saved at setup, and
-          only with the user&apos;s consent.
-        </div>
-      )}
-
-      {!canSendWhatsApp && !showDemoPreview && !showPairedPrimary && (
+      {!canSendWhatsApp && !showPairedPrimary && (
         <div className="rounded-2xl border-2 border-saffron bg-saffron/15 p-4 text-[18px] font-medium text-[#1A1F36]">
           No saved family contact or consent yet. Open{" "}
           <strong>Settings</strong> (gear icon at top) to add a WhatsApp number

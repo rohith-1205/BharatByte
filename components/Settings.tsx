@@ -1,7 +1,7 @@
 /**
  * Settings drawer/modal opened via the header gear icon.
- * Lets users change language, edit family contact & consent, toggle demo mode
- * and Pilot test mode, link to /pilot, and inspect Sarvam key connection status.
+ * Lets users change language, edit family contact & consent, turn on larger text
+ * and Pilot mode (with a link to /pilot), and see which voice is in use.
  */
 "use client";
 
@@ -204,23 +204,10 @@ export function Settings({
           />
         </label>
 
-        {/* Demo mode toggle */}
-        <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-indigo/20 bg-cream px-4 py-3 text-[18px] font-bold">
-          <span>Demo mode (one-tap sample voice phrases)</span>
-          <input
-            type="checkbox"
-            checked={draft.demoMode}
-            onChange={(e) =>
-              updateSetting((p) => ({ ...p, demoMode: e.target.checked }))
-            }
-            className="h-6 w-6 shrink-0 accent-indigo"
-          />
-        </label>
-
         {/* Pilot test mode toggle + link to /pilot */}
         <div className="space-y-2 rounded-2xl border-2 border-indigo/20 bg-cream p-4">
           <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 text-[18px] font-bold">
-            <span>Pilot test mode</span>
+            <span>Pilot mode</span>
             <input
               type="checkbox"
               checked={draft.pilotMode}
@@ -236,7 +223,7 @@ export function Settings({
             className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-indigo bg-white px-4 py-2 text-[18px] font-bold text-indigo"
           >
             <ClipboardList className="h-5 w-5" aria-hidden="true" />
-            <span>Open Pilot Results (/pilot)</span>
+            <span>Open pilot results</span>
           </Link>
         </div>
 
@@ -260,12 +247,13 @@ export function Settings({
           </div>
         </div>
 
-        {/* Sarvam key status line */}
-        <div className="rounded-2xl border border-indigo/20 bg-cream px-4 py-3 text-[18px] font-semibold text-indigo">
-          {sarvamConnected
-            ? "Sarvam: connected"
-            : "Sarvam: key not set, using browser voice"}
-        </div>
+        {/* Which voice BharatByte is using right now */}
+        <p
+          role="status"
+          className="rounded-2xl border border-indigo/20 bg-cream px-4 py-3 text-[18px] font-semibold text-indigo"
+        >
+          {sarvamConnected ? "Voice: Sarvam" : "Voice: browser"}
+        </p>
 
         <button
           type="submit"

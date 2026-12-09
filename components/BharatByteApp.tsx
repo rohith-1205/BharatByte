@@ -1,0 +1,1755 @@
+/**
+ * The BharatByte voice helper, shared by two pages:
+ * - variant "home" ("/"): the elder home with a big mic and quick buttons.
+ * - variant "practice" ("/practice"): simulated Swiggy / WhatsApp / Uber screens
+ *   with the floating helper bubble.
+ * Both use the same engine (lib/engine), speech (lib/speech), safety checks,
+ * family pairing, screen help, pilot mode and 25-second silence encouragement.
+ */
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Info, MicOff } from "lucide-react";
+import { AnimatePresence, MotionConfig } from "framer-motion";
+import { AppHeader } from "@/components/AppHeader";
+import { BottomSheet } from "@/components/BottomSheet";
+import { ElderHome } from "@/components/ElderHome";
+import { FamilyHandoff } from "@/components/FamilyHandoff";
+import { HelperBubble } from "@/components/HelperBubble";
+import { HomeSidePanel } from "@/components/HomeSidePanel";
+import { Onboarding } from "@/components/Onboarding";
+import { PhoneFrame } from "@/components/PhoneFrame";
+import { PilotConsent } from "@/components/PilotConsent";
+import { PilotStatusBar } from "@/components/PilotStatusBar";
+import { ObserverNotesForm } from "@/components/ObserverNotesForm";
+import { SafetyCard } from "@/components/SafetyCard";
+import { ScreenHelp } from "@/components/ScreenHelp";
+import { Settings } from "@/components/Settings";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SpeechDebugPanel } from "@/components/SpeechDebugPanel";
+import { SuccessCard } from "@/components/SuccessCard";
+import { TextFallbackBar } from "@/components/TextFallbackBar";
+import {
+  TranscriptPanel,
+  type TranscriptEntry,
+  type TurnTrace,
+} from "@/components/TranscriptPanel";
+import { detectCommand } from "@/lib/commands";
+import { getElderGuides, getMe } from "@/lib/elderClient";
+import {
+  clearCachedFamilyGuides,
+  loadCachedFamilyGuides,
+  saveCachedFamilyGuides,
+} from "@/lib/elderGuidesCache";
+import {
+  clearActiveGuide,
+  loadActiveGuide,
+  saveActiveGuide,
+} from "@/lib/activeGuide";
+import {
+  createInitialState,
+  handleUtterance,
+  handleUtteranceWithAssist,
+  type EngineResult,
+  type EngineState,
+} from "@/lib/engine";
+import { requestLlmInterpretation } from "@/lib/interpretClient";
+import {
+  getGuideById,
+  setFamilyGuides,
+} from "@/lib/guides";
+import {
+  APP_DISPLAY_NAMES,
+  MESSAGES,
+  SCREEN_NAMES,
+  formatGenericCompletion,
+  formatSafetyReply,
+  formatScreenConfirmReply,
+} from "@/lib/messages";
+import {
+  createPilotSession,
+  recordPilotTurn,
+  savePilotSession,
+  type PilotSession,
+} from "@/lib/pilot";
+import {
+  DEFAULT_PREFS,
+  loadPrefs,
+  savePrefs,
+  type UserPrefs,
+} from "@/lib/prefs";
+import { redact } from "@/lib/redact";
+import { prepareTeachRequestText } from "@/lib/teachRequest";
+import { wakeDatabase } from "@/lib/net";
+import { checkSafety, type SafetyReason } from "@/lib/safety";
+import {
+  isShowMyScreenUtterance,
+  isUnknownTaskReply,
+} from "@/lib/voiceIntents";
+import {
+  isRecognitionSupported,
+  listenOnce,
+  speak,
+  stopAllSpeech,
+  type SpeechDebugInfo,
+} from "@/lib/speech";
+import { registerStopHandler, stopAllAudio } from "@/lib/stopAll";
+import type { Lang, LocalText, ScreenName } from "@/lib/types";
+
+const IDLE_PROMPT: LocalText = {
+  en: "Tap the mic and tell me what you need help with.",
+  ta: "மைக்கைத் தட்டி, உங்களுக்கு என்ன உதவி வேண்டும் என்று சொல்லுங்கள்.",
+  hi: "माइक दबाएँ और बताइए आपको किस काम में मदद चाहिए।",
+};
+
+const SILENCE_NUDGE: LocalText = {
+  en: "Take your time. Say 'repeat' to hear the step again.",
+  ta: "அவசரமில்லை, நிதானமாகச் செய்யுங்கள். மீண்டும் கேட்க 'repeat' என்று சொல்லுங்கள்.",
+  hi: "कोई जल्दी नहीं है, आराम से करें। दोबारा सुनने के लिए 'repeat' बोलें।",
+};
+
+const LANGUAGE_NAME: Record<Lang, string> = {
+  en: "English",
+  ta: "Tamil",
+  hi: "Hindi",
+};
+
+const SILENCE_TIMEOUT_MS = 25_000;
+
+const SHORT_GUIDE_TITLE: Record<string, string> = {
+  swiggy_change_address: "Change address",
+  whatsapp_video_call: "Video call",
+  uber_book_ride: "Book ride",
+};
+
+// English subtitles for the "Try phrase" chips on the practice page.
+const EXAMPLE_USER_SUBTITLES: Record<string, string> = {
+  "Swiggy address maathanum": "I want to change my Swiggy address",
+  "Amma-ku video call pannanum": "I want to make a video call to Amma",
+  "मुझे ऑटो बुक करना है": "I want to book an auto",
+};
+
+export type AppVariant = "home" | "practice";
+
+interface BharatByteAppProps {
+  variant: AppVariant;
+}
+
+export function BharatByteApp({ variant }: BharatByteAppProps) {
+  const isPractice = variant === "practice";
+  const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
+  const [sarvamConnected, setSarvamConnected] = useState(false);
+  const [visionAvailable, setVisionAvailable] = useState(false);
+  const [paired, setPaired] = useState(false);
+  const [connectedFamilyName, setConnectedFamilyName] = useState<string | null>(
+    null
+  );
+  const [, setFamilyGuidesRev] = useState(0);
+  const [idleChoicesVisible, setIdleChoicesVisible] = useState(false);
+  // What the elder asked for when we did not know the task (redacted, max 80 chars).
+  // Kept in memory only for the "Ask my family to teach me" preview; never logged.
+  const [teachRequestText, setTeachRequestText] = useState<string | null>(null);
+  const [screenHelpBlob, setScreenHelpBlob] = useState<Blob | null>(null);
+  const [screenshotError, setScreenshotError] = useState<string | null>(null);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [pendingVoiceAfterOnboarding, setPendingVoiceAfterOnboarding] =
+    useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pilotSession, setPilotSession] = useState<PilotSession | null>(null);
+  const [pilotConsentOpen, setPilotConsentOpen] = useState(false);
+  // The just-finished pilot session waiting for the observer's notes.
+  const [observerSession, setObserverSession] = useState<PilotSession | null>(
+    null
+  );
+
+  const [engineState, setEngineState] = useState<EngineState>(() =>
+    createInitialState("en")
+  );
+  const [safetyReason, setSafetyReason] = useState<SafetyReason | null>(null);
+  const [scamFlagged, setScamFlagged] = useState(false); // remembers a scam warning fired, so "help me" afterwards sends a scam message
+  const [uiScreen, setUiScreen] = useState<ScreenName>("phone_home");
+  const [highlightTarget, setHighlightTarget] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [hasOpenedBubble, setHasOpenedBubble] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [listeningMode, setListeningMode] = useState<"sarvam" | "browser">(
+    "browser"
+  );
+  const [listenNotice, setListenNotice] = useState<string | null>(null);
+  const [debugEnabled, setDebugEnabled] = useState(false);
+  const [debugInfo, setDebugInfo] = useState<SpeechDebugInfo>({
+    speechMode: "browser",
+    lastSttStatus: null,
+    recordingDurationMs: null,
+    speechDetected: null,
+    noiseLevel: null,
+    threshold: null,
+    transcriptLength: 0,
+    confidence: 0,
+  });
+  const [interimCaption, setInterimCaption] = useState("");
+  const [lastHeardText, setLastHeardText] = useState<string | null>(null);
+  const [heardLang, setHeardLang] = useState<Lang | null>(null);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    text: string;
+    confidence: number;
+    detectedLang: Lang | null;
+  } | null>(null);
+
+  const [speechSupported, setSpeechSupported] = useState(true);
+  const [micDenied, setMicDenied] = useState(false);
+  // True once Sarvam failed twice this session and speech fell back to the browser.
+  const [usingBrowserVoice, setUsingBrowserVoice] = useState(false);
+  const [missingVoiceLang, setMissingVoiceLang] = useState<Lang | null>(null);
+  const [showTextFallback, setShowTextFallback] = useState(false);
+  const [displayText, setDisplayText] = useState<string>(IDLE_PROMPT.en);
+  const [displayEnglishText, setDisplayEnglishText] = useState<string | null>(
+    null
+  );
+  const [entries, setEntries] = useState<TranscriptEntry[]>([]);
+  const [activityTick, setActivityTick] = useState(0);
+
+  const entryCounter = useRef(0);
+  const lastNudgedStepRef = useRef<string | null>(null);
+  const hadActiveGuideRef = useRef(false);
+  const screenPickerRef = useRef<HTMLInputElement | null>(null);
+
+  // Start waking a sleeping family database in the background (result ignored).
+  useEffect(() => {
+    wakeDatabase();
+  }, []);
+
+  // Restore saved preferences, check recognition support, and inspect /api/status.
+  useEffect(() => {
+    const saved = loadPrefs();
+    setPrefs(saved);
+    setEngineState((prev) => ({ ...prev, lang: saved.lang }));
+    setDisplayText(IDLE_PROMPT[saved.lang]);
+    setDisplayEnglishText(saved.lang !== "en" ? IDLE_PROMPT.en : null);
+    if (saved.pilotMode) {
+      setPilotConsentOpen(true);
+    }
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      // The speech debug panel and OCR word list appear only with ?debug=1.
+      setDebugEnabled(params.get("debug") === "1");
+
+      const restored = loadActiveGuide();
+      const restoredGuide = restored ? getGuideById(restored.guideId) : null;
+      const isResumeLaunch = params.get("resume") === "1";
+      const isStuckLaunch = params.get("stuck") === "1";
+      if ((isResumeLaunch || isStuckLaunch) && restored && restoredGuide) {
+        const safeIdx = Math.max(
+          0,
+          Math.min(restored.stepIndex, restoredGuide.steps.length - 1)
+        );
+        const restoredStep = restoredGuide.steps[safeIdx];
+
+        hadActiveGuideRef.current = true;
+        setEngineState({
+          ...createInitialState(restored.lang),
+          mode: isStuckLaunch ? "awaiting_screen" : "guiding",
+          guideId: restoredGuide.guide_id,
+          stepIndex: safeIdx,
+        });
+        setUiScreen(restoredStep.screen);
+        setHighlightTarget(restoredStep.target);
+        setDisplayText(
+          isStuckLaunch
+            ? MESSAGES.stuckPrompt[restored.lang]
+            : restoredStep.instruction_text[restored.lang]
+        );
+        setDisplayEnglishText(
+          restored.lang !== "en"
+            ? isStuckLaunch
+              ? MESSAGES.stuckPrompt.en
+              : restoredStep.instruction_text.en
+            : null
+        );
+        setSheetOpen(true);
+        setHasOpenedBubble(true);
+      }
+    }
+
+    const supported = isRecognitionSupported();
+    setSpeechSupported(supported);
+    if (!supported) {
+      setShowTextFallback(true);
+    }
+
+    fetch("/api/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { sarvam?: boolean; llm?: boolean; vision?: boolean } | null) => {
+        const sarvamOn = Boolean(data?.sarvam);
+        setSarvamConnected(sarvamOn);
+        setVisionAvailable(Boolean(data?.llm && data?.vision));
+        setDebugInfo((prev) => ({
+          ...prev,
+          speechMode: sarvamOn ? "sarvam" : "browser",
+        }));
+      })
+      .catch(() => {
+        setSarvamConnected(false);
+        setVisionAvailable(false);
+      });
+
+    let elderCheckCancelled = false;
+    void getMe().then((res) => {
+      if (elderCheckCancelled) return;
+      if (res.ok) {
+        setPaired(true);
+        setConnectedFamilyName(res.data.familyName);
+        return;
+      }
+
+      if (
+        res.status === 401 ||
+        res.code === "unauthorized" ||
+        res.code === "not_configured"
+      ) {
+        setPaired(false);
+        setConnectedFamilyName(null);
+        setFamilyGuides([]);
+        clearCachedFamilyGuides();
+        setFamilyGuidesRev((n) => n + 1);
+        return;
+      }
+
+      // Offline fallback if /api/elder/me hits a network error.
+      const cached = loadCachedFamilyGuides();
+      if (cached.length > 0) {
+        setFamilyGuides(cached);
+        setFamilyGuidesRev((n) => n + 1);
+      }
+    });
+
+    const unregisterStopSpeech = registerStopHandler(stopAllSpeech);
+
+    const handlePageHide = () => {
+      setIsListening(false);
+      stopAllAudio();
+    };
+    const handleBeforeUnload = () => {
+      setIsListening(false);
+      stopAllAudio();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        setIsListening(false);
+        stopAllAudio();
+      }
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("pagehide", handlePageHide);
+      window.addEventListener("beforeunload", handleBeforeUnload);
+    }
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+    }
+
+    return () => {
+      elderCheckCancelled = true;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("pagehide", handlePageHide);
+        window.removeEventListener("beforeunload", handleBeforeUnload);
+      }
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }
+      stopAllAudio();
+      unregisterStopSpeech();
+    };
+  }, []);
+
+  // When paired, sync published family guides on load, every 60s, and on visibilitychange.
+  useEffect(() => {
+    if (!paired) return;
+
+    let cancelled = false;
+
+    // Show the last cached family guides right away, so they work even while the
+    // network is slow or offline (the sync below replaces them with fresh ones).
+    const cachedAtStart = loadCachedFamilyGuides();
+    if (cachedAtStart.length > 0) {
+      setFamilyGuides(cachedAtStart);
+      setFamilyGuidesRev((n) => n + 1);
+    }
+
+    const syncGuides = async () => {
+      const res = await getElderGuides();
+      if (cancelled) return;
+
+      if (res.ok) {
+        setFamilyGuides(res.data);
+        saveCachedFamilyGuides(res.data);
+        setFamilyGuidesRev((n) => n + 1);
+        return;
+      }
+
+      if (res.status === 401 || res.code === "unauthorized") {
+        setPaired(false);
+        setConnectedFamilyName(null);
+        setFamilyGuides([]);
+        clearCachedFamilyGuides();
+        setFamilyGuidesRev((n) => n + 1);
+        return;
+      }
+
+      // Offline or transient error: fall back to last cached family guides.
+      const cached = loadCachedFamilyGuides();
+      setFamilyGuides(cached);
+      setFamilyGuidesRev((n) => n + 1);
+    };
+
+    void syncGuides();
+
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      void syncGuides();
+    }, 60_000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== "hidden") {
+        void syncGuides();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [paired]);
+
+  // Persist the active guide and step for 30 minutes across Android Share Target hops.
+  useEffect(() => {
+    if (
+      (engineState.mode === "guiding" ||
+        engineState.mode === "awaiting_screen" ||
+        engineState.mode === "safety" ||
+        engineState.mode === "handoff") &&
+      engineState.guideId
+    ) {
+      hadActiveGuideRef.current = true;
+      saveActiveGuide({
+        guideId: engineState.guideId,
+        stepIndex: engineState.stepIndex,
+        lang: engineState.lang,
+      });
+    } else if (
+      hadActiveGuideRef.current &&
+      (engineState.mode === "done" || engineState.mode === "idle")
+    ) {
+      hadActiveGuideRef.current = false;
+      clearActiveGuide();
+    }
+  }, [
+    engineState.guideId,
+    engineState.lang,
+    engineState.mode,
+    engineState.stepIndex,
+  ]);
+
+  const nextEntryId = useCallback((): string => {
+    entryCounter.current += 1;
+    return `entry-${entryCounter.current}`;
+  }, []);
+
+  const speakWithVoiceCheck = useCallback(
+    async (text: string, lang: Lang) => {
+      setMissingVoiceLang(null);
+      await speak(text, lang, {
+        onMissingVoice: () => {
+          setMissingVoiceLang(lang);
+        },
+        onSarvamSessionFallback: () => {
+          setUsingBrowserVoice(true);
+        },
+      });
+    },
+    []
+  );
+
+  // Sync accessible 1.25x text-scale attribute on <html> whenever largerText changes.
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute(
+        "data-larger-text",
+        prefs.largerText ? "true" : "false"
+      );
+    }
+  }, [prefs.largerText]);
+
+  // Gently encourage the user if silent for 25 seconds while guiding (once per step, never overwrites step text).
+  useEffect(() => {
+    if (engineState.mode !== "guiding" || isListening) {
+      return;
+    }
+
+    const active = engineState.guideId ? getGuideById(engineState.guideId) : null;
+    const step = active ? active.steps[engineState.stepIndex] : null;
+    if (step?.screen === "wa_calling") {
+      return;
+    }
+
+    const stepKey = `${engineState.guideId ?? "none"}:${engineState.stepIndex}`;
+    if (lastNudgedStepRef.current === stepKey) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      lastNudgedStepRef.current = stepKey;
+      const nudgeText = SILENCE_NUDGE[engineState.lang];
+      setEntries((prev) => [
+        ...prev,
+        {
+          id: nextEntryId(),
+          speaker: "assistant",
+          text: nudgeText,
+          englishSubtitle:
+            engineState.lang !== "en" ? SILENCE_NUDGE.en : null,
+          lang: engineState.lang,
+        },
+      ]);
+      void speakWithVoiceCheck(nudgeText, engineState.lang);
+    }, SILENCE_TIMEOUT_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [
+    engineState.mode,
+    engineState.guideId,
+    engineState.stepIndex,
+    engineState.lang,
+    isListening,
+    activityTick,
+    nextEntryId,
+    speakWithVoiceCheck,
+  ]);
+
+  function applyLanguage(lang: Lang) {
+    stopAllAudio();
+    setIsListening(false);
+    setMissingVoiceLang(null);
+    setActivityTick((n) => n + 1);
+    setEngineState((prev) => ({ ...prev, lang }));
+
+    setPrefs((prev) => {
+      const nextPrefs = { ...prev, lang };
+      savePrefs(nextPrefs);
+      return nextPrefs;
+    });
+
+    if (engineState.mode === "idle") {
+      if (idleChoicesVisible) {
+        setDisplayText(MESSAGES.availableTasks[lang]);
+        setDisplayEnglishText(lang !== "en" ? MESSAGES.availableTasks.en : null);
+      } else {
+        setDisplayText(IDLE_PROMPT[lang]);
+        setDisplayEnglishText(lang !== "en" ? IDLE_PROMPT.en : null);
+      }
+    } else if (
+      engineState.mode === "guiding" ||
+      engineState.mode === "awaiting_screen"
+    ) {
+      const active = engineState.guideId
+        ? getGuideById(engineState.guideId)
+        : null;
+      const step = active?.steps[engineState.stepIndex];
+      if (step) {
+        setDisplayText(step.instruction_text[lang]);
+        setDisplayEnglishText(lang !== "en" ? step.instruction_text.en : null);
+      }
+    }
+  }
+
+  function buildTurnTrace(
+    prevState: EngineState,
+    result: EngineResult,
+    safeUserText: string
+  ): TurnTrace {
+    const isUnknown = result.reply.text === MESSAGES.unknownTask[result.reply.lang];
+    const heardRedacted = isUnknown
+      ? "(not stored)"
+      : safeUserText || "(silence / low confidence)";
+    const safetyStatus =
+      result.state.mode === "safety"
+        ? `triggered (${result.safetyReason ?? "risk"})`
+        : "passed";
+
+    let matchedLabel: string = result.reply.kind;
+    if (result.state.mode === "safety") {
+      matchedLabel = `safety rule (${result.safetyReason ?? "scam"})`;
+    } else {
+      const cmd = detectCommand(safeUserText);
+      if (cmd) {
+        matchedLabel = `command '${cmd}'`;
+      } else if (
+        prevState.mode === "idle" &&
+        result.state.mode === "guiding" &&
+        result.state.guideId
+      ) {
+        matchedLabel = `guide '${result.state.guideId}'`;
+      } else if (
+        (prevState.mode === "awaiting_screen" ||
+          result.reply.kind === "confirm") &&
+        result.state.mode === "guiding"
+      ) {
+        const matchedStep =
+          getGuideById(result.state.guideId)?.steps[result.state.stepIndex];
+        matchedLabel = `matched step: ${matchedStep ? SCREEN_NAMES[matchedStep.screen].en : "step"}`;
+      } else if (result.reply.kind === "clarify") {
+        matchedLabel = "clarify question";
+      }
+    }
+
+    return {
+      heardRedacted,
+      safetyStatus,
+      matchedLabel,
+      source: result.usedAiAssist ? "AI assist" : "rules",
+    };
+  }
+
+  function resolveEnglishReplySubtitle(
+    result: EngineResult,
+    safeUserText: string
+  ): string | null {
+    if (result.reply.lang === "en") return null;
+
+    if (result.reply.kind === "safety") {
+      return formatSafetyReply("en", result.safetyReason ?? null);
+    }
+    if (result.reply.kind === "handoff") {
+      return MESSAGES.handoffMessage.en;
+    }
+
+    const active = result.state.guideId
+      ? getGuideById(result.state.guideId)
+      : null;
+
+    if (result.reply.kind === "success") {
+      if (active?.source === "family") {
+        const appLabel = active.app_name ?? active.app_id;
+        return formatGenericCompletion(
+          "en",
+          active.title[result.reply.lang],
+          appLabel
+        );
+      }
+      return MESSAGES.successDone.en;
+    }
+
+    if (active?.source === "family") {
+      return null;
+    }
+
+    const step = active
+      ? (active.steps[result.state.stepIndex] ?? active.steps[0])
+      : null;
+
+    if (result.reply.kind === "instruction" && step) {
+      const cmd = detectCommand(safeUserText);
+      return cmd === "simplify" ? step.simple_text.en : step.instruction_text.en;
+    }
+    if (result.reply.kind === "confirm" && step) {
+      return formatScreenConfirmReply("en", step.screen, step.instruction_text.en);
+    }
+
+    const lang = result.reply.lang;
+    if (result.reply.text === MESSAGES.unknownTask[lang]) {
+      return MESSAGES.unknownTask.en;
+    }
+    if (result.reply.text === MESSAGES.availableTasks[lang]) {
+      return MESSAGES.availableTasks.en;
+    }
+    if (result.reply.text === MESSAGES.exitTask[lang]) return MESSAGES.exitTask.en;
+    if (result.reply.text === MESSAGES.idleClarifyAll[lang]) {
+      return MESSAGES.idleClarifyAll.en;
+    }
+    if (result.reply.text === MESSAGES.stuckPrompt[lang]) {
+      return MESSAGES.stuckPrompt.en;
+    }
+    if (result.reply.text === MESSAGES.screenMismatchClarify[lang]) {
+      return MESSAGES.screenMismatchClarify.en;
+    }
+    if (result.reply.text === MESSAGES.retryLowConfidence[lang]) {
+      return MESSAGES.retryLowConfidence.en;
+    }
+
+    return step ? step.instruction_text.en : MESSAGES.idleClarifyAll.en;
+  }
+
+  function applyEngineResult(
+    prevState: EngineState,
+    result: EngineResult,
+    rawText: string
+  ) {
+    const safeUserText = redact(rawText).trim();
+    const trace = buildTurnTrace(prevState, result, safeUserText);
+    const replyEnglish = resolveEnglishReplySubtitle(
+      result,
+      safeUserText
+    );
+    const computedUserSub = EXAMPLE_USER_SUBTITLES[safeUserText] ?? null;
+
+    setEngineState(result.state);
+    setSafetyReason(result.safetyReason ?? null);
+    if (result.safetyReason) setScamFlagged(true);
+    setHighlightTarget(result.highlightTarget);
+    if (result.screen) {
+      setUiScreen(result.screen as ScreenName);
+    }
+    if (
+      result.state.mode === "safety" ||
+      result.state.mode === "handoff" ||
+      result.state.mode === "done"
+    ) {
+      setSheetOpen(true);
+    }
+    setShowTextFallback((prev) => prev || result.showTextFallback);
+    setDisplayText(result.reply.text);
+    setDisplayEnglishText(replyEnglish);
+    if (result.reply.text !== MESSAGES.unknownTask[result.reply.lang]) {
+      setIdleChoicesVisible(false);
+    }
+
+    setEntries((prev) => {
+      const next = [...prev];
+      if (safeUserText) {
+        next.push({
+          id: nextEntryId(),
+          speaker: "user",
+          text: safeUserText,
+          englishSubtitle: computedUserSub,
+          lang: result.state.lang,
+        });
+      }
+      next.push({
+        id: nextEntryId(),
+        speaker: "assistant",
+        text: result.reply.text,
+        englishSubtitle: replyEnglish,
+        lang: result.reply.lang,
+        replyKind: result.reply.kind,
+        usedAiAssist: result.usedAiAssist,
+        trace,
+      });
+      return next;
+    });
+  }
+
+  async function processUtterance(
+    rawText: string,
+    confidence: number,
+    detectedLang: Lang | null = null,
+    usedTextFallback = false
+  ) {
+    stopAllAudio();
+    setListenNotice(null);
+    setActivityTick((n) => n + 1);
+
+    const safeInput = redact(rawText).trim();
+    const safetyPreview = safeInput ? checkSafety(safeInput) : { risky: false };
+    if (
+      !safetyPreview.risky &&
+      confidence >= 0.5 &&
+      isShowMyScreenUtterance(safeInput)
+    ) {
+      setLastHeardText(null);
+      screenPickerRef.current?.click();
+      return;
+    }
+
+    const prevState = engineState;
+    const prevMode = engineState.mode;
+    const rawResult = await handleUtteranceWithAssist(
+      engineState,
+      rawText,
+      confidence,
+      detectedLang,
+      requestLlmInterpretation
+    );
+    const isUnknownTask = isUnknownTaskReply(
+      rawResult.reply.text,
+      rawResult.reply.lang
+    );
+    const result: EngineResult = isUnknownTask
+      ? {
+        ...rawResult,
+        reply: {
+          ...rawResult.reply,
+          text: MESSAGES.unknownTask[rawResult.reply.lang],
+        },
+      }
+      : rawResult;
+
+    if (result.state.lang !== prefs.lang) {
+      setPrefs((prev) => {
+        const nextPrefs = { ...prev, lang: result.state.lang };
+        savePrefs(nextPrefs);
+        return nextPrefs;
+      });
+    }
+
+    if (isUnknownTask) {
+      // Never store what the elder said when the request does not match any guide.
+      // Only a paired phone may offer "Ask my family to teach me" (scam-like text is refused).
+      setTeachRequestText(paired ? prepareTeachRequestText(rawText) : null);
+      setLastHeardText(null);
+      setIdleChoicesVisible(true);
+      applyEngineResult(prevState, result, "");
+    } else {
+      setTeachRequestText(null);
+      applyEngineResult(prevState, result, rawText);
+    }
+
+    if (pilotSession) {
+      const command = detectCommand(redact(rawText));
+      const updated = recordPilotTurn(
+        pilotSession,
+        prevMode,
+        result,
+        command,
+        usedTextFallback
+      );
+      setPilotSession(updated);
+      savePilotSession(updated);
+    }
+
+    if (!result.showTextFallback) {
+      await speakWithVoiceCheck(result.reply.text, result.reply.lang);
+    }
+  }
+
+  function openVoiceHelperOrOnboarding() {
+    setHasOpenedBubble(true);
+    if (!prefs.onboarded) {
+      setPendingVoiceAfterOnboarding(true);
+      setOnboardingOpen(true);
+      return;
+    }
+    setSheetOpen(true);
+  }
+
+  function handlePilotAgree() {
+    const session = createPilotSession(prefs.lang);
+    savePilotSession(session);
+    setPilotSession(session);
+    setPilotConsentOpen(false);
+  }
+
+  function handlePilotDecline() {
+    const nextPrefs = { ...prefs, pilotMode: false };
+    setPrefs(nextPrefs);
+    savePrefs(nextPrefs);
+    setPilotConsentOpen(false);
+  }
+
+  function stopPilotSession() {
+    if (pilotSession) {
+      const ended: PilotSession = {
+        ...pilotSession,
+        endTime: new Date().toISOString(),
+      };
+      savePilotSession(ended);
+      setObserverSession(ended); // ask the observer for notes
+    }
+    setPilotSession(null);
+    const nextPrefs = { ...prefs, pilotMode: false };
+    setPrefs(nextPrefs);
+    savePrefs(nextPrefs);
+  }
+
+  async function handleMicTap() {
+    setActivityTick((n) => n + 1);
+    if (isListening) {
+      stopAllAudio();
+      setIsListening(false);
+      return;
+    }
+
+    if (!speechSupported && !sarvamConnected) {
+      setShowTextFallback(true);
+      return;
+    }
+
+    stopAllAudio();
+    setMicDenied(false);
+    setPendingConfirm(null);
+    setListenNotice(null);
+    setInterimCaption("");
+    setAudioLevel(0);
+    setListeningMode(sarvamConnected && !usingBrowserVoice ? "sarvam" : "browser");
+    setIsListening(true);
+
+    let denied = false;
+    const { text, confidence, detectedLang, reason } = await listenOnce(
+      engineState.lang,
+      {
+        onPermissionDenied: () => {
+          denied = true;
+          setMicDenied(true);
+          setShowTextFallback(true);
+        },
+        onSarvamSessionFallback: () => {
+          setUsingBrowserVoice(true);
+        },
+        onInterim: (safeInterim) => {
+          setInterimCaption(redact(safeInterim));
+        },
+        onAudioLevel: (level) => {
+          setAudioLevel(level);
+        },
+        onListeningModeChange: (mode) => {
+          setListeningMode(mode);
+        },
+        onStatusMessage: (message) => {
+          setListenNotice(message);
+        },
+        onDebug: (partial) => {
+          setDebugInfo((prev) => ({ ...prev, ...partial }));
+        },
+      }
+    );
+    setIsListening(false);
+    setInterimCaption("");
+    setAudioLevel(0);
+
+    if (denied) {
+      return;
+    }
+
+    if (reason === "no_speech") {
+      setListenNotice(
+        (prev) =>
+          prev ||
+          "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
+      );
+      return;
+    }
+
+    const safeFinal = redact(text).trim();
+    if (safeFinal) {
+      setListenNotice(null);
+      setLastHeardText(safeFinal);
+      setHeardLang(detectedLang ?? engineState.lang);
+    }
+
+    if (safeFinal && confidence >= 0.5 && confidence <= 0.75) {
+      setPendingConfirm({
+        text: safeFinal,
+        confidence,
+        detectedLang: detectedLang ?? null,
+      });
+      return;
+    }
+
+    await processUtterance(safeFinal, confidence, detectedLang ?? null);
+  }
+
+  async function handleConfirmPending() {
+    if (!pendingConfirm) return;
+    const confirmed = pendingConfirm;
+    setPendingConfirm(null);
+    await processUtterance(confirmed.text, 1.0, confirmed.detectedLang);
+  }
+
+  function handleRetryListen() {
+    setPendingConfirm(null);
+    setInterimCaption("");
+    void handleMicTap();
+  }
+
+  async function handleEditHeardSubmit(editedText: string) {
+    const safeEdited = redact(editedText).trim();
+    if (!safeEdited) return;
+    setPendingConfirm(null);
+    setLastHeardText(safeEdited);
+    await processUtterance(safeEdited, 1.0, heardLang ?? null, true);
+  }
+
+  function handlePause() {
+    stopAllAudio();
+    setIsListening(false);
+    setActivityTick((n) => n + 1);
+  }
+
+  function handleShareScreenshot(file: File) {
+    // Process screenshots locally via tesseract.js OCR — never call /api/vision.
+    stopAllAudio();
+    setScreenshotError(null);
+    setScreenHelpBlob(file);
+  }
+
+  function returnToCurrentGuideStep() {
+    const active = engineState.guideId ? getGuideById(engineState.guideId) : null;
+    if (!active) {
+      setEngineState((prev) => ({
+        ...prev,
+        mode: "idle",
+        mismatchCount: 0,
+      }));
+      setSafetyReason(null);
+      setUiScreen("phone_home");
+      setHighlightTarget(null);
+      setDisplayText(IDLE_PROMPT[engineState.lang]);
+      setDisplayEnglishText(
+        engineState.lang !== "en" ? IDLE_PROMPT.en : null
+      );
+      setActivityTick((n) => n + 1);
+      return;
+    }
+
+    const step = active.steps[engineState.stepIndex] ?? active.steps[0];
+    setEngineState((prev) => ({
+      ...prev,
+      mode: "guiding",
+      mismatchCount: 0,
+    }));
+    setSafetyReason(null);
+    setUiScreen(step.screen);
+    setHighlightTarget(step.target);
+    setDisplayText(step.instruction_text[engineState.lang]);
+    setDisplayEnglishText(
+      engineState.lang !== "en" ? step.instruction_text.en : null
+    );
+    setActivityTick((n) => n + 1);
+  }
+
+  function handleSelectGuideChip(guideId: string) {
+    stopAllAudio();
+    const selected = getGuideById(guideId);
+    if (!selected) return;
+
+    const guideLang =
+      selected.source === "family" && selected.languages?.[0]
+        ? selected.languages[0]
+        : engineState.lang;
+    const firstStep = selected.steps[0];
+    setIdleChoicesVisible(false);
+    setSafetyReason(null);
+    setScamFlagged(false);
+    setEngineState((prev) => ({
+      ...prev,
+      lang: guideLang,
+      mode: "guiding",
+      guideId: selected.guide_id,
+      stepIndex: 0,
+      failCount: 0,
+      mismatchCount: 0,
+    }));
+    setUiScreen(firstStep.screen);
+    setHighlightTarget(firstStep.target);
+    setDisplayText(firstStep.instruction_text[guideLang]);
+    setDisplayEnglishText(
+      guideLang !== "en" ? firstStep.instruction_text.en : null
+    );
+    setSheetOpen(true);
+    setActivityTick((n) => n + 1);
+    void speakWithVoiceCheck(firstStep.instruction_text[guideLang], guideLang);
+  }
+
+  function handleWhatCanYouHelpWith() {
+    stopAllAudio();
+    setTeachRequestText(null);
+    const lang = engineState.lang;
+    setEngineState((prev) => ({
+      ...prev,
+      mode: "idle",
+      guideId: null,
+      stepIndex: 0,
+      mismatchCount: 0,
+    }));
+    setSafetyReason(null);
+    setUiScreen("phone_home");
+    setHighlightTarget(null);
+    setIdleChoicesVisible(true);
+    setDisplayText(MESSAGES.availableTasks[lang]);
+    setDisplayEnglishText(lang !== "en" ? MESSAGES.availableTasks.en : null);
+    setActivityTick((n) => n + 1);
+    void speakWithVoiceCheck(MESSAGES.availableTasks[lang], lang);
+  }
+
+  function handleRestart() {
+    stopAllAudio();
+    clearActiveGuide();
+    hadActiveGuideRef.current = false;
+    lastNudgedStepRef.current = null;
+    setIdleChoicesVisible(false);
+    setTeachRequestText(null);
+    setEngineState(createInitialState(prefs.lang));
+    setSafetyReason(null);
+    setScamFlagged(false);
+    setPendingConfirm(null);
+    setListenNotice(null);
+    setInterimCaption("");
+    setLastHeardText(null);
+    setHeardLang(null);
+    setAudioLevel(0);
+    setUiScreen("phone_home");
+    setHighlightTarget(null);
+    setDisplayText(IDLE_PROMPT[prefs.lang]);
+    setDisplayEnglishText(prefs.lang !== "en" ? IDLE_PROMPT.en : null);
+    setActivityTick((n) => n + 1);
+  }
+
+  // A scam alert could not be sent: show the family hand-off card instead.
+  function handleSafetyFallbackToHandoff() {
+    setScamFlagged(true);
+    setEngineState((prev) => ({
+      ...prev,
+      mode: "handoff",
+      mismatchCount: 0,
+    }));
+  }
+
+  const activeGuide = engineState.guideId
+    ? getGuideById(engineState.guideId)
+    : null;
+  const currentStep = activeGuide
+    ? (activeGuide.steps[engineState.stepIndex] ?? activeGuide.steps[0])
+    : null;
+
+  const isFamilyGuide = activeGuide?.source === "family";
+  const activeAppName = activeGuide
+    ? (activeGuide.app_name ?? APP_DISPLAY_NAMES[activeGuide.app_id] ?? activeGuide.app_id)
+    : "Phone";
+  const activeHandoffStepName =
+    isFamilyGuide && activeGuide
+      ? activeGuide.title[engineState.lang]
+      : currentStep
+        ? SCREEN_NAMES[currentStep.screen][engineState.lang]
+        : SCREEN_NAMES[uiScreen][engineState.lang];
+  const familyCompletionMessage =
+    isFamilyGuide && activeGuide
+      ? formatGenericCompletion(
+        engineState.lang,
+        activeGuide.title[engineState.lang],
+        activeAppName
+      )
+      : undefined;
+  const familyCompletionActionLabel = isFamilyGuide
+    ? "Back to home"
+    : undefined;
+  const shortTask = activeGuide
+    ? (SHORT_GUIDE_TITLE[activeGuide.guide_id] ??
+      activeGuide.title[engineState.lang] ??
+      "Guide")
+    : "Helper";
+  const phoneContextLabel =
+    engineState.mode === "idle" || !activeGuide
+      ? "Ready to help"
+      : engineState.mode === "safety"
+        ? "Safety check · Scam warning"
+        : engineState.mode === "handoff"
+          ? `${activeAppName} · Family handoff`
+          : engineState.mode === "done"
+            ? `${activeAppName} · Completed`
+            : `${activeAppName} · ${shortTask} · Step ${engineState.stepIndex + 1} of ${activeGuide.steps.length}`;
+
+  const missingVoiceNote = missingVoiceLang
+    ? `Showing text because this device has no ${LANGUAGE_NAME[missingVoiceLang]} voice`
+    : null;
+
+  // Ensure a running guide always shows its current step instruction rather than the idle prompt.
+  const isGuideActive =
+    Boolean(activeGuide) &&
+    (engineState.mode === "guiding" || engineState.mode === "awaiting_screen");
+  const sheetInstructionText =
+    isGuideActive &&
+      currentStep &&
+      (!displayText || displayText === IDLE_PROMPT[engineState.lang])
+      ? currentStep.instruction_text[engineState.lang]
+      : displayText;
+  const sheetEnglishText =
+    isGuideActive &&
+      currentStep &&
+      engineState.lang !== "en" &&
+      (!displayEnglishText || displayEnglishText === IDLE_PROMPT.en)
+      ? currentStep.instruction_text.en
+      : displayEnglishText;
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-cream text-[#1A1F36]">
+        {onboardingOpen && (
+          <Onboarding
+            initialPrefs={prefs}
+            onComplete={(updated) => {
+              setPrefs(updated);
+              setEngineState((prev) => ({ ...prev, lang: updated.lang }));
+              if (engineState.mode === "idle") {
+                setDisplayText(IDLE_PROMPT[updated.lang]);
+                setDisplayEnglishText(
+                  updated.lang !== "en" ? IDLE_PROMPT.en : null
+                );
+              } else if (currentStep) {
+                setDisplayText(currentStep.instruction_text[updated.lang]);
+                setDisplayEnglishText(
+                  updated.lang !== "en" ? currentStep.instruction_text.en : null
+                );
+              }
+              setOnboardingOpen(false);
+              if (pendingVoiceAfterOnboarding) {
+                setPendingVoiceAfterOnboarding(false);
+                setSheetOpen(true);
+              }
+            }}
+          />
+        )}
+
+        {settingsOpen && (
+          <Settings
+            isOpen={settingsOpen}
+            prefs={prefs}
+            sarvamConnected={sarvamConnected && !usingBrowserVoice}
+            onSave={(updated) => {
+              setPrefs(updated);
+              if (updated.pilotMode && !pilotSession && !pilotConsentOpen) {
+                setPilotConsentOpen(true);
+              } else if (!updated.pilotMode && pilotSession) {
+                const ended: PilotSession = {
+                  ...pilotSession,
+                  endTime: new Date().toISOString(),
+                };
+                savePilotSession(ended);
+                setPilotSession(null);
+                setObserverSession(ended); // ask the observer for notes
+              }
+              if (updated.lang !== prefs.lang) {
+                applyLanguage(updated.lang);
+              }
+            }}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
+
+        <PilotConsent
+          isOpen={pilotConsentOpen}
+          lang={prefs.lang}
+          onAgree={handlePilotAgree}
+          onDecline={handlePilotDecline}
+        />
+
+        {/* After each pilot session: observer notes, saved in localStorage only */}
+        {observerSession && (
+          <ObserverNotesForm
+            participantCode={observerSession.participantCode}
+            onSave={(notes) => {
+              savePilotSession({ ...observerSession, observer: notes });
+              setObserverSession(null);
+            }}
+            onSkip={() => setObserverSession(null)}
+          />
+        )}
+
+        <AppHeader
+          lang={engineState.lang}
+          onSelectLang={applyLanguage}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+
+        {isPractice ? (
+          <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6">
+            {/* Practice page heading */}
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <div className="space-y-1">
+                <h1 className="text-[calc(30px*var(--text-scale))] font-extrabold tracking-tight text-indigo">
+                  Practice screens
+                </h1>
+                <p className="type-body font-medium text-[#334155]">
+                  Simulated app screens for trying BharatByte safely. No real
+                  accounts are used.
+                </p>
+              </div>
+              <Link
+                href="/"
+                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo bg-white px-4 py-2 text-[18px] font-bold text-indigo hover:bg-cream"
+              >
+                <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                <span>Back to home</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              {/* Left: the simulated phone with the helper bubble and sheets */}
+              <div className="w-full space-y-4 lg:col-span-5">
+                <PhoneFrame
+                  screen={uiScreen}
+                  highlightTarget={highlightTarget}
+                  contextLabel={phoneContextLabel}
+                  subtitleLabel={
+                    isFamilyGuide
+                      ? `${activeAppName} · on your phone`
+                      : "Practice screen, no real account"
+                  }
+                  appName={activeAppName}
+                  hasBottomOverlay={
+                    sheetOpen ||
+                    engineState.mode === "safety" ||
+                    engineState.mode === "handoff" ||
+                    engineState.mode === "done"
+                  }
+                  onScreenChange={(nextScreen) => {
+                    // Tapping inside the simulated app updates only the visual screen;
+                    // the guided spoken step advances when the user says "done".
+                    setUiScreen(nextScreen);
+                  }}
+                  overlay={(containerRef) => (
+                    <>
+                      {!sheetOpen && engineState.mode !== "done" && (
+                        <HelperBubble
+                          constraintsRef={containerRef}
+                          showTooltip={!hasOpenedBubble}
+                          onOpen={openVoiceHelperOrOnboarding}
+                        />
+                      )}
+
+                      <AnimatePresence>
+                        <BottomSheet
+                          key="bottom-sheet"
+                          isOpen={sheetOpen && engineState.mode !== "done"}
+                          mode={engineState.mode}
+                          lang={engineState.lang}
+                          stepIndex={engineState.stepIndex}
+                          totalSteps={activeGuide ? activeGuide.steps.length : 0}
+                          instructionText={sheetInstructionText}
+                          englishSubtitle={sheetEnglishText}
+                          isListening={isListening}
+                          listeningMode={listeningMode}
+                          listenNotice={listenNotice}
+                          interimCaption={interimCaption}
+                          lastHeardText={lastHeardText}
+                          heardLang={heardLang}
+                          audioLevel={audioLevel}
+                          pendingConfirm={pendingConfirm}
+                          showTextFallback={showTextFallback}
+                          missingVoiceNote={missingVoiceNote}
+                          showGuideChips={
+                            idleChoicesVisible && engineState.mode === "idle"
+                          }
+                          teachRequestText={teachRequestText}
+                          visionAvailable={visionAvailable}
+                          isReadingScreenshot={false}
+                          screenshotError={screenshotError}
+                          onShareScreenshot={(file) =>
+                            handleShareScreenshot(file)
+                          }
+                          onCollapse={() => setSheetOpen(false)}
+                          onMicTap={() => void handleMicTap()}
+                          onDone={() => void processUtterance("done", 1.0)}
+                          onRepeat={() => void processUtterance("repeat", 1.0)}
+                          onPause={handlePause}
+                          onHelp={() => void processUtterance("help me", 1.0)}
+                          onResetTask={handleRestart}
+                          onSelectGuide={handleSelectGuideChip}
+                          onTellFamily={() =>
+                            void processUtterance("help me", 1.0)
+                          }
+                          onSubmitText={(text) =>
+                            void processUtterance(text, 1.0, null, true)
+                          }
+                          onConfirmPending={() => void handleConfirmPending()}
+                          onRetryListen={handleRetryListen}
+                          onEditSubmit={(edited) =>
+                            void handleEditHeardSubmit(edited)
+                          }
+                        />
+
+                        {engineState.mode === "safety" && (
+                          <SafetyCard
+                            key="safety-card"
+                            lang={engineState.lang}
+                            reason={safetyReason}
+                            paired={paired}
+                            guideId={engineState.guideId}
+                            stepId={currentStep?.step_id ?? null}
+                            onContinue={returnToCurrentGuideStep}
+                            onFallbackToHandoff={handleSafetyFallbackToHandoff}
+                          />
+                        )}
+
+                        {engineState.mode === "handoff" && (
+                          <FamilyHandoff
+                            key="family-handoff"
+                            lang={engineState.lang}
+                            appName={activeAppName}
+                            stepName={activeHandoffStepName}
+                            situation={scamFlagged ? "scam" : "stuck"}
+                            paired={paired}
+                            guideId={engineState.guideId}
+                            stepId={currentStep?.step_id ?? null}
+                            contactName={prefs.contactName}
+                            contactPhone={prefs.contactPhone}
+                            contactConsent={prefs.contactConsent}
+                            onCancel={returnToCurrentGuideStep}
+                            onOpenSettings={() => setSettingsOpen(true)}
+                          />
+                        )}
+
+                        {engineState.mode === "done" && (
+                          <SuccessCard
+                            key="success-card"
+                            message={familyCompletionMessage}
+                            actionLabel={familyCompletionActionLabel}
+                            onRestart={handleRestart}
+                          />
+                        )}
+                      </AnimatePresence>
+                    </>
+                  )}
+                />
+
+                {!speechSupported && (
+                  <section
+                    aria-label="Browser voice notice"
+                    className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+                  >
+                    <div className="flex items-start gap-3">
+                      <Info
+                        className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                        aria-hidden="true"
+                      />
+                      <p className="text-[20px] font-bold text-[#1A1F36]">
+                        Voice works best in Google Chrome. You can still type below.
+                      </p>
+                    </div>
+                    {!sheetOpen && (
+                      <TextFallbackBar
+                        inputId="browser-fallback-input"
+                        onSubmitText={(text) =>
+                          void processUtterance(text, 1.0, null, true)
+                        }
+                        onDone={() => void processUtterance("done", 1.0)}
+                        onRepeat={() => void processUtterance("repeat", 1.0)}
+                        onHelp={() => void processUtterance("help me", 1.0)}
+                      />
+                    )}
+                  </section>
+                )}
+
+                {micDenied && (
+                  <section
+                    aria-label="Microphone permission help"
+                    className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+                  >
+                    <div className="flex items-start gap-3">
+                      <MicOff
+                        className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                        aria-hidden="true"
+                      />
+                      <div className="space-y-1 text-[18px]">
+                        <p className="font-extrabold text-indigo">
+                          Microphone access is turned off
+                        </p>
+                        <p className="font-medium text-[#1A1F36]">
+                          To turn it on, tap the lock or microphone icon next to the
+                          website address at the top of your browser, choose{" "}
+                          <strong>Allow</strong> for Microphone, and try again — or
+                          type below.
+                        </p>
+                      </div>
+                    </div>
+                    {!sheetOpen && (
+                      <TextFallbackBar
+                        inputId="mic-denied-fallback-input"
+                        onSubmitText={(text) =>
+                          void processUtterance(text, 1.0, null, true)
+                        }
+                        onDone={() => void processUtterance("done", 1.0)}
+                        onRepeat={() => void processUtterance("repeat", 1.0)}
+                        onHelp={() => void processUtterance("help me", 1.0)}
+                      />
+                    )}
+                  </section>
+                )}
+
+                {missingVoiceNote && !sheetOpen && (
+                  <div
+                    role="status"
+                    className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
+                  >
+                    {missingVoiceNote}
+                  </div>
+                )}
+              </div>
+
+              {/* Right: pilot status, the conversation thread and (with ?debug=1) diagnostics */}
+              <div className="w-full space-y-4 lg:col-span-7">
+                {pilotSession && (
+                  <PilotStatusBar
+                    participantCode={pilotSession.participantCode}
+                    onStop={stopPilotSession}
+                  />
+                )}
+
+                <TranscriptPanel
+                  entries={entries}
+                  onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
+                />
+
+                {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
+              </div>
+            </div>
+          </main>
+        ) : (
+          <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+            <h1 className="sr-only">BharatByte</h1>
+
+            <div className="mx-auto w-full max-w-3xl space-y-6">
+              {pilotSession && (
+                <PilotStatusBar
+                  participantCode={pilotSession.participantCode}
+                  onStop={stopPilotSession}
+                />
+              )}
+
+              <ElderHome
+                lang={engineState.lang}
+                connectedFamilyName={connectedFamilyName}
+                mode={engineState.mode}
+                stepIndex={engineState.stepIndex}
+                totalSteps={activeGuide ? activeGuide.steps.length : 0}
+                instructionText={sheetInstructionText}
+                englishSubtitle={sheetEnglishText}
+                isListening={isListening}
+                listeningMode={listeningMode}
+                listenNotice={listenNotice}
+                interimCaption={interimCaption}
+                lastHeardText={lastHeardText}
+                audioLevel={audioLevel}
+                pendingConfirm={pendingConfirm}
+                showTextFallback={showTextFallback}
+                missingVoiceNote={missingVoiceNote}
+                speechSupported={speechSupported}
+                micDenied={micDenied}
+                showGuideChips={idleChoicesVisible && engineState.mode === "idle"}
+                teachRequestText={teachRequestText}
+                safetyReason={safetyReason}
+                scamFlagged={scamFlagged}
+                paired={paired}
+                activeAppName={activeAppName}
+                stepName={activeHandoffStepName}
+                completionMessage={familyCompletionMessage}
+                completionActionLabel={familyCompletionActionLabel}
+                guideId={engineState.guideId}
+                stepId={currentStep?.step_id ?? null}
+                contactName={prefs.contactName}
+                contactPhone={prefs.contactPhone}
+                contactConsent={prefs.contactConsent}
+                onMicTap={() => void handleMicTap()}
+                onDone={() => void processUtterance("done", 1.0)}
+                onRepeat={() => void processUtterance("repeat", 1.0)}
+                onHelp={() => void processUtterance("help me", 1.0)}
+                onSubmitText={(text) =>
+                  void processUtterance(text, 1.0, null, true)
+                }
+                onConfirmPending={() => void handleConfirmPending()}
+                onRetryListen={handleRetryListen}
+                onEditSubmit={(edited) => void handleEditHeardSubmit(edited)}
+                onSelectGuide={handleSelectGuideChip}
+                onTellFamily={() => void processUtterance("help me", 1.0)}
+                onShowMyScreen={() => screenPickerRef.current?.click()}
+                onWhatCanYouHelpWith={handleWhatCanYouHelpWith}
+                onContinueFromCard={returnToCurrentGuideStep}
+                onFallbackToHandoff={handleSafetyFallbackToHandoff}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onRestart={handleRestart}
+              />
+
+              {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
+            </div>
+
+            <HomeSidePanel />
+          </main>
+        )}
+
+        <SiteFooter />
+
+        <input
+          ref={screenPickerRef}
+          type="file"
+          accept="image/*"
+          aria-label="Choose screen image"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) {
+              handleShareScreenshot(file);
+            }
+          }}
+          className="sr-only"
+        />
+
+        {screenHelpBlob && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="On-device screen help dialog"
+            className="fixed inset-0 z-50 overflow-y-auto bg-[#FFF8EE]/95 px-4 py-6"
+          >
+            <ScreenHelp
+              imageBlob={screenHelpBlob}
+              activeGuide={activeGuide ?? null}
+              stepIndex={engineState.stepIndex}
+              lang={engineState.lang}
+              showDebugWords={debugEnabled}
+              onSelectGuide={(guideId) => {
+                const selected = getGuideById(guideId);
+                if (!selected) return;
+                const guideLang =
+                  selected.source === "family" && selected.languages?.[0]
+                    ? selected.languages[0]
+                    : engineState.lang;
+                const firstStep = selected.steps[0];
+                setEngineState((prev) => ({
+                  ...prev,
+                  lang: guideLang,
+                  mode: "guiding",
+                  guideId: selected.guide_id,
+                  stepIndex: 0,
+                  failCount: 0,
+                  mismatchCount: 0,
+                }));
+                setUiScreen(firstStep.screen);
+                setHighlightTarget(firstStep.target);
+                setDisplayText(firstStep.instruction_text[guideLang]);
+                setDisplayEnglishText(
+                  guideLang !== "en"
+                    ? firstStep.instruction_text.en
+                    : null
+                );
+                setSheetOpen(true);
+              }}
+              onStepSynced={(newIndex) => {
+                if (!activeGuide) return;
+                const guideLang =
+                  activeGuide.source === "family" && activeGuide.languages?.[0]
+                    ? activeGuide.languages[0]
+                    : engineState.lang;
+                const step =
+                  activeGuide.steps[newIndex] ?? activeGuide.steps[0];
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "guiding",
+                  stepIndex: newIndex,
+                  mismatchCount: 0,
+                }));
+                setUiScreen(step.screen);
+                setHighlightTarget(step.target);
+                setDisplayText(step.instruction_text[guideLang]);
+                setDisplayEnglishText(
+                  guideLang !== "en" ? step.instruction_text.en : null
+                );
+              }}
+              onNotSure={(syncedIdx) => {
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "awaiting_screen",
+                  stepIndex: syncedIdx,
+                }));
+                setDisplayText(MESSAGES.screenDifferent[engineState.lang]);
+                setDisplayEnglishText(
+                  engineState.lang !== "en"
+                    ? MESSAGES.screenDifferent.en
+                    : null
+                );
+              }}
+              onGoBackStep={(prevIdx) => {
+                setScreenHelpBlob(null);
+                if (!activeGuide) return;
+                const guideLang =
+                  activeGuide.source === "family" && activeGuide.languages?.[0]
+                    ? activeGuide.languages[0]
+                    : engineState.lang;
+                const step = activeGuide.steps[prevIdx] ?? activeGuide.steps[0];
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "guiding",
+                  stepIndex: prevIdx,
+                  mismatchCount: 0,
+                }));
+                setSafetyReason(null);
+                setUiScreen(step.screen);
+                setHighlightTarget(step.target);
+                setDisplayText(step.instruction_text[guideLang]);
+                setDisplayEnglishText(
+                  guideLang !== "en" ? step.instruction_text.en : null
+                );
+                setSheetOpen(true);
+                void speakWithVoiceCheck(
+                  step.instruction_text[guideLang],
+                  guideLang
+                );
+              }}
+              onDone={async (syncedIdx) => {
+                setScreenHelpBlob(null);
+                if (!activeGuide) return;
+                const syncedState: EngineState = {
+                  ...engineState,
+                  mode: "guiding",
+                  stepIndex: syncedIdx,
+                };
+                const result = handleUtterance(syncedState, "done", 1.0);
+                applyEngineResult(syncedState, result, "done");
+                if (!result.showTextFallback) {
+                  await speakWithVoiceCheck(
+                    result.reply.text,
+                    result.reply.lang
+                  );
+                }
+              }}
+              onBackToGuide={(syncedIdx) => {
+                setScreenHelpBlob(null);
+                if (!activeGuide) {
+                  returnToCurrentGuideStep();
+                  return;
+                }
+                const step =
+                  activeGuide.steps[syncedIdx] ?? activeGuide.steps[0];
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "guiding",
+                  stepIndex: syncedIdx,
+                  mismatchCount: 0,
+                }));
+                setSafetyReason(null);
+                setUiScreen(step.screen);
+                setHighlightTarget(step.target);
+                setDisplayText(step.instruction_text[engineState.lang]);
+                setDisplayEnglishText(
+                  engineState.lang !== "en" ? step.instruction_text.en : null
+                );
+                setSheetOpen(true);
+              }}
+              onTellWhatYouSee={(syncedIdx) => {
+                setScreenHelpBlob(null);
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "awaiting_screen",
+                  stepIndex: syncedIdx,
+                }));
+                setSheetOpen(true);
+                setDisplayText(MESSAGES.stuckPrompt[engineState.lang]);
+                setDisplayEnglishText(
+                  engineState.lang !== "en" ? MESSAGES.stuckPrompt.en : null
+                );
+                void speakWithVoiceCheck(
+                  MESSAGES.stuckPrompt[engineState.lang],
+                  engineState.lang
+                );
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </MotionConfig>
+  );
+}

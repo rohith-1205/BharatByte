@@ -24,7 +24,7 @@ const speechMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/speech", () => speechMocks);
 
-import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 
 describe("Live voice captions & confidence flow", () => {
   beforeEach(() => {
@@ -79,7 +79,7 @@ describe("Live voice captions & confidence flow", () => {
         })
     );
 
-    render(<HomePage />);
+    render(<PracticePage />);
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })
     );
@@ -132,7 +132,7 @@ describe("Live voice captions & confidence flow", () => {
   });
 
   it("prompts 'Did you say' for 0.5-0.75 confidence and supports 'Say again' and 'Yes'", async () => {
-    render(<HomePage />);
+    render(<PracticePage />);
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })
     );
@@ -215,7 +215,7 @@ describe("Live voice captions & confidence flow", () => {
         })
     );
 
-    render(<HomePage />);
+    render(<PracticePage />);
     const debugPanel = await screen.findByLabelText("Speech debug panel");
 
     fireEvent.click(

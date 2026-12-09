@@ -21,7 +21,7 @@ const speechMocks = vi.hoisted(() => ({
 vi.mock("@/lib/screen/ocr", () => ocrMocks);
 vi.mock("@/lib/speech", () => speechMocks);
 
-import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 
 describe("Show my screen flow (on-device)", () => {
   beforeEach(() => {
@@ -90,7 +90,7 @@ describe("Show my screen flow (on-device)", () => {
       ],
     });
 
-    render(<HomePage />);
+    render(<PracticePage />);
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })
     );

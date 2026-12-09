@@ -8,11 +8,6 @@ This document lists **everything a human must do by hand** to inspect, configure
 
 These gaps were observed directly in the repository during the audit. **None were modified during this audit.**
 
-1. **Pre-generated demo audio files are not generated yet (`public/demo/audio/manifest.json`)**
-   - **Where:** `public/demo/audio/manifest.json` currently contains `{}` (empty object) and there are no `.wav` files in `public/demo/audio/ta/`, `hi/`, or `en/`. Meanwhile `README.md` (`Run it in one command` -> `Pre-generated demo audio`) states that demo audio was pre-generated with Sarvam Bulbul.
-   - **What happens now:** Demo mode falls back silently to browser `speechSynthesis` (or `/api/tts` if `SARVAM_API_KEY` is set).
-   - **Fix:** Set a real `SARVAM_API_KEY` locally, run `npm run demo:audio` (`scripts/generate-demo-audio.ts`), play the scenarios to check voice clarity, and commit the generated `.wav` files + updated `public/demo/audio/manifest.json` (never commit `.env`).
-
 2. **Switching language mid-guide hardcodes Swiggy text (`app/page.tsx`)**
    - **Where:** `app/page.tsx` lines 232–235 inside `applyLanguage()`:
      ```ts
@@ -29,7 +24,7 @@ These gaps were observed directly in the repository during the audit. **None wer
    - **What to fix:** Perform live microphone tests in Chrome with elders/family across Tamil, Hindi, English, and mixed speech, record heard text + `yes`/`no` accuracy in `eval/voice-sheet.md`, and update the Manual Voice Accuracy summary in both `eval/voice-sheet.md` and `README.md`.
 
 5. **Optional cloud API integrations (`Sarvam`, `Anthropic`, `Gemini`) have only been tested with mocked `fetch`**
-   - **Where:** `app/api/stt/route.ts` (`saaras:v4`, `speech.webm`), `app/api/tts/route.ts` (`bulbul:v3`, speakers `kavitha` / `priya` / `simran`), `scripts/generate-demo-audio.ts` (same speaker map), `app/api/interpret/route.ts`, and `app/api/vision/route.ts` (`claude-haiku-5-5` / `gemini-2.5-flash-lite`).
+   - **Where:** `app/api/stt/route.ts` (`saaras:v4`, `speech.webm`), `app/api/tts/route.ts` (`bulbul:v3`, speakers `kavitha` / `priya` / `simran`), `app/api/interpret/route.ts`, and `app/api/vision/route.ts` (`claude-haiku-5-5` / `gemini-2.5-flash-lite`).
    - **What to fix:** Test once with live keys before demoing enhanced mode:
      - Confirm Sarvam `bulbul:v3` accepts `"kavitha"` for Tamil (switch to `"kavya"` or another active Bulbul v3 voice if Sarvam returns a 400).
      - Confirm Sarvam `saaras:v4` transcribes browser `MediaRecorder` `audio/webm` blobs accurately over microphone input (if Sarvam rejects a specific browser container format, verify fallback to Web Speech works cleanly).
@@ -53,7 +48,7 @@ Search across the codebase (`git grep "process.env"`) found **3 server-only envi
 
 | Variable | Required? | Files Reading It | What Happens If Missing |
 | :--- | :--- | :--- | :--- |
-| `SARVAM_API_KEY` | **Optional** (Required *only* when running `npm run demo:audio`) | `app/api/status/route.ts`, `app/api/stt/route.ts`, `app/api/tts/route.ts`, `scripts/generate-demo-audio.ts` | `/api/status` returns `sarvam: false`. App starts normally in free browser-voice mode (`SpeechRecognition` + `speechSynthesis`), Demo mode runs using browser TTS / cached audio, and `/api/stt` + `/api/tts` return HTTP `501 { error: "key not set" }`. |
+| `SARVAM_API_KEY` | **Optional** | `app/api/status/route.ts`, `app/api/stt/route.ts`, `app/api/tts/route.ts` | `/api/status` returns `sarvam: false`. App starts normally in free browser-voice mode (`SpeechRecognition` + `speechSynthesis`), and `/api/stt` + `/api/tts` return HTTP `501 { error: "key not set" }`. |
 | `LLM_PROVIDER` | **Optional** | `app/api/status/route.ts`, `app/api/interpret/route.ts`, `app/api/vision/route.ts` | Valid values: `"anthropic"` or `"gemini"`. If missing or any other string, `/api/status` returns `llm: false, vision: false`, `/api/interpret` and `/api/vision` return `501`, **Share a screenshot** is hidden, and deterministic rules handle everything locally. |
 | `LLM_API_KEY` | **Optional** | `app/api/status/route.ts`, `app/api/interpret/route.ts`, `app/api/vision/route.ts` | Same as above: `/api/status` returns `llm: false, vision: false`. Deterministic rule matching, safety checks, redaction, and all 3 guides work normally without it. |
 
@@ -63,7 +58,7 @@ Search across the codebase (`git grep "process.env"`) found **3 server-only envi
    - **Where to get it:**
      1. Go to [https://dashboard.sarvam.ai/](https://dashboard.sarvam.ai/) (linked from [https://docs.sarvam.ai/](https://docs.sarvam.ai/)).
      2. Sign up / log in -> open **API Keys** -> click **Create API Key** -> copy the key.
-   - **Where to set locally:** Copy `.env.example` to `.env` (gitignored) and paste `SARVAM_API_KEY=your_key_here`. Notice `scripts/generate-demo-audio.ts` also checks `.env.local` and `.env`.
+   - **Where to set locally:** Copy `.env.example` to `.env` (gitignored) and paste `SARVAM_API_KEY=your_key_here`.
    - **Where to set on Vercel:** Vercel Dashboard -> your **Project** -> **Settings** -> **Environment Variables** -> add `SARVAM_API_KEY` -> click **Save** -> **Redeploy**.
 
 2. **`LLM_PROVIDER` and `LLM_API_KEY`**
@@ -107,7 +102,7 @@ Complete each item below on your workstation:
 - [ ] **6. Vercel account**
   1. Sign up/log in at [https://vercel.com/](https://vercel.com/) using **Continue with GitHub**.
   2. Grant repository access to `BharatByte` so deployments update automatically on push.
-- [ ] **7. Sarvam AI account & key** (Optional for browser-voice mode; needed for `npm run demo:audio` and enhanced STT/TTS)
+- [ ] **7. Sarvam AI account & key** (Optional for browser-voice mode; needed for enhanced STT/TTS)
   1. Sign up at [https://dashboard.sarvam.ai/](https://dashboard.sarvam.ai/), generate `SARVAM_API_KEY`.
 - [ ] **8. LLM Provider account & key** (Optional — pick one supported provider)
   1. Either Google AI Studio ([https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)) for `LLM_PROVIDER=gemini`, **or** Anthropic Console ([https://console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys)) for `LLM_PROVIDER=anthropic`.
@@ -187,11 +182,9 @@ Run from the repository root (`BharatByte/`):
    - **Expected result:** All **21 Vitest test files / 79 tests pass** (`0` failed).
 5. **`npm run eval`**
    - **Expected result:** Prints the `Metric | en | ta | hi | mixed | overall` table (`78` commands, `30` guides, `48` safety sentences) and updates `eval/results.md`.
-6. **`npm run demo:audio`** *(Optional — requires `SARVAM_API_KEY` in `.env` or shell env)*
-   - **Expected result:** Synthesizes `.wav` files under `public/demo/audio/<lang>/<hash>.wav` and populates `public/demo/audio/manifest.json`.
-7. **`npm run build`**
+6. **`npm run build`**
    - **Expected result:** Compiles Next.js production + standalone bundle cleanly and lists routes `/`, `/pilot`, `/api/health`, `/api/status`, `/api/stt`, `/api/tts`, `/api/interpret`, `/api/vision`. *(On Windows, run in normal PowerShell rather than restricted folders if `EPERM mkdir` occurs in `.next/standalone`.)*
-8. **`docker compose up --build`**
+7. **`docker compose up --build`**
    - **Expected result:** Multi-stage `node:20-alpine` build succeeds and starts BharatByte on port `3000` with zero `.env` required; `GET http://localhost:3000/api/health` returns `{"ok":true}`.
 
 ---
@@ -210,7 +203,7 @@ Run from the repository root (`BharatByte/`):
    npm run dev
    ```
 3. [ ] Open [http://localhost:3000](http://localhost:3000) in **Google Chrome**.
-4. [ ] Dismiss or finish **Onboarding** (choose Tamil/Hindi/English), verify the header shows **Try demo** and **Running in free browser-voice mode**, then test both **Try demo** and the floating microphone bubble.
+4. [ ] Dismiss or finish **Onboarding** (choose Tamil/Hindi/English), then test the big **Tap to speak** button on `/` and the floating helper bubble on `/practice`. **Settings** shows **Voice: browser**.
 
 ### Path B — Enhanced mode (Sarvam voice + LLM assist + Screenshot reader)
 1. [ ] Copy `.env.example` to `.env`:
@@ -267,7 +260,6 @@ Verify every box below before submitting the hackathon form:
 | **Uber guide** (4 steps) | **yes** | **yes** | Native speaker review; verify `"Confirm"` label vs real Uber app | `guides/uber_book_ride.json`, `components/screens/UberHome.tsx`, `UberSearch.tsx`, `UberRides.tsx`, `UberBooked.tsx` |
 | **Multi-app routing** | **yes** | **yes** | None (note `applyLanguage` bug in Section 1) | `lib/router.ts`, `lib/guides.ts`, `lib/engine.ts`, `tests/router.test.ts` |
 | **Sarvam STT / TTS** | **yes** (verified via mocks) | **no** (auto-falls back to browser voice) | Obtain `SARVAM_API_KEY`; live-test `bulbul:v3` speakers (`kavitha`) & WebM audio | `app/api/stt/route.ts`, `app/api/tts/route.ts`, `lib/recorder.ts`, `lib/speech.ts`, `lib/ttsCache.ts`, `tests/api.test.ts`, `tests/speech.test.ts` |
-| **Pre-generated demo audio** | **partial** (code & manifest file present, WAVs not yet generated) | **yes** once committed (currently falls back to TTS) | Run `npm run demo:audio` with `SARVAM_API_KEY` and commit `public/demo/audio/` | `scripts/generate-demo-audio.ts`, `lib/demoAudio.ts`, `lib/demo.ts`, `public/demo/audio/manifest.json`, `tests/demoAudio.test.ts` |
 | **LLM interpretation** | **yes** (verified via mocks) | **yes** (rules handle core flows; LLM only assists unknowns) | Set `LLM_PROVIDER` (`gemini`/`anthropic`) + `LLM_API_KEY`; live-test provider | `app/api/interpret/route.ts`, `lib/interpretSchema.ts`, `lib/interpretClient.ts`, `lib/engine.ts`, `tests/interpret.test.tsx` |
 | **Screenshot reading** | **yes** (verified via mocks) | **no** (hidden when `llm` / `vision` false) | Set `LLM_PROVIDER` (`gemini`/`anthropic`) + `LLM_API_KEY` | `app/api/vision/route.ts`, `components/BottomSheet.tsx`, `app/page.tsx`, `tests/vision.test.tsx` |
 | **Safety rules** | **partial** (95.8% eval recall; misses Hindi `"बताने"`) | **yes** | Add missing Hindi infinitive verb cue (`Section 1 #3`); review copy | `lib/safety.ts`, `components/SafetyCard.tsx`, `eval/results.md`, `tests/safety.test.ts` |

@@ -2,13 +2,9 @@
  * Client-side speech input (STT) and output (TTS) wrapper.
  * Automatically picks Sarvam (/api/stt, /api/tts) when /api/status says sarvam is true,
  * falling back to browser Web Speech API on single errors. If Sarvam fails twice in a row,
- * switches to browser voice for the rest of the session and triggers the UI notice callback.
+ * switches to browser voice for the rest of the session and calls onSarvamSessionFallback.
  * Never logs raw transcripts or audio anywhere.
  */
-import {
-  playDemoAudioIfPresent,
-  stopDemoAudio,
-} from "@/lib/demoAudio";
 import { recordWithSilenceDetection } from "@/lib/recorder";
 import { redact } from "@/lib/redact";
 import {
@@ -51,7 +47,6 @@ export interface ListenOptions {
 export interface SpeakOptions {
   onMissingVoice?: () => void;
   onSarvamSessionFallback?: () => void;
-  preferDemoAudio?: boolean;
 }
 
 export interface ListenResult {
@@ -472,7 +467,6 @@ export async function listenOnce(
 
 function stopActiveSpeech(): void {
   cancelQueuedSpeech();
-  stopDemoAudio();
   activeBrowserDone?.();
   activeBrowserDone = null;
 
@@ -650,11 +644,6 @@ export async function speak(
 
   const safeText = redact(text).trim();
   if (!safeText) return;
-
-  if (options?.preferDemoAudio) {
-    const playedDemo = await playDemoAudioIfPresent(safeText, lang);
-    if (playedDemo || epoch !== getSpeakEpoch()) return;
-  }
 
   if (await isSarvamAvailable()) {
     if (epoch !== getSpeakEpoch()) return;

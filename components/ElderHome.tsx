@@ -1,7 +1,7 @@
 /**
- * Elder-first standalone layout for installed PWA (`display-mode: standalone`) or `?mode=elder`.
- * Hides marketing hero, feature chips, demo panel, footer, and simulated phone frame,
- * surfacing a large mic, full-width conversation controls, and three quick help buttons.
+ * Elder home shown at "/": the "Connected to <family>" badge when paired, one very
+ * large mic, the conversation (instruction, English subtitle, Repeat / Done / Help)
+ * and three quick help buttons. Safety, family hand-off and success cards appear inline.
  */
 "use client";
 
@@ -59,7 +59,6 @@ interface ElderHomeProps {
   teachRequestText?: string | null;
   safetyReason: SafetyReason | null;
   scamFlagged: boolean;
-  demoMode: boolean;
   paired: boolean;
   activeAppName: string;
   stepName: string;
@@ -111,7 +110,6 @@ export function ElderHome({
   teachRequestText = null,
   safetyReason,
   scamFlagged,
-  demoMode,
   paired,
   activeAppName,
   stepName,
@@ -168,7 +166,7 @@ export function ElderHome({
   return (
     <div
       aria-label="Elder home"
-      className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6"
+      className="w-full space-y-6"
     >
       {/* Connected family status badge */}
       {connectedFamilyName && (
@@ -360,7 +358,6 @@ export function ElderHome({
           appName={activeAppName}
           stepName={stepName}
           situation={handoffSituation}
-          demoMode={demoMode}
           paired={paired}
           guideId={guideId}
           stepId={stepId}

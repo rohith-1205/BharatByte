@@ -30,7 +30,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import FamilyPage from "@/app/family/page";
-import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 import { setFamilyGuides } from "@/lib/guides";
 
 type FetchCall = { url: string; init?: RequestInit };
@@ -72,7 +72,7 @@ function stubElderFetch(paired: boolean, calls: FetchCall[]) {
 
 /** Opens the voice helper and "says" one utterance. Returns the sheet region. */
 async function sayToHelper(text: string) {
-  fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open BharatByte voice helper" }));
   const sheet = await screen.findByRole("region", {
     name: "Voice helper sheet",
   });
@@ -103,7 +103,7 @@ describe("Elder: Ask my family to teach me", () => {
   it("paired: shows the button, previews the redacted text, and Send posts kind 'teach'", async () => {
     const calls: FetchCall[] = [];
     stubElderFetch(true, calls);
-    render(<HomePage />);
+    render(<PracticePage />);
     await waitFor(() =>
       expect(calls.some((c) => c.url === "/api/elder/me")).toBe(true),
     );
@@ -139,7 +139,7 @@ describe("Elder: Ask my family to teach me", () => {
   it("Cancel goes back without sending anything", async () => {
     const calls: FetchCall[] = [];
     stubElderFetch(true, calls);
-    render(<HomePage />);
+    render(<PracticePage />);
     await waitFor(() =>
       expect(calls.some((c) => c.url === "/api/elder/me")).toBe(true),
     );
@@ -161,7 +161,7 @@ describe("Elder: Ask my family to teach me", () => {
   it("unpaired: keeps today's options and shows no teach button", async () => {
     const calls: FetchCall[] = [];
     stubElderFetch(false, calls);
-    render(<HomePage />);
+    render(<PracticePage />);
     await waitFor(() =>
       expect(calls.some((c) => c.url === "/api/elder/me")).toBe(true),
     );
@@ -181,7 +181,7 @@ describe("Elder: Ask my family to teach me", () => {
   it("a request about an OTP shows the safety warning and no teach option", async () => {
     const calls: FetchCall[] = [];
     stubElderFetch(true, calls);
-    render(<HomePage />);
+    render(<PracticePage />);
     await waitFor(() =>
       expect(calls.some((c) => c.url === "/api/elder/me")).toBe(true),
     );
