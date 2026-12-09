@@ -845,12 +845,12 @@ export default function HomePage() {
     );
     const result: EngineResult = isUnknownTask
       ? {
-          ...rawResult,
-          reply: {
-            ...rawResult.reply,
-            text: MESSAGES.unknownTask[rawResult.reply.lang],
-          },
-        }
+        ...rawResult,
+        reply: {
+          ...rawResult.reply,
+          text: MESSAGES.unknownTask[rawResult.reply.lang],
+        },
+      }
       : rawResult;
 
     if (result.state.lang !== prefs.lang) {
@@ -1304,10 +1304,10 @@ export default function HomePage() {
   const familyCompletionMessage =
     isFamilyGuide && activeGuide
       ? formatGenericCompletion(
-          engineState.lang,
-          activeGuide.title[engineState.lang],
-          activeAppName
-        )
+        engineState.lang,
+        activeGuide.title[engineState.lang],
+        activeAppName
+      )
       : undefined;
   const familyCompletionActionLabel = isFamilyGuide
     ? "Back to home"
@@ -1718,199 +1718,199 @@ export default function HomePage() {
                           }
                         />
 
-                    {engineState.mode === "safety" && (
-                      <SafetyCard
-                        key="safety-card"
-                        lang={engineState.lang}
-                        reason={safetyReason}
-                        paired={paired && !prefs.demoMode}
-                        guideId={engineState.guideId}
-                        stepId={currentStep?.step_id ?? null}
-                        onContinue={returnToCurrentGuideStep}
-                        onFallbackToHandoff={() => {
-                          setScamFlagged(true);
-                          setEngineState((prev) => ({
-                            ...prev,
-                            mode: "handoff",
-                            mismatchCount: 0,
-                          }));
-                        }}
+                        {engineState.mode === "safety" && (
+                          <SafetyCard
+                            key="safety-card"
+                            lang={engineState.lang}
+                            reason={safetyReason}
+                            paired={paired && !prefs.demoMode}
+                            guideId={engineState.guideId}
+                            stepId={currentStep?.step_id ?? null}
+                            onContinue={returnToCurrentGuideStep}
+                            onFallbackToHandoff={() => {
+                              setScamFlagged(true);
+                              setEngineState((prev) => ({
+                                ...prev,
+                                mode: "handoff",
+                                mismatchCount: 0,
+                              }));
+                            }}
+                          />
+                        )}
+
+                        {engineState.mode === "handoff" && (
+                          <FamilyHandoff
+                            key="family-handoff"
+                            lang={engineState.lang}
+                            appName={activeAppName}
+                            stepName={activeHandoffStepName}
+                            situation={scamFlagged ? "scam" : "stuck"}
+                            demoMode={prefs.demoMode}
+                            paired={paired && !prefs.demoMode}
+                            guideId={engineState.guideId}
+                            stepId={currentStep?.step_id ?? null}
+                            contactName={prefs.contactName}
+                            contactPhone={prefs.contactPhone}
+                            contactConsent={prefs.contactConsent}
+                            onCancel={returnToCurrentGuideStep}
+                            onOpenSettings={() => setSettingsOpen(true)}
+                          />
+                        )}
+
+                        {engineState.mode === "done" && (
+                          <SuccessCard
+                            key="success-card"
+                            message={familyCompletionMessage}
+                            actionLabel={familyCompletionActionLabel}
+                            onRestart={handleRestart}
+                          />
+                        )}
+                      </AnimatePresence>
+                    </>
+                  )}
+                />
+
+                {!speechSupported && (
+                  <section
+                    aria-label="Browser voice notice"
+                    className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+                  >
+                    <div className="flex items-start gap-3">
+                      <Info
+                        className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                        aria-hidden="true"
+                      />
+                      <p className="text-[20px] font-bold text-[#1A1F36]">
+                        Voice works best in Google Chrome. You can still type below.
+                      </p>
+                    </div>
+                    {!sheetOpen && (
+                      <TextFallbackBar
+                        inputId="browser-fallback-input"
+                        onSubmitText={(text) =>
+                          void processUtterance(text, 1.0, null, true)
+                        }
+                        onDone={() => void processUtterance("done", 1.0)}
+                        onRepeat={() => void processUtterance("repeat", 1.0)}
+                        onHelp={() => void processUtterance("help me", 1.0)}
                       />
                     )}
-
-                    {engineState.mode === "handoff" && (
-                      <FamilyHandoff
-                        key="family-handoff"
-                        lang={engineState.lang}
-                        appName={activeAppName}
-                        stepName={activeHandoffStepName}
-                        situation={scamFlagged ? "scam" : "stuck"}
-                        demoMode={prefs.demoMode}
-                        paired={paired && !prefs.demoMode}
-                        guideId={engineState.guideId}
-                        stepId={currentStep?.step_id ?? null}
-                        contactName={prefs.contactName}
-                        contactPhone={prefs.contactPhone}
-                        contactConsent={prefs.contactConsent}
-                        onCancel={returnToCurrentGuideStep}
-                        onOpenSettings={() => setSettingsOpen(true)}
-                      />
-                    )}
-
-                    {engineState.mode === "done" && (
-                      <SuccessCard
-                        key="success-card"
-                        message={familyCompletionMessage}
-                        actionLabel={familyCompletionActionLabel}
-                        onRestart={handleRestart}
-                      />
-                    )}
-                  </AnimatePresence>
-                </>
-              )}
-            />
-
-            {!speechSupported && (
-              <section
-                aria-label="Browser voice notice"
-                className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-              >
-                <div className="flex items-start gap-3">
-                  <Info
-                    className="mt-1 h-7 w-7 shrink-0 text-indigo"
-                    aria-hidden="true"
-                  />
-                  <p className="text-[20px] font-bold text-[#1A1F36]">
-                    Voice works best in Google Chrome. You can still type below.
-                  </p>
-                </div>
-                {!sheetOpen && (
-                  <TextFallbackBar
-                    inputId="browser-fallback-input"
-                    onSubmitText={(text) =>
-                      void processUtterance(text, 1.0, null, true)
-                    }
-                    onDone={() => void processUtterance("done", 1.0)}
-                    onRepeat={() => void processUtterance("repeat", 1.0)}
-                    onHelp={() => void processUtterance("help me", 1.0)}
-                  />
+                  </section>
                 )}
-              </section>
-            )}
 
-            {micDenied && (
-              <section
-                aria-label="Microphone permission help"
-                className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
-              >
-                <div className="flex items-start gap-3">
-                  <MicOff
-                    className="mt-1 h-7 w-7 shrink-0 text-indigo"
-                    aria-hidden="true"
-                  />
-                  <div className="space-y-1 text-[18px]">
-                    <p className="font-extrabold text-indigo">
-                      Microphone access is turned off
-                    </p>
-                    <p className="font-medium text-[#1A1F36]">
-                      To turn it on, tap the lock or microphone icon next to the
-                      website address at the top of your browser, choose{" "}
-                      <strong>Allow</strong> for Microphone, and try again — or
-                      type below.
-                    </p>
+                {micDenied && (
+                  <section
+                    aria-label="Microphone permission help"
+                    className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+                  >
+                    <div className="flex items-start gap-3">
+                      <MicOff
+                        className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                        aria-hidden="true"
+                      />
+                      <div className="space-y-1 text-[18px]">
+                        <p className="font-extrabold text-indigo">
+                          Microphone access is turned off
+                        </p>
+                        <p className="font-medium text-[#1A1F36]">
+                          To turn it on, tap the lock or microphone icon next to the
+                          website address at the top of your browser, choose{" "}
+                          <strong>Allow</strong> for Microphone, and try again — or
+                          type below.
+                        </p>
+                      </div>
+                    </div>
+                    {!sheetOpen && (
+                      <TextFallbackBar
+                        inputId="mic-denied-fallback-input"
+                        onSubmitText={(text) =>
+                          void processUtterance(text, 1.0, null, true)
+                        }
+                        onDone={() => void processUtterance("done", 1.0)}
+                        onRepeat={() => void processUtterance("repeat", 1.0)}
+                        onHelp={() => void processUtterance("help me", 1.0)}
+                      />
+                    )}
+                  </section>
+                )}
+
+                {missingVoiceNote && !sheetOpen && (
+                  <div
+                    role="status"
+                    className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
+                  >
+                    {missingVoiceNote}
                   </div>
-                </div>
-                {!sheetOpen && (
-                  <TextFallbackBar
-                    inputId="mic-denied-fallback-input"
-                    onSubmitText={(text) =>
-                      void processUtterance(text, 1.0, null, true)
-                    }
-                    onDone={() => void processUtterance("done", 1.0)}
-                    onRepeat={() => void processUtterance("repeat", 1.0)}
-                    onHelp={() => void processUtterance("help me", 1.0)}
-                  />
                 )}
-              </section>
-            )}
-
-            {missingVoiceNote && !sheetOpen && (
-              <div
-                role="status"
-                className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
-              >
-                {missingVoiceNote}
               </div>
-            )}
-          </div>
 
-          <div className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
-            <FeatureChips activeFeature={activeFeature} />
-          </div>
+              <div className="order-4 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
+                <FeatureChips activeFeature={activeFeature} />
+              </div>
 
-          <div className="order-2 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
-            {pilotSession && (
-              <section
-                aria-label="Pilot test session status"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
+              <div className="order-2 w-full space-y-4 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-2">
+                {pilotSession && (
+                  <section
+                    aria-label="Pilot test session status"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-teal bg-white px-5 py-4 shadow-sm"
+                  >
+                    <div className="flex items-center gap-3">
+                      <ClipboardList
+                        className="h-6 w-6 shrink-0 text-[#0A6E62]"
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <p className="text-[18px] font-extrabold text-indigo">
+                          Pilot session active: {pilotSession.participantCode}
+                        </p>
+                        <p className="text-[18px] text-[#334155]">
+                          Only anonymous counts are stored — no audio or transcripts.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href="/pilot"
+                        className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
+                      >
+                        <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                        <span>Pilot results</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={stopPilotSession}
+                        className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
+                      >
+                        <Square className="h-5 w-5" aria-hidden="true" />
+                        <span>Stop pilot</span>
+                      </button>
+                    </div>
+                  </section>
+                )}
+
+                <TranscriptPanel
+                  entries={entries}
+                  onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
+                />
+
+                {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
+              </div>
+
+              <div
+                ref={demoSectionRef}
+                className="order-3 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
               >
-                <div className="flex items-center gap-3">
-                  <ClipboardList
-                    className="h-6 w-6 shrink-0 text-[#0A6E62]"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-[18px] font-extrabold text-indigo">
-                      Pilot session active: {pilotSession.participantCode}
-                    </p>
-                    <p className="text-[18px] text-[#334155]">
-                      Only anonymous counts are stored — no audio or transcripts.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href="/pilot"
-                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/30 bg-cream px-4 py-2 text-[18px] font-bold text-indigo hover:border-indigo"
-                  >
-                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
-                    <span>Pilot results</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={stopPilotSession}
-                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo px-4 py-2 text-[18px] font-bold text-white shadow"
-                  >
-                    <Square className="h-5 w-5" aria-hidden="true" />
-                    <span>Stop pilot</span>
-                  </button>
-                </div>
-              </section>
-            )}
+                <DemoPanel
+                  activeScenarioId={activeDemoId}
+                  progressCurrent={demoProgress.current}
+                  progressTotal={demoProgress.total}
+                  onPlayScenario={(scenario) => void playDemoScenario(scenario)}
+                  onStopScenario={stopDemoPlayback}
+                />
+              </div>
+            </main>
 
-            <TranscriptPanel
-              entries={entries}
-              onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
-            />
-
-            {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
-          </div>
-
-          <div
-            ref={demoSectionRef}
-            className="order-3 w-full lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-3"
-          >
-            <DemoPanel
-              activeScenarioId={activeDemoId}
-              progressCurrent={demoProgress.current}
-              progressTotal={demoProgress.total}
-              onPlayScenario={(scenario) => void playDemoScenario(scenario)}
-              onStopScenario={stopDemoPlayback}
-            />
-          </div>
-        </main>
-
-        <HowItWorksFooter />
+            <HowItWorksFooter />
           </>
         )}
 
