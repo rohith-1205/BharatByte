@@ -2,9 +2,6 @@
  * Mobile-first full-screen modal for "Teach <name> a task":
  * Step A (basics + start phrases), Step B (dictation split or per-step mics +
  * editable button target_words + safety check), and Step C (TTS step preview + approve).
- * Can open with the task title prefilled from an elder's "teach me" alert, and
- * (only when an LLM is configured) offers "Draft steps with AI". An AI draft is
- * clearly labelled, always linted, and never published without the Approve tap.
  */
 "use client";
 
@@ -21,7 +18,6 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { SlowActionNotice } from "@/components/SlowActionNotice";
 import type { GuideV2 } from "@/lib/contracts/guide";
 import type { TeachSafetyProblem } from "@/lib/contracts/teach";
 import {
@@ -44,8 +40,6 @@ interface TeachTaskModalProps {
   elder: FamilyElderSummary;
   llmAvailable: boolean;
   editingGuide?: FamilyGuideItem | null;
-  /** Prefills "Task title", e.g. from an elder's "teach me" request. */
-  initialTaskTitle?: string;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -74,13 +68,12 @@ export function TeachTaskModal({
   elder,
   llmAvailable,
   editingGuide = null,
-  initialTaskTitle = "",
   onClose,
   onSaved,
 }: TeachTaskModalProps) {
   const lang = elder.language;
   const initialApp = editingGuide?.app ?? "";
-  const initialTask = editingGuide?.task ?? initialTaskTitle;
+  const initialTask = editingGuide?.task ?? "";
 
   // Step A: basics
   const [appName, setAppName] = useState(initialApp);
@@ -104,9 +97,6 @@ export function TeachTaskModal({
     initialStepRows(editingGuide, lang)
   );
   const [tidyWithAI, setTidyWithAI] = useState(false);
-  // "Draft steps with AI": busy flag + whether the current steps came from AI.
-  const [aiDrafting, setAiDrafting] = useState(false);
-  const [isAiDraft, setIsAiDraft] = useState(false);
 
   // Recording / TTS / compile / save states
   const [listeningSlot, setListeningSlot] = useState<string | null>(null);
@@ -181,9 +171,9 @@ export function TeachTaskModal({
       prev.map((row, i) =>
         i === stepIdx
           ? {
-              ...row,
-              targetWords: row.targetWords.filter((_, wI) => wI !== wordIdx),
-            }
+            ...row,
+            targetWords: row.targetWords.filter((_, wI) => wI !== wordIdx),
+          }
           : row
       )
     );
@@ -276,52 +266,6 @@ export function TeachTaskModal({
     setCompiledDraft(syncedDraft);
     setProblems(res.data.safety.problems);
     setCanApprove(res.data.safety.ok);
-  }
-
-  /**
-   * Asks the server to draft steps with AI from the app name, task title and the
-   * parent's language. The server lints the draft; we only fill the boxes, and
-   * the family still has to check every step and tap Approve.
-   */
-  async function handleDraftWithAI() {
-    const app = appName.trim();
-    const task = taskTitle.trim();
-    if (!app || !task) {
-      setFormError("Please enter both the app name and the task title.");
-      return;
-    }
-
-    setFormError(null);
-    setAiDrafting(true);
-    const res = await compileFamilyGuide({
-      elderId: elder.id,
-      language: lang,
-      app,
-      task,
-      phrases,
-      draftWithAI: true,
-    });
-    setAiDrafting(false);
-
-    if (!res.ok) {
-      setFormError(res.message);
-      setCanApprove(false);
-      return;
-    }
-
-    const draft = res.data.draft;
-    setStepRows(
-      draft.steps.map((step) => ({
-        text: step.instruction_text[lang] ?? "",
-        targetWords: [...(step.target_words ?? [])],
-        targetDraft: "",
-      }))
-    );
-    setCompiledDraft(draft);
-    setProblems(res.data.safety.problems);
-    // Approve only becomes tappable; nothing is published until the family taps it.
-    setCanApprove(res.data.safety.ok);
-    setIsAiDraft(true);
   }
 
   async function handlePlayStep(idx: number) {
@@ -554,31 +498,6 @@ export function TeachTaskModal({
                 </p>
               </div>
 
-              {/* Optional: let AI draft the steps (only when an LLM is configured) */}
-              {llmAvailable && (
-                <button
-                  type="button"
-                  disabled={aiDrafting || checking}
-                  onClick={() => void handleDraftWithAI()}
-                  className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2B3A8F] via-[#5B3FA8] to-[#0E9F8E] px-5 py-3 text-[19px] font-extrabold text-white shadow-md transition hover:brightness-110 disabled:opacity-60"
-                >
-                  <Sparkles className="h-6 w-6 text-[#FFD27A]" aria-hidden="true" />
-                  <span>{aiDrafting ? "Drafting..." : "Draft steps with AI"}</span>
-                </button>
-              )}
-
-              {isAiDraft && (
-                <p
-                  role="note"
-                  className="flex items-start gap-2 rounded-2xl border-2 border-[#F28C28] bg-[#FFF1DC] px-4 py-3 text-[18px] font-extrabold text-[#7A3E00]"
-                >
-                  <Sparkles className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>
-                    AI draft - check every step on the real app before approving
-                  </span>
-                </p>
-              )}
-
               {/* Bulk dictation box + Split into steps */}
               <div className="space-y-3 rounded-2xl border-2 border-[#F28C28]/40 bg-[#FFF8EE]/70 p-4">
                 <label
@@ -600,11 +519,10 @@ export function TeachTaskModal({
                     type="button"
                     onClick={() => void handleDictateInto("all")}
                     aria-label="Speak all steps"
-                    className={`inline-flex min-h-[56px] items-center gap-2 rounded-2xl px-4 text-[18px] font-extrabold ${
-                      listeningSlot === "all"
-                        ? "bg-[#0E9F8E] text-[#062B27]"
-                        : "bg-[#2B3A8F] text-white"
-                    }`}
+                    className={`inline-flex min-h-[56px] items-center gap-2 rounded-2xl px-4 text-[18px] font-extrabold ${listeningSlot === "all"
+                      ? "bg-[#0E9F8E] text-[#062B27]"
+                      : "bg-[#2B3A8F] text-white"
+                      }`}
                   >
                     <Mic className="h-5 w-5" aria-hidden="true" />
                     <span>
@@ -630,11 +548,10 @@ export function TeachTaskModal({
                   return (
                     <div
                       key={idx}
-                      className={`space-y-3 rounded-2xl border-2 p-4 ${
-                        rowProblems.length > 0
-                          ? "border-[#D7263D] bg-[#FFF1F3]"
-                          : "border-[#2B3A8F]/15 bg-[#FFF8EE]/50"
-                      }`}
+                      className={`space-y-3 rounded-2xl border-2 p-4 ${rowProblems.length > 0
+                        ? "border-[#D7263D] bg-[#FFF1F3]"
+                        : "border-[#2B3A8F]/15 bg-[#FFF8EE]/50"
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <label
@@ -671,11 +588,10 @@ export function TeachTaskModal({
                           type="button"
                           onClick={() => void handleDictateInto(idx)}
                           aria-label={`Speak step ${idx + 1}`}
-                          className={`inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl px-4 font-extrabold ${
-                            listeningSlot === `step_${idx}`
-                              ? "bg-[#0E9F8E] text-[#062B27]"
-                              : "bg-[#2B3A8F] text-white"
-                          }`}
+                          className={`inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl px-4 font-extrabold ${listeningSlot === `step_${idx}`
+                            ? "bg-[#0E9F8E] text-[#062B27]"
+                            : "bg-[#2B3A8F] text-white"
+                            }`}
                         >
                           <Mic className="h-5 w-5" aria-hidden="true" />
                           <span>Speak</span>
@@ -867,13 +783,6 @@ export function TeachTaskModal({
                     : `Approve and send to ${elder.displayName}`}
                 </span>
               </button>
-              {/* Pinned to the bottom so it is visible wherever the family has scrolled */}
-              <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[70] mx-auto max-w-md">
-                <SlowActionNotice
-                  busy={saving || checking || aiDrafting}
-                  className="shadow-lg"
-                />
-              </div>
             </section>
           </>
         )}
