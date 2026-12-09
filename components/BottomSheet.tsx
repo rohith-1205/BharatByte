@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { AvailableGuideChips } from "@/components/AvailableGuideChips";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
 import type { EngineMode } from "@/lib/engine";
 import { redact } from "@/lib/redact";
@@ -48,6 +49,7 @@ interface BottomSheetProps {
   } | null;
   showTextFallback: boolean;
   missingVoiceNote: string | null;
+  showGuideChips?: boolean;
   visionAvailable?: boolean;
   isReadingScreenshot?: boolean;
   screenshotError?: string | null;
@@ -59,6 +61,8 @@ interface BottomSheetProps {
   onPause: () => void;
   onHelp: () => void;
   onResetTask?: () => void;
+  onSelectGuide?: (guideId: string) => void;
+  onTellFamily?: () => void;
   onSubmitText: (text: string) => void;
   onConfirmPending?: () => void;
   onRetryListen?: () => void;
@@ -89,6 +93,7 @@ export function BottomSheet({
   pendingConfirm = null,
   showTextFallback,
   missingVoiceNote,
+  showGuideChips = false,
   isReadingScreenshot = false,
   screenshotError = null,
   onShareScreenshot,
@@ -99,6 +104,8 @@ export function BottomSheet({
   onPause,
   onHelp,
   onResetTask,
+  onSelectGuide,
+  onTellFamily,
   onSubmitText,
   onConfirmPending,
   onRetryListen,
@@ -172,30 +179,29 @@ export function BottomSheet({
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 26, stiffness: 260 }}
-          className={`absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-3xl border-t-4 px-4 py-3 shadow-2xl ${
-            showTextFallback ||
-            showScreenshotOption ||
-            Boolean(pendingConfirm) ||
-            editingHeard
+          className={`absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-3xl border-t-4 px-4 py-3 shadow-2xl ${showGuideChips
+            ? "max-h-[76%]"
+            : showTextFallback ||
+              showScreenshotOption ||
+              Boolean(pendingConfirm) ||
+              editingHeard
               ? "max-h-[68%]"
               : hasCaptionArea
                 ? "max-h-[60%]"
                 : "max-h-[54%]"
-          } ${
-            isSafety
+            } ${isSafety
               ? "border-[#9E1629] bg-rose text-white"
               : "border-indigo bg-white text-[#1A1F36]"
-          }`}
+            }`}
         >
           {/* Compact header row: status/step badge + optional switch task + hide button */}
           <div className="flex items-center justify-between gap-2 pb-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`type-chip rounded-full px-3 py-0.5 font-extrabold ${
-                  isSafety
-                    ? "bg-white text-[#9E1629]"
-                    : "bg-saffron text-[#1A1F36]"
-                }`}
+                className={`type-chip rounded-full px-3 py-0.5 font-extrabold ${isSafety
+                  ? "bg-white text-[#9E1629]"
+                  : "bg-saffron text-[#1A1F36]"
+                  }`}
               >
                 {progressLabel}
               </span>
@@ -215,9 +221,8 @@ export function BottomSheet({
               type="button"
               onClick={onCollapse}
               aria-label="Collapse voice helper"
-              className={`type-chip inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1 font-bold ${
-                isSafety ? "bg-white/20 text-white" : "bg-cream text-indigo"
-              }`}
+              className={`type-chip inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1 font-bold ${isSafety ? "bg-white/20 text-white" : "bg-cream text-indigo"
+                }`}
             >
               <ChevronDown className="h-4 w-4" aria-hidden="true" />
               <span>Hide</span>
@@ -233,15 +238,30 @@ export function BottomSheet({
               </div>
             )}
             <p className="type-instruction leading-snug">{instructionText}</p>
+            {mode === "idle" && !showGuideChips && !isSafety && (
+              <p className="type-meta mt-0.5 font-semibold text-[#475569]">
+                Ask for step-by-step phone help in your language, or say
+                &quot;help&quot; anytime.
+              </p>
+            )}
             {showEnglishSub && (
               <p
-                className={`type-meta mt-0.5 font-medium ${
-                  isSafety ? "text-white/90" : "text-[#475569]"
-                }`}
+                className={`type-meta mt-0.5 font-medium ${isSafety ? "text-white/90" : "text-[#475569]"
+                  }`}
               >
                 {englishSubtitle}
               </p>
             )}
+            {mode === "idle" &&
+              showGuideChips &&
+              onSelectGuide &&
+              onTellFamily && (
+                <AvailableGuideChips
+                  lang={lang}
+                  onSelectGuide={onSelectGuide}
+                  onTellFamily={onTellFamily}
+                />
+              )}
             {missingVoiceNote && (
               <p className="type-meta mt-1 rounded-xl bg-cream px-2.5 py-1 font-semibold text-indigo">
                 {missingVoiceNote}
@@ -307,12 +327,12 @@ export function BottomSheet({
                 animate={
                   isListening
                     ? {
-                        scale: [1, 1.06, 1],
-                        boxShadow: [
-                          "0 0 0 0 rgba(14, 159, 142, 0.55)",
-                          "0 0 0 12px rgba(14, 159, 142, 0)",
-                        ],
-                      }
+                      scale: [1, 1.06, 1],
+                      boxShadow: [
+                        "0 0 0 0 rgba(14, 159, 142, 0.55)",
+                        "0 0 0 12px rgba(14, 159, 142, 0)",
+                      ],
+                    }
                     : { scale: 1, boxShadow: "0 4px 12px rgba(0, 0, 0, 0.14)" }
                 }
                 transition={
@@ -320,11 +340,10 @@ export function BottomSheet({
                     ? { duration: 1.1, repeat: Infinity }
                     : { duration: 0.2 }
                 }
-                className={`inline-flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-white px-2 py-1.5 font-extrabold shadow-md ${
-                  isListening
-                    ? "bg-teal text-[#062B27]"
-                    : "bg-indigo text-white"
-                }`}
+                className={`inline-flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-white px-2 py-1.5 font-extrabold shadow-md ${isListening
+                  ? "bg-teal text-[#062B27]"
+                  : "bg-indigo text-white"
+                  }`}
               >
                 <Mic className="h-5 w-5" aria-hidden="true" />
                 <span className="text-[14px] leading-tight">

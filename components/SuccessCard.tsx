@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 
 interface SuccessCardProps {
   onRestart: () => void;
+  inline?: boolean;
 }
 
 const CONFETTI_PIECES = [
@@ -21,7 +22,7 @@ const CONFETTI_PIECES = [
   { x: 58, y: -35, color: "#FFF8EE", delay: 0.1 },
 ];
 
-export function SuccessCard({ onRestart }: SuccessCardProps) {
+export function SuccessCard({ onRestart, inline = false }: SuccessCardProps) {
   return (
     <motion.section
       aria-label="Success card"
@@ -29,7 +30,11 @@ export function SuccessCard({ onRestart }: SuccessCardProps) {
       animate={{ y: 0 }}
       exit={{ y: "100%" }}
       transition={{ type: "spring", damping: 24, stiffness: 240 }}
-      className="absolute inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 overflow-hidden rounded-t-3xl border-t-4 border-[#062B27] bg-teal px-5 py-5 text-center text-[#062B27] shadow-2xl"
+      className={`${
+        inline
+          ? "relative w-full rounded-3xl border-2 border-[#062B27]"
+          : "absolute inset-x-0 bottom-0 z-40 rounded-t-3xl border-t-4 border-[#062B27]"
+      } flex flex-col items-center gap-3 overflow-hidden bg-teal px-5 py-5 text-center text-[#062B27] shadow-2xl`}
     >
       <div className="relative flex items-center justify-center pt-2">
         {CONFETTI_PIECES.map((piece, idx) => (

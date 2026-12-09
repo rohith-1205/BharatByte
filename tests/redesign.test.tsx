@@ -277,7 +277,7 @@ describe("BharatByte redesigned workspace", () => {
     });
     expect(
       within(sheet).getByText(
-        "Tap the mic and ask about Swiggy address, WhatsApp video call, or Uber."
+        "Tap the mic and tell me what you need help with."
       )
     ).toBeInTheDocument();
 

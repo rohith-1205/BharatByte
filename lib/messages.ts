@@ -106,6 +106,16 @@ export const MESSAGES = {
     ta: "WhatsApp-லும் அனுப்பவும்",
     hi: "WhatsApp पर भी भेजें",
   },
+  unknownTask: {
+    en: "I don't know that task yet. I can help with these:",
+    ta: "அந்த வேலை எனக்கு இன்னும் தெரியாது. இவற்றில் நான் உதவ முடியும்:",
+    hi: "मुझे अभी यह काम नहीं आता। मैं इन कामों में मदद कर सकता हूँ:",
+  },
+  availableTasks: {
+    en: "I can help with these:",
+    ta: "இவற்றில் நான் உதவ முடியும்:",
+    hi: "मैं इन कामों में मदद कर सकता हूँ:",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {

@@ -20,6 +20,7 @@ interface SafetyCardProps {
   paired?: boolean;
   guideId?: string | null;
   stepId?: string | null;
+  inline?: boolean;
   onContinue: () => void;
   onFallbackToHandoff?: () => void;
 }
@@ -40,6 +41,7 @@ export function SafetyCard({
   paired = false,
   guideId = null,
   stepId = null,
+  inline = false,
   onContinue,
   onFallbackToHandoff,
 }: SafetyCardProps) {
@@ -80,7 +82,11 @@ export function SafetyCard({
       animate={{ y: 0 }}
       exit={{ y: "100%" }}
       transition={{ type: "spring", damping: 26, stiffness: 250 }}
-      className="absolute inset-x-0 bottom-0 z-40 flex max-h-[88%] flex-col gap-4 overflow-y-auto rounded-t-3xl border-t-4 border-[#9E1629] bg-rose p-5 text-white shadow-2xl"
+      className={`${
+        inline
+          ? "relative w-full rounded-3xl border-2 border-[#9E1629]"
+          : "absolute inset-x-0 bottom-0 z-40 max-h-[88%] rounded-t-3xl border-t-4 border-[#9E1629]"
+      } flex flex-col gap-4 overflow-y-auto bg-rose p-5 text-white shadow-2xl`}
     >
       <div className="flex items-start gap-3">
         <ShieldCheck className="mt-1 h-9 w-9 shrink-0 text-white" aria-hidden="true" />

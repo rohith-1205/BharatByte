@@ -41,6 +41,7 @@ interface FamilyHandoffProps {
   paired?: boolean;
   guideId?: string | null;
   stepId?: string | null;
+  inline?: boolean;
   contactName: string;
   contactPhone: string;
   contactConsent: boolean;
@@ -80,6 +81,7 @@ export function FamilyHandoff({
   paired = false,
   guideId = null,
   stepId = null,
+  inline = false,
   contactName,
   contactPhone,
   contactConsent,
@@ -125,7 +127,11 @@ export function FamilyHandoff({
       animate={{ y: 0 }}
       exit={{ y: "100%" }}
       transition={{ type: "spring", damping: 26, stiffness: 250 }}
-      className="absolute inset-x-0 bottom-0 z-40 flex max-h-[85%] flex-col gap-4 overflow-y-auto rounded-t-3xl border-t-4 border-teal bg-white p-5 text-[#1A1F36] shadow-2xl"
+      className={`${
+        inline
+          ? "relative w-full rounded-3xl border-2 border-teal"
+          : "absolute inset-x-0 bottom-0 z-40 max-h-[85%] rounded-t-3xl border-t-4 border-teal"
+      } flex flex-col gap-4 overflow-y-auto bg-white p-5 text-[#1A1F36] shadow-2xl`}
     >
       <div className="flex items-center gap-3">
         <MessageCircle className="h-7 w-7 text-[#0A6E62]" aria-hidden="true" />
