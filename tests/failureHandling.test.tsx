@@ -14,7 +14,7 @@ import {
   resetSarvamWarningState,
   speak,
 } from "@/lib/speech";
-import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 
 describe("Failure handling", () => {
   beforeEach(() => {
@@ -51,7 +51,7 @@ describe("Failure handling", () => {
       )
     );
 
-    render(<HomePage />);
+    render(<PracticePage />);
 
     expect(
       screen.getByText(
@@ -100,7 +100,7 @@ describe("Failure handling", () => {
     (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition =
       DeniedRecognition;
 
-    render(<HomePage />);
+    render(<PracticePage />);
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })
     );
@@ -150,7 +150,7 @@ describe("Failure handling", () => {
         abort() {}
       };
 
-    render(<HomePage />);
+    render(<PracticePage />);
 
     // Switch to Tamil (device only has en-US voice)
     fireEvent.click(screen.getByRole("button", { name: "தமிழ்" }));
@@ -175,7 +175,7 @@ describe("Failure handling", () => {
       )
     );
 
-    render(<HomePage />);
+    render(<PracticePage />);
 
     // Start guiding via text fallback (SpeechRecognition is absent in jsdom)
     fireEvent.change(screen.getByPlaceholderText("Type what you want to say"), {

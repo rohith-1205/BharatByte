@@ -7,7 +7,7 @@ All instructions come from fixed versioned JSON guides (`guides/*.json`), all sc
 
 ```mermaid
 flowchart TD
-    user["User (Voice, Typed Fallback, or Demo)"] --> rec["Client Recorder / Web Speech (lib/recorder.ts, lib/speech.ts)"]
+    user["User (Voice or Typed Fallback)"] --> rec["Client Recorder / Web Speech (lib/recorder.ts, lib/speech.ts)"]
     rec --> stt{"SARVAM_API_KEY set?"}
     stt -- "Yes" --> sarvamStt["Sarvam Saaras STT (/api/stt + redact)"]
     stt -- "No / Fallback" --> browserStt["Browser SpeechRecognition (lib/speech.ts)"]
@@ -21,12 +21,10 @@ flowchart TD
     llm --> engine
     screenshot["Optional Screenshot (/api/vision -> redacted visible_words)"] --> engine
     engine --> guides["Fixed Guide JSON (guides/*.json)"]
-    guides --> tts{"SARVAM_API_KEY / Demo Audio?"}
-    tts -- "Demo Audio" --> demoAudio["Pre-generated Bulbul Audio (public/demo/audio)"]
+    guides --> tts{"SARVAM_API_KEY set?"}
     tts -- "Sarvam Key" --> sarvamTts["Sarvam Bulbul TTS (/api/tts + ttsCache)"]
     tts -- "Keyless / Fallback" --> browserTts["Browser speechSynthesis"]
-    demoAudio --> ui["PhoneFrame, BottomSheet & Anonymous Pilot Logger (lib/pilot.ts)"]
-    sarvamTts --> ui
+    sarvamTts --> ui["Elder home (/), Practice screens (/practice) & Anonymous Pilot Logger (lib/pilot.ts)"]
     browserTts --> ui
 ```
 

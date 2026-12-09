@@ -23,7 +23,7 @@ const speechMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/speech", () => speechMocks);
 
-import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 import { buildAlertSummary } from "@/lib/alerts/summary";
 import type { GuideV2 } from "@/lib/contracts/guide";
 import {
@@ -123,7 +123,7 @@ describe("Elder runtime family guides + offline cache", () => {
       })
     );
 
-    render(<HomePage />);
+    render(<PracticePage />);
 
     // Wait for paired guides sync
     await waitFor(() => {
@@ -135,7 +135,7 @@ describe("Elder runtime family guides + offline cache", () => {
     expect(loadCachedFamilyGuides()).toHaveLength(1);
 
     // Open voice helper -> unknown phrase -> family guide appears with "From your family" badge
-    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open BharatByte voice helper" }));
     const sheet = await screen.findByRole("region", {
       name: "Voice helper sheet",
     });
@@ -262,7 +262,7 @@ describe("Elder runtime family guides + offline cache", () => {
       })
     );
 
-    const view = render(<HomePage />);
+    const view = render(<PracticePage />);
     await waitFor(() => {
       expect(getAllGuides().some((g) => g.guide_id === "fam_yt_songs")).toBe(
         true
@@ -287,7 +287,7 @@ describe("Elder runtime family guides + offline cache", () => {
       })
     );
 
-    render(<HomePage />);
+    render(<PracticePage />);
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();

@@ -1,7 +1,6 @@
 /**
  * Live conversation panel styled as a right/left chat thread with BharatByteMark,
- * English subtitles below Tamil/Hindi turns, "Demo" badge without text prefixes,
- * smooth auto-scroll unless the user scrolled up, and an "Under the hood" toggle.
+ * English subtitles below Tamil/Hindi turns, smooth auto-scroll unless the user scrolled up, and an "Under the hood" toggle.
  */
 "use client";
 
@@ -22,8 +21,6 @@ export interface TurnTrace {
 export interface TranscriptEntry {
   id: string;
   speaker: "user" | "assistant";
-  speakerLabel?: string;
-  isDemo?: boolean;
   text: string;
   englishSubtitle?: string | null;
   lang: Lang;
@@ -107,8 +104,7 @@ export function TranscriptPanel({
       {entries.length === 0 ? (
         <div className="mt-6 space-y-4">
           <p className="type-body font-medium text-[#1A1F36]/85">
-            Tap the saffron bubble on the phone, pick a story below, or try one
-            of these phrases right now:
+            Tap the orange bubble on the phone, or try one of these phrases:
           </p>
           <div className="flex flex-wrap gap-2">
             {EXAMPLE_CHIPS.map((phrase) => (
@@ -162,18 +158,11 @@ export function TranscriptPanel({
                     <span className="type-body inline-flex items-center gap-2 font-extrabold text-indigo">
                       {!isUser && <BharatByteMark className="h-6 w-6" />}
                       <span>
-                        {isUser
-                          ? (entry.speakerLabel ?? "Kamala said")
-                          : "BharatByte"}
+                        {isUser ? "You said" : "BharatByte"}
                       </span>
                     </span>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {isUser && entry.isDemo && (
-                        <span className="type-meta rounded-full bg-saffron/35 px-2.5 py-0.5 font-extrabold text-[#1A1F36]">
-                          Demo
-                        </span>
-                      )}
                       {!isUser && entry.usedAiAssist && (
                         <span className="type-meta rounded-full bg-saffron/30 px-2.5 py-0.5 font-extrabold text-[#1A1F36]">
                           AI assist

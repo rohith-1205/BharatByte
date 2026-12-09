@@ -1,5 +1,5 @@
 /**
- * Integration tests for the main BharatByte voice experience in app/page.tsx.
+ * Integration tests for the BharatByte voice experience on the practice screens (/practice).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -20,7 +20,7 @@ const speechMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/speech", () => speechMocks);
 
-import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 
 describe("HomePage voice experience", () => {
   beforeEach(() => {
@@ -52,22 +52,12 @@ describe("HomePage voice experience", () => {
   });
 
   it("opens BottomSheet from HelperBubble, keeps spoken step on UI tap, and advances on voice 'done'", async () => {
-    render(<HomePage />);
+    render(<PracticePage />);
 
     expect(
-      screen.getByRole("heading", { name: "BharatByte" })
+      screen.getByRole("heading", { name: "Practice screens" })
     ).toBeInTheDocument();
     expect(screen.getByText("Live Conversation")).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Voice and AI mode status" })
-    );
-    await waitFor(() => {
-      expect(
-        screen.getByText(
-          "Running in free browser-voice mode. Demo mode available."
-        )
-      ).toBeInTheDocument();
-    });
 
     // Open BottomSheet by tapping the floating HelperBubble (generic mic state before choosing an app)
     fireEvent.click(
@@ -124,7 +114,7 @@ describe("HomePage voice experience", () => {
   });
 
   it("wires Repeat, Pause, and Help buttons cleanly", async () => {
-    render(<HomePage />);
+    render(<PracticePage />);
 
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })
@@ -161,7 +151,7 @@ describe("HomePage voice experience", () => {
   });
 
   it("updates step text to the active guide when switching language during WhatsApp and Uber guides", async () => {
-    render(<HomePage />);
+    render(<PracticePage />);
 
     // 1. Start WhatsApp video call guide in English
     fireEvent.click(
@@ -196,7 +186,7 @@ describe("HomePage voice experience", () => {
 
     // 2. Fresh session for Uber guide in English -> switch to Hindi
     cleanup();
-    render(<HomePage />);
+    render(<PracticePage />);
 
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })

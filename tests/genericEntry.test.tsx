@@ -1,6 +1,7 @@
 /**
- * Tests for generic voice entry ("Ask BharatByte"), unknown-task chip routing without
- * storing user text, "show my screen" routing, and the ?mode=elder / standalone layout.
+ * Tests for generic voice entry (home conversation and the practice helper bubble),
+ * unknown-task chip routing without storing user text, "show my screen" routing,
+ * and the elder home layout at "/".
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -30,6 +31,7 @@ vi.mock("@/lib/speech", () => speechMocks);
 vi.mock("@/lib/screen/ocr", () => ocrMocks);
 
 import HomePage from "@/app/page";
+import PracticePage from "@/app/practice/page";
 import { ALL_GUIDES } from "@/lib/guides";
 
 describe("Generic voice entry and elder home layout", () => {
@@ -62,25 +64,28 @@ describe("Generic voice entry and elder home layout", () => {
     window.history.pushState({}, "", "/");
   });
 
-  it("idle prompt, Ask BharatByte card, and Voice Helper starting state mention no app names", async () => {
+  it("home idle prompt and the practice Voice Helper starting state mention no app names", async () => {
     localStorage.setItem(
       "bharatbyte_prefs_v1",
-      JSON.stringify({ lang: "en", onboarded: true, demoMode: false })
+      JSON.stringify({ lang: "en", onboarded: true })
     );
 
-    render(<HomePage />);
-
-    const askSection = screen.getByRole("region", { name: "Ask BharatByte" });
-    expect(askSection).toBeInTheDocument();
+    // Home: the conversation shows the generic prompt only
+    const home = render(<HomePage />);
+    const conversation = screen.getByRole("region", { name: "Conversation" });
     expect(
-      within(askSection).getByText(
+      within(conversation).getByText(
         "Tap the mic and tell me what you need help with."
       )
     ).toBeInTheDocument();
-    expect(askSection.textContent).not.toMatch(/Swiggy|WhatsApp|Uber/i);
+    expect(conversation.textContent).not.toMatch(/Swiggy|WhatsApp|Uber/i);
+    home.unmount();
 
-    // Clicking "Ask BharatByte" opens the same voice helper sheet
-    fireEvent.click(within(askSection).getByRole("button", { name: "Ask BharatByte" }));
+    // Practice: the helper bubble opens the same generic voice helper
+    render(<PracticePage />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
     const sheet = await screen.findByRole("region", {
       name: "Voice helper sheet",
     });
@@ -92,11 +97,13 @@ describe("Generic voice entry and elder home layout", () => {
   it("unknown request shows 'I don't know that task yet' + guide chips + Tell my family without storing utterance, and tapping a chip starts that guide", async () => {
     localStorage.setItem(
       "bharatbyte_prefs_v1",
-      JSON.stringify({ lang: "en", onboarded: true, demoMode: false })
+      JSON.stringify({ lang: "en", onboarded: true })
     );
 
-    render(<HomePage />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte" }));
+    render(<PracticePage />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
     const sheet = await screen.findByRole("region", {
       name: "Voice helper sheet",
     });
@@ -151,12 +158,14 @@ describe("Generic voice entry and elder home layout", () => {
   it("Tell my family chip opens handoff and 'show my screen' opens screenshot picker without calling /api/vision", async () => {
     localStorage.setItem(
       "bharatbyte_prefs_v1",
-      JSON.stringify({ lang: "en", onboarded: true, demoMode: false })
+      JSON.stringify({ lang: "en", onboarded: true })
     );
     const inputClickSpy = vi.spyOn(HTMLInputElement.prototype, "click");
 
-    render(<HomePage />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte" }));
+    render(<PracticePage />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open BharatByte voice helper" })
+    );
     const sheet = await screen.findByRole("region", {
       name: "Voice helper sheet",
     });
@@ -186,11 +195,10 @@ describe("Generic voice entry and elder home layout", () => {
     ).toBeInTheDocument();
   });
 
-  it("?mode=elder hides marketing sections and phone frame, shows Connected badge, large mic, full-width conversation, and 3 quick buttons", async () => {
-    window.history.pushState({}, "", "/?mode=elder");
+  it("home shows no phone frame, plus the Connected badge, large mic, conversation, and 3 quick buttons", async () => {
     localStorage.setItem(
       "bharatbyte_prefs_v1",
-      JSON.stringify({ lang: "en", onboarded: true, demoMode: false })
+      JSON.stringify({ lang: "en", onboarded: true })
     );
 
     vi.stubGlobal(
@@ -219,11 +227,10 @@ describe("Generic voice entry and elder home layout", () => {
 
     render(<HomePage />);
 
-    // Marketing hero, feature chips, demo panel, footer, and phone simulator are hidden
+    // The simulated phone and its helper bubble are not on the home page
     await waitFor(() => {
-      expect(screen.queryByRole("region", { name: "Hero introduction" })).toBeNull();
+      expect(screen.queryByLabelText("Simulated phone screen")).toBeNull();
     });
-    expect(screen.queryByRole("region", { name: "Demo stories" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Open BharatByte voice helper" })).toBeNull();
 
     // Connected badge (when paired), large mic, Repeat/Done/Help, and 3 quick buttons visible

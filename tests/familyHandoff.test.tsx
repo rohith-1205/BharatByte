@@ -1,5 +1,5 @@
 /**
- * Unit tests for FamilyHandoff scam messaging and demo preview without saved contact.
+ * Unit tests for FamilyHandoff scam messaging and the prompt shown without a saved contact.
  */
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
@@ -8,7 +8,7 @@ import {
   FamilyHandoff,
 } from "@/components/FamilyHandoff";
 
-describe("FamilyHandoff scam messages and demo preview", () => {
+describe("FamilyHandoff scam messages and missing contact", () => {
   it("formats scam handoff messages in en, ta, and hi without app step leakage", () => {
     const enMsg = buildHandoffMessage("en", "Swiggy", "Swiggy home screen", "scam");
     expect(enMsg).toContain("OTP");
@@ -25,33 +25,12 @@ describe("FamilyHandoff scam messages and demo preview", () => {
     expect(stuckMsg).toContain("saved addresses screen");
   });
 
-  it("shows Priya (demo) and demo disclaimer without wa.me link when demoMode is true and no contact is saved", () => {
+  it("shows No saved family contact prompt when no contact is saved", () => {
     render(
       <FamilyHandoff
         lang="en"
         stepName="x"
         situation="scam"
-        demoMode
-        contactName=""
-        contactPhone=""
-        contactConsent={false}
-        onCancel={vi.fn()}
-        onOpenSettings={vi.fn()}
-      />
-    );
-
-    expect(screen.getByText(/Priya \(demo\)/)).toBeInTheDocument();
-    expect(screen.getByText(/nothing is sent/i)).toBeInTheDocument();
-    expect(screen.queryByRole("link")).toBeNull();
-  });
-
-  it("shows No saved family contact prompt when demoMode is false and no contact is saved", () => {
-    render(
-      <FamilyHandoff
-        lang="en"
-        stepName="x"
-        situation="scam"
-        demoMode={false}
         contactName=""
         contactPhone=""
         contactConsent={false}
@@ -61,5 +40,7 @@ describe("FamilyHandoff scam messages and demo preview", () => {
     );
 
     expect(screen.getByText(/No saved family contact/i)).toBeInTheDocument();
+    // No WhatsApp link without a saved contact and consent.
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

@@ -37,7 +37,7 @@ export function PhoneFrame({
   screen,
   highlightTarget,
   contextLabel = "Ready to help",
-  subtitleLabel = "Simulated app for demonstration",
+  subtitleLabel = "Practice screen, no real account",
   appName = "your app",
   hasBottomOverlay = false,
   onScreenChange,

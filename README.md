@@ -4,7 +4,7 @@
 
 **Fewer "How do I do this?" calls. More "How are you?" calls.** A voice-first web helper that talks elderly Indians through everyday phone tasks in Tamil, Hindi, English, or mixed speech, warns them about scams, and drafts a WhatsApp message to family only when asked.
 
-**Live demo:** [https://bharatbyte-gamma.vercel.app](https://bharatbyte-gamma.vercel.app) · **Repository:** [https://github.com/rohith-1205/BharatByte](https://github.com/rohith-1205/BharatByte)
+**Live site:** [https://bharatbyte-gamma.vercel.app](https://bharatbyte-gamma.vercel.app) · **Repository:** [https://github.com/rohith-1205/BharatByte](https://github.com/rohith-1205/BharatByte)
 
 ---
 
@@ -18,8 +18,8 @@ docker compose up --build
 
 Open **http://localhost:3000** in **Google Chrome**. Works out of the box **with no `.env` file and no API keys**.
 
-- **Try a demo story (~37 sec for Kamala):** Click **Watch it help Kamala** in the hero or **Try demo** in the header to play pre-generated Sarvam Bulbul audio in **Tamil**, **Hindi**, **Mixed English**, or **Scam**—no microphone needed.
-- **Try live voice:** Tap **Try it with your voice** (or the floating saffron **Help** bubble), tap **Speak**, and say `"Swiggy address maathanum"`, `"पता बदलना है"`, `"Amma-ku video call pannanum"`, or `"Uber cab book"`.
+- **Home (`/`):** tap the big **Tap to speak** button and say what you need, or use **Show my screen**, **Tell my family** and **What can you help with?**.
+- **Practice screens (`/practice`):** simulated Swiggy, WhatsApp and Uber screens with the floating helper bubble. Tap the bubble, tap **Speak**, and say `"Swiggy address maathanum"`, `"पता बदलना है"`, `"Amma-ku video call pannanum"`, or `"Uber cab book"`.
 - **Local dev without Docker:** `npm ci && npm run dev` (`npm test` for tests, `npm run eval` for automated text evaluation).
 
 ---
@@ -61,7 +61,7 @@ Live microphone speech recognition accuracy across accents, speaker age groups, 
 
 - **Simulated screens:** Swiggy, WhatsApp, and Uber UIs ([`components/PhoneFrame.tsx`](components/PhoneFrame.tsx) and [`components/screens/`](components/screens)) are interactive React simulations—BharatByte does not read or control real third-party Android/iOS apps.
 - **User describes the screen:** Outside the optional **Share a screenshot** recovery option, screen recovery depends on the user describing visible button words on their screen.
-- **Voice quality varies by device:** Browser Web Speech recognition and `speechSynthesis` voices vary across devices, browsers, and operating systems (Google Chrome recommended; typed fallback and pre-generated demo audio work everywhere).
+- **Voice quality varies by device:** Browser Web Speech recognition and `speechSynthesis` voices vary across devices, browsers, and operating systems (Google Chrome recommended; the typed fallback works everywhere).
 - **Language scope:** Tested in Tamil (`ta`), Hindi (`hi`), and English (`en`), including mixed Tanglish and Hinglish; native speakers should review Tamil/Hindi copy before wide rollout.
 
 ---
@@ -90,7 +90,7 @@ Built by voice with Wispr Flow
 | Capability | Keyless Mode (Default — 0 keys) | Enhanced Mode (`SARVAM_API_KEY` + optional `LLM_API_KEY`) |
 | :--- | :--- | :--- |
 | **Speech-to-Text (STT)** | Browser Web Speech API (`SpeechRecognition`) + typed fallback bar | Adaptive noise-calibrated `MediaRecorder` (`lib/recorder.ts`) -> Sarvam Saaras (`/api/stt`), auto-falls back to browser STT on failure |
-| **Text-to-Speech (TTS)** | Browser `speechSynthesis` + pre-generated Sarvam demo audio | Sarvam Bulbul (`/api/tts`) with in-memory cache (`lib/ttsCache.ts`), auto-falls back to browser TTS on failure |
+| **Text-to-Speech (TTS)** | Browser `speechSynthesis` | Sarvam Bulbul (`/api/tts`) with in-memory cache (`lib/ttsCache.ts`), auto-falls back to browser TTS on failure |
 | **Command & Guide Matching** | Deterministic rule engine (`lib/commands.ts`, `lib/router.ts`, `lib/matcher.ts`) | Same rules run **first**; `/api/interpret` (`anthropic` or `gemini`, Zod-validated JSON) helps only if rules cannot decide |
 | **Screen Recovery** | User describes buttons -> keyword step matcher + either/or clarify | Same + optional **Share a screenshot** button (`/api/vision`) extracts visible button words into step matching |
 | **Safety & Redaction** | Code rules (`lib/safety.ts`) + OTP/PIN redaction (`lib/redact.ts`) | Identical deterministic code rules & redaction always run first; **AI never decides safety or writes instructions** |
@@ -105,12 +105,12 @@ Every turn enforces the invariant: **"the AI interprets; our code decides."** Se
 
 ## Project Structure & Checks
 
-- `app/` — Main UI (`page.tsx`), Pilot results dashboard (`pilot/page.tsx`), and API routes (`api/health`, `api/status`, `api/stt`, `api/tts`, `api/interpret`, `api/vision`).
-- `components/` — Voice sheet, draggable bubble, onboarding, autosaving settings, safety card, family handoff, demo panel, pilot consent, debug panel, and simulated phone screens (`components/screens/`).
-- `lib/` — Deterministic engine, router, commands, safety, redaction, speech/recorder wrappers, audio teardown (`stopAll.ts`), LLM schema/client, TTS cache, demo audio manifest, preferences, and anonymous pilot logger.
+- `app/` — Elder home (`page.tsx`), practice screens (`practice/page.tsx`), family dashboard (`family/`), pairing (`connect/`), screen help (`screen/`), Pilot results dashboard (`pilot/page.tsx`), and API routes (`api/health`, `api/status`, `api/stt`, `api/tts`, `api/interpret`, `api/vision`).
+- `components/` — The shared app (`BharatByteApp.tsx`), elder home, top bar, side panel, voice sheet, draggable bubble, onboarding, autosaving settings, safety card, family handoff, pilot consent, debug panel (`?debug=1`), and simulated phone screens (`components/screens/`).
+- `lib/` — Deterministic engine, router, commands, safety, redaction, speech/recorder wrappers, audio teardown (`stopAll.ts`), LLM schema/client, TTS cache, preferences, and anonymous pilot logger.
 - `guides/` — Fixed JSON guides (`swiggy_change_address.json`, `whatsapp_video_call.json`, `uber_book_ride.json`).
 - `eval/` — Automated evaluation corpus (`phrases.json`), runner (`run-eval.ts`), generated results (`results.md`), and manual voice sheet (`voice-sheet.md`).
-- `tests/` — Vitest suite (**107 tests across 27 files**).
+- `tests/` — Vitest suite (`npm test`).
 
 ```bash
 npx tsc --noEmit

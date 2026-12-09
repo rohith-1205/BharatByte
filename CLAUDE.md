@@ -42,7 +42,7 @@ Utterance pipeline (orchestrated by `lib/engine.ts`, see `docs/architecture.md`)
 3. `checkSafety` (`lib/safety.ts`) — situational combos only (`otp_pin`, `remote_app`, `money_pressure`); a hit shows the rose `SafetyCard` and short-circuits.
 4. Active-guide command matching (`lib/commands.ts`) and screen-word matching, then `detectGuide` (`lib/router.ts`) across guides; fuzzy matching via `lib/matcher.ts` + Unicode-preserving `lib/normalize.ts`.
 5. Only if no rule matches and an LLM is configured: `/api/interpret` (Zod schema in `lib/interpretSchema.ts`) returns a classification the engine then validates.
-6. Reply text from guides is spoken via demo audio, Sarvam TTS (`/api/tts`), or browser `speechSynthesis`.
+6. Reply text from guides is spoken via Sarvam TTS (`/api/tts`) or browser `speechSynthesis`.
 
 Other subsystems:
 - **Simulated phone** — `components/PhoneFrame.tsx` + `components/screens/` are React simulations of third-party apps; the engine highlights targets via `HighlightWrap`.

@@ -1,7 +1,7 @@
 /**
- * Central audio, speech, microphone, and demo-timer teardown utility.
+ * Central audio, speech and microphone teardown utility.
  * Ensures Chrome's process-wide speechSynthesis queue, HTMLAudioElements,
- * object URLs, SpeechRecognition, MediaRecorder/mic tracks, and demo timers
+ * object URLs, SpeechRecognition and MediaRecorder/mic tracks
  * are cancelled immediately on tab close, visibility hide, pause, or new turns.
  */
 
@@ -21,17 +21,10 @@ export interface TrackedRecorderEntry {
   cleanup?: () => void;
 }
 
-interface TrackedDemoTimer {
-  id: ReturnType<typeof setTimeout>;
-  onClear?: () => void;
-}
-
 const activeAudioEntries = new Set<TrackedAudioEntry>();
 const activeObjectUrls = new Set<string>();
 const activeRecognitions = new Set<TrackedRecognition>();
 const activeRecorders = new Set<TrackedRecorderEntry>();
-const demoTimers = new Map<ReturnType<typeof setTimeout>, TrackedDemoTimer>();
-const demoCancelHandlers = new Set<() => void>();
 const extraStopHandlers = new Set<() => void>();
 
 let speakEpoch = 0;
@@ -119,29 +112,6 @@ export function registerRecorder(entry: TrackedRecorderEntry): () => void {
 }
 
 /**
- * Registers a demo delay timer so stopAllAudio() clears it immediately.
- */
-export function registerDemoTimer(
-  id: ReturnType<typeof setTimeout>,
-  onClear?: () => void
-): () => void {
-  demoTimers.set(id, { id, onClear });
-  return () => {
-    demoTimers.delete(id);
-  };
-}
-
-/**
- * Registers a callback that cancels the active demo run state.
- */
-export function registerDemoCancel(handler: () => void): () => void {
-  demoCancelHandlers.add(handler);
-  return () => {
-    demoCancelHandlers.delete(handler);
-  };
-}
-
-/**
  * Registers an extra cleanup handler (e.g. speech module teardown).
  */
 export function registerStopHandler(handler: () => void): () => void {
@@ -153,7 +123,7 @@ export function registerStopHandler(handler: () => void): () => void {
 
 /**
  * Cancels any playing or queued speech (speechSynthesis + HTMLAudioElements + object URLs)
- * without tearing down demo scenario loops; safe to call before each new speak().
+ * without stopping the microphone; safe to call before each new speak().
  */
 export function cancelQueuedSpeech(): void {
   advanceSpeakEpoch();
@@ -208,7 +178,7 @@ export function cancelQueuedSpeech(): void {
 
 /**
  * Stops ALL audio, speech synthesis, speech recognition, MediaRecorder & mic tracks,
- * object URLs, and demo timers/scenarios immediately.
+ * and object URLs immediately.
  */
 export function stopAllAudio(): void {
   if (isStoppingAll) return;
@@ -246,24 +216,6 @@ export function stopAllAudio(): void {
       }
     }
     activeRecorders.clear();
-
-    for (const timer of Array.from(demoTimers.values())) {
-      clearTimeout(timer.id);
-      try {
-        timer.onClear?.();
-      } catch {
-        // Ignore timer callback errors.
-      }
-    }
-    demoTimers.clear();
-
-    for (const cancelDemo of Array.from(demoCancelHandlers)) {
-      try {
-        cancelDemo();
-      } catch {
-        // Ignore cancel errors.
-      }
-    }
 
     for (const handler of Array.from(extraStopHandlers)) {
       try {

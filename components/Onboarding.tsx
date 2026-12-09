@@ -102,7 +102,7 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
               type="text"
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
-              placeholder="e.g. Priya (Daughter)"
+              placeholder="e.g. Meena (daughter)"
               className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-cream px-4 text-[18px]"
             />
           </div>
