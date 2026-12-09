@@ -93,15 +93,19 @@ describe("HomePage voice experience", () => {
         expect.objectContaining({ onMissingVoice: expect.any(Function) })
       );
     });
-    expect(
-      document
-        .getElementById("location_header")
-        ?.closest("[data-highlighted='true']")
-    ).not.toBeNull();
+    // Wait until the simulated Swiggy screen has rendered the highlighted target.
+    // (A plain `?.closest(...)` check silently passes when the element is missing,
+    // which made this test flaky on slower CI machines.)
+    const locationHeader = await waitFor(() => {
+      const el = document.getElementById("location_header");
+      expect(el).not.toBeNull();
+      expect(el!.closest("[data-highlighted='true']")).not.toBeNull();
+      return el!;
+    });
 
     // Tapping inside the simulated app advances the UI screen ONLY;
     // the spoken step remains Step 1 of 4 until the user says "done".
-    fireEvent.click(document.getElementById("location_header")!);
+    fireEvent.click(locationHeader);
     expect(
       await screen.findByRole("heading", { name: "Select a location" })
     ).toBeInTheDocument();
