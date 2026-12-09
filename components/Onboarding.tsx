@@ -23,6 +23,9 @@ const ONBOARDING_LANGS: Array<{ code: Lang; label: string }> = [
 
 export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
   const [lang, setLang] = useState<Lang>(initialPrefs.lang);
+  const [largerText, setLargerText] = useState<boolean>(
+    initialPrefs.largerText
+  );
   const [contactName, setContactName] = useState(initialPrefs.contactName);
   const [contactPhone, setContactPhone] = useState(initialPrefs.contactPhone);
   const [contactConsent, setContactConsent] = useState(
@@ -35,9 +38,21 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
       ...initialPrefs,
       onboarded: true,
       lang,
+      largerText,
       contactName: contactName.trim(),
       contactPhone: contactPhone.trim(),
       contactConsent,
+    };
+    savePrefs(updated);
+    onComplete(updated);
+  }
+
+  function handleSkip() {
+    const updated: UserPrefs = {
+      ...initialPrefs,
+      onboarded: true,
+      lang,
+      largerText,
     };
     savePrefs(updated);
     onComplete(updated);
@@ -84,6 +99,17 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
             );
           })}
         </div>
+
+        <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-indigo/15 bg-white px-4 py-3 text-[18px] font-bold">
+          <span>Larger text (1.25x scale)</span>
+          <input
+            type="checkbox"
+            aria-label="Larger text"
+            checked={largerText}
+            onChange={(e) => setLargerText(e.target.checked)}
+            className="h-6 w-6 shrink-0 accent-indigo"
+          />
+        </label>
 
         <div className="space-y-3 rounded-2xl border-2 border-indigo/15 bg-white p-4">
           <p className="text-[18px] font-extrabold text-indigo">
@@ -138,13 +164,23 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
           </label>
         </div>
 
-        <button
-          type="submit"
-          className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-6 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow"
-        >
-          <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-          <span>Start BharatByte</span>
-        </button>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={handleSkip}
+            className="inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl border-2 border-indigo/25 bg-white px-5 py-3 text-[18px] font-bold text-indigo"
+          >
+            Skip for now
+          </button>
+
+          <button
+            type="submit"
+            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-6 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow"
+          >
+            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+            <span>Start BharatByte</span>
+          </button>
+        </div>
       </form>
     </div>
   );

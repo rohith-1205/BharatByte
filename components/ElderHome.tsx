@@ -1,12 +1,13 @@
 /**
- * Elder home shown at "/": the "Connected to <family>" badge when paired, one very
- * large mic, the conversation (instruction, English subtitle, Repeat / Done / Help)
- * and three quick help buttons. Safety, family hand-off and success cards appear inline.
+ * Elder-first standalone layout for installed PWA (`display-mode: standalone`) or `?mode=elder`.
+ * Hides marketing hero, feature chips, demo panel, footer, and simulated phone frame,
+ * surfacing a large mic, full-width conversation controls, and three quick help buttons.
  */
 "use client";
 
 import { useState } from "react";
 import {
+  ArrowLeft,
   BookOpen,
   Camera,
   Check,
@@ -55,10 +56,9 @@ interface ElderHomeProps {
   speechSupported: boolean;
   micDenied: boolean;
   showGuideChips: boolean;
-  /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
-  teachRequestText?: string | null;
   safetyReason: SafetyReason | null;
   scamFlagged: boolean;
+  demoMode: boolean;
   paired: boolean;
   activeAppName: string;
   stepName: string;
@@ -71,6 +71,7 @@ interface ElderHomeProps {
   contactConsent: boolean;
   onMicTap: () => void;
   onDone: () => void;
+  onBack?: () => void;
   onRepeat: () => void;
   onHelp: () => void;
   onSubmitText: (text: string) => void;
@@ -107,9 +108,9 @@ export function ElderHome({
   speechSupported,
   micDenied,
   showGuideChips,
-  teachRequestText = null,
   safetyReason,
   scamFlagged,
+  demoMode,
   paired,
   activeAppName,
   stepName,
@@ -122,6 +123,7 @@ export function ElderHome({
   contactConsent,
   onMicTap,
   onDone,
+  onBack,
   onRepeat,
   onHelp,
   onSubmitText,
@@ -148,6 +150,10 @@ export function ElderHome({
     mode === "idle" || totalSteps <= 0
       ? "Voice Helper"
       : `Step ${Math.min(stepIndex + 1, totalSteps)} of ${totalSteps}`;
+  const showBackButton =
+    Boolean(onBack) &&
+    totalSteps > 0 &&
+    (mode === "guiding" || mode === "awaiting_screen");
   const handoffSituation: HandoffSituation = scamFlagged ? "scam" : "stuck";
 
   function startEditing(initialText: string) {
@@ -166,7 +172,7 @@ export function ElderHome({
   return (
     <div
       aria-label="Elder home"
-      className="w-full space-y-6"
+      className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6"
     >
       {/* Connected family status badge */}
       {connectedFamilyName && (
@@ -187,20 +193,19 @@ export function ElderHome({
           animate={
             isListening
               ? {
-                  scale: [1, 1.04, 1],
-                  boxShadow: [
-                    "0 0 0 0 rgba(14, 159, 142, 0.45)",
-                    "0 0 0 18px rgba(14, 159, 142, 0)",
-                  ],
-                }
+                scale: [1, 1.04, 1],
+                boxShadow: [
+                  "0 0 0 0 rgba(14, 159, 142, 0.45)",
+                  "0 0 0 18px rgba(14, 159, 142, 0)",
+                ],
+              }
               : { scale: 1, boxShadow: "0 8px 20px rgba(43, 58, 143, 0.16)" }
           }
           transition={
             isListening ? { duration: 1.1, repeat: Infinity } : { duration: 0.2 }
           }
-          className={`flex min-h-[96px] w-full max-w-md items-center justify-center gap-4 rounded-3xl border-4 border-white px-8 py-5 text-[calc(24px*var(--text-scale))] font-extrabold shadow-xl ${
-            isListening ? "bg-teal text-[#062B27]" : "bg-saffron text-[#1A1F36]"
-          }`}
+          className={`flex min-h-[96px] w-full max-w-md items-center justify-center gap-4 rounded-3xl border-4 border-white px-8 py-5 text-[calc(24px*var(--text-scale))] font-extrabold shadow-xl ${isListening ? "bg-teal text-[#062B27]" : "bg-saffron text-[#1A1F36]"
+            }`}
         >
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-indigo text-white">
             <Mic className="h-8 w-8" aria-hidden="true" />
@@ -358,6 +363,7 @@ export function ElderHome({
           appName={activeAppName}
           stepName={stepName}
           situation={handoffSituation}
+          demoMode={demoMode}
           paired={paired}
           guideId={guideId}
           stepId={stepId}
@@ -404,7 +410,6 @@ export function ElderHome({
               lang={lang}
               onSelectGuide={onSelectGuide}
               onTellFamily={onTellFamily}
-              teachRequestText={teachRequestText}
             />
           )}
 
@@ -417,7 +422,11 @@ export function ElderHome({
               onHelp={onHelp}
             />
           ) : (
-            <div className="grid grid-cols-3 gap-3 pt-1">
+            <div
+              className={`grid gap-3 pt-1 ${
+                showBackButton ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
+              }`}
+            >
               <button
                 type="button"
                 onClick={onRepeat}
@@ -435,6 +444,17 @@ export function ElderHome({
                 <Check className="h-5 w-5" aria-hidden="true" />
                 <span>Done</span>
               </button>
+
+              {showBackButton && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-cream px-3 py-2 text-[18px] font-bold text-[#1A1F36]"
+                >
+                  <ArrowLeft className="h-5 w-5 text-indigo" aria-hidden="true" />
+                  <span>Back</span>
+                </button>
+              )}
 
               <button
                 type="button"

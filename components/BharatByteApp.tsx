@@ -1127,15 +1127,17 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       : currentStep
         ? SCREEN_NAMES[currentStep.screen][engineState.lang]
         : SCREEN_NAMES[uiScreen][engineState.lang];
+  const useGenericCompletion =
+    Boolean(activeGuide) && (isFamilyGuide || !isPractice);
   const familyCompletionMessage =
-    isFamilyGuide && activeGuide
+    useGenericCompletion && activeGuide
       ? formatGenericCompletion(
-        engineState.lang,
-        activeGuide.title[engineState.lang],
-        activeAppName
-      )
+          engineState.lang,
+          activeGuide.title[engineState.lang],
+          activeAppName
+        )
       : undefined;
-  const familyCompletionActionLabel = isFamilyGuide
+  const familyCompletionActionLabel = useGenericCompletion
     ? "Back to home"
     : undefined;
   const shortTask = activeGuide
@@ -1546,6 +1548,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 contactConsent={prefs.contactConsent}
                 onMicTap={() => void handleMicTap()}
                 onDone={() => void processUtterance("done", 1.0)}
+                onBack={() => void processUtterance("back", 1.0)}
                 onRepeat={() => void processUtterance("repeat", 1.0)}
                 onHelp={() => void processUtterance("help me", 1.0)}
                 onSubmitText={(text) =>
