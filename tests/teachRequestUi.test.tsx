@@ -5,6 +5,7 @@
  *  - family teach card opens the teach screen prefilled; the AI draft is labelled and
  *    linted, never published without Approve; approving marks the alert seen.
  */
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -14,6 +15,16 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import type { ElderHome } from "@/components/ElderHome";
+import type { FamilyHandoff } from "@/components/FamilyHandoff";
+
+type ExpectFalse<T extends false> = T;
+type _AssertNoDemoModeElderHome = ExpectFalse<
+  "demoMode" extends keyof ComponentProps<typeof ElderHome> ? true : false
+>;
+type _AssertNoDemoModeFamilyHandoff = ExpectFalse<
+  "demoMode" extends keyof ComponentProps<typeof FamilyHandoff> ? true : false
+>;
 
 const speechMocks = vi.hoisted(() => ({
   isRecognitionSupported: vi.fn(() => true),
@@ -30,6 +41,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import FamilyPage from "@/app/family/page";
+import HomePage from "@/app/page";
 import PracticePage from "@/app/practice/page";
 import { setFamilyGuides } from "@/lib/guides";
 
@@ -191,6 +203,32 @@ describe("Elder: Ask my family to teach me", () => {
     expect(
       screen.queryByRole("button", { name: "Ask my family to teach me" }),
     ).not.toBeInTheDocument();
+    expect(calls.some((c) => c.url === "/api/alerts")).toBe(false);
+  });
+
+  it("home ('/') paired: unknown request shows 'Ask my family to teach me' and tapping it previews \"I'll send your family: '<text>'\"", async () => {
+    const calls: FetchCall[] = [];
+    stubElderFetch(true, calls);
+    render(<HomePage />);
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === "/api/elder/me")).toBe(true),
+    );
+
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "pay electricity bill",
+      confidence: 0.95,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+
+    const askBtn = await screen.findByRole("button", {
+      name: "Ask my family to teach me",
+    });
+    fireEvent.click(askBtn);
+
+    expect(screen.getByText("I'll send your family:")).toBeInTheDocument();
+    expect(screen.getByTestId("teach-preview-text")).toHaveTextContent(
+      /^[‘']pay electricity bill[’']$/,
+    );
     expect(calls.some((c) => c.url === "/api/alerts")).toBe(false);
   });
 });

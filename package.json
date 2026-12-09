@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "eval": "tsx eval/run-eval.ts",
     "db:migrate": "tsx scripts/migrate.ts",
-    "postinstall": "node scripts/copy-tesseract.mjs"
+    "postinstall": "node scripts/copy-tesseract.mjs",
+    "check": "npm run lint && npx tsc --noEmit && npm test && npm run eval && npm run build"
   },
   "dependencies": {
     "@fontsource/noto-sans-devanagari": "^5.3.0",
