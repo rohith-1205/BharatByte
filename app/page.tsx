@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Globe,
   Info,
+  Link2,
   MicOff,
   Play,
   Settings as SettingsIcon,
@@ -44,6 +45,7 @@ import {
   type TurnTrace,
 } from "@/components/TranscriptPanel";
 import { detectCommand } from "@/lib/commands";
+import { getElderMe } from "@/lib/familyClient";
 import {
   clearActiveGuide,
   loadActiveGuide,
@@ -160,6 +162,9 @@ export default function HomePage() {
   const [llmSucceeded, setLlmSucceeded] = useState(false);
   const [visionAvailable, setVisionAvailable] = useState(false);
   const [modeInfoOpen, setModeInfoOpen] = useState(false);
+  const [connectedFamilyName, setConnectedFamilyName] = useState<string | null>(
+    null
+  );
   const [screenHelpBlob, setScreenHelpBlob] = useState<Blob | null>(null);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -303,6 +308,13 @@ export default function HomePage() {
         setVisionAvailable(false);
       });
 
+    let elderCheckCancelled = false;
+    void getElderMe().then((res) => {
+      if (!elderCheckCancelled && res.ok) {
+        setConnectedFamilyName(res.data.familyName);
+      }
+    });
+
     const unregisterStopSpeech = registerStopHandler(stopAllSpeech);
     const unregisterDemoCancel = registerDemoCancel(() => {
       demoRunIdRef.current += 1;
@@ -334,6 +346,7 @@ export default function HomePage() {
     }
 
     return () => {
+      elderCheckCancelled = true;
       if (typeof window !== "undefined") {
         window.removeEventListener("pagehide", handlePageHide);
         window.removeEventListener("beforeunload", handleBeforeUnload);
@@ -1083,15 +1096,15 @@ export default function HomePage() {
     (engineState.mode === "guiding" || engineState.mode === "awaiting_screen");
   const sheetInstructionText =
     isGuideActive &&
-    currentStep &&
-    (!displayText || displayText === IDLE_PROMPT[engineState.lang])
+      currentStep &&
+      (!displayText || displayText === IDLE_PROMPT[engineState.lang])
       ? currentStep.instruction_text[engineState.lang]
       : displayText;
   const sheetEnglishText =
     isGuideActive &&
-    currentStep &&
-    engineState.lang !== "en" &&
-    (!displayEnglishText || displayEnglishText === IDLE_PROMPT.en)
+      currentStep &&
+      engineState.lang !== "en" &&
+      (!displayEnglishText || displayEnglishText === IDLE_PROMPT.en)
       ? currentStep.instruction_text.en
       : displayEnglishText;
 
@@ -1186,6 +1199,12 @@ export default function HomePage() {
                     </span>
                   )}
                 </button>
+                {connectedFamilyName && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-teal/50 bg-teal/15 px-3 py-1 text-[13px] font-extrabold text-[#065E53]">
+                    <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Connected to {connectedFamilyName}</span>
+                  </span>
+                )}
               </div>
               <p className="type-meta hidden font-semibold text-[#0A6E62] md:block">
                 Fewer &apos;How do I do this?&apos; calls. More &apos;How are

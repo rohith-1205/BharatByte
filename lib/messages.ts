@@ -81,6 +81,11 @@ export const MESSAGES = {
     ta: "எந்த வேலைக்கு உதவி வேண்டும்?",
     hi: "आपको किस काम में मदद चाहिए?",
   },
+  connectedToFamily: {
+    en: "You are connected to your family",
+    ta: "நீங்கள் உங்கள் குடும்பத்துடன் இணைந்துவிட்டீர்கள்",
+    hi: "आप अपने परिवार से जुड़ गए हैं",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {

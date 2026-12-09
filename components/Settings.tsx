@@ -11,6 +11,7 @@ import {
   Check,
   ClipboardList,
   Globe,
+  Link2,
   Settings as SettingsIcon,
   X,
 } from "lucide-react";
@@ -237,6 +238,26 @@ export function Settings({
             <ClipboardList className="h-5 w-5" aria-hidden="true" />
             <span>Open Pilot Results (/pilot)</span>
           </Link>
+        </div>
+
+        {/* Elder & family pairing entry points */}
+        <div className="space-y-2 rounded-2xl border-2 border-teal/30 bg-cream p-4">
+          <Link
+            href="/connect"
+            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-4 py-2 text-[18px] font-extrabold text-[#062B27]"
+          >
+            <Link2 className="h-5 w-5" aria-hidden="true" />
+            <span>Connect to family</span>
+          </Link>
+
+          <div className="text-center">
+            <Link
+              href="/family"
+              className="inline-flex min-h-[44px] items-center justify-center px-3 py-1 text-[16px] font-bold text-indigo underline underline-offset-4"
+            >
+              I&apos;m a family member
+            </Link>
+          </div>
         </div>
 
         {/* Sarvam key status line */}
