@@ -2,7 +2,16 @@
  * PostgreSQL schema for BharatByte family accounts, paired elder devices, and
  * single-use pairing codes. Only cryptographic hashes of keys and codes are stored.
  */
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import type { GuideV2 } from "@/lib/contracts/guide";
 import type { SafetyReason } from "@/lib/safety";
 import type { Lang } from "@/lib/types";
 
@@ -65,7 +74,58 @@ export const alerts = pgTable("alerts", {
   seenAt: timestamp("seen_at", { withTimezone: true }),
 });
 
+export const familyGuides = pgTable("guides", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  guideId: text("guide_id").notNull().unique(),
+  familyId: uuid("family_id")
+    .notNull()
+    .references(() => families.id, { onDelete: "cascade" }),
+  elderId: uuid("elder_id")
+    .notNull()
+    .references(() => elders.id, { onDelete: "cascade" }),
+  app: text("app").notNull(),
+  task: text("task").notNull(),
+  language: text("language").$type<Lang>().notNull(),
+  status: text("status")
+    .$type<"published" | "removed">()
+    .notNull()
+    .default("published"),
+  currentVersion: integer("current_version").notNull().default(1),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const guideVersions = pgTable(
+  "guide_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    guideRowId: uuid("guide_id")
+      .notNull()
+      .references(() => familyGuides.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    guideJson: jsonb("guide_json").$type<GuideV2>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    approvedAt: timestamp("approved_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("guide_versions_guide_id_version_unique").on(
+      table.guideRowId,
+      table.version
+    ),
+  ]
+);
+
 export type FamilyRow = typeof families.$inferSelect;
 export type ElderRow = typeof elders.$inferSelect;
 export type PairingCodeRow = typeof pairingCodes.$inferSelect;
 export type AlertRow = typeof alerts.$inferSelect;
+export type FamilyGuideRow = typeof familyGuides.$inferSelect;
+export type GuideVersionRow = typeof guideVersions.$inferSelect;

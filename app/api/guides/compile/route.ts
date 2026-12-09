@@ -1,0 +1,121 @@
+/**
+ * POST /api/guides/compile
+ * Compiles a family TeachRequest (steps array or dictatedText) into a Guide v2 draft
+ * using rule compilation + optional LLM tidy-up, runs guideLint, and returns
+ * { draft, safety } without saving anything to Postgres. Rate limited: 10/min/family.
+ */
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { LangSchema } from "@/lib/contracts/guide";
+import { getDb } from "@/lib/db/client";
+import { elders } from "@/lib/db/schema";
+import { tidyGuideWithLLM } from "@/lib/guides/compileLLM";
+import { compileGuideFromRules, splitSteps } from "@/lib/guides/compileRules";
+import { guideLint } from "@/lib/guides/guideLint";
+import { UuidSchema } from "@/lib/guides/serverHelpers";
+import { getFamily } from "@/lib/security/auth";
+import { requireJson, requireSameOrigin } from "@/lib/security/guard";
+import { apiError, json } from "@/lib/security/http";
+import { checkRateLimit } from "@/lib/security/rateLimit";
+
+export const runtime = "nodejs";
+
+const CompileBodySchema = z
+  .object({
+    elderId: z.string().min(1),
+    language: LangSchema,
+    app: z.string().trim().min(1).max(80),
+    task: z.string().trim().min(1).max(120),
+    steps: z.array(z.string().trim().min(1)).max(20).optional(),
+    dictatedText: z.string().trim().min(1).max(4000).optional(),
+    phrases: z.array(z.string().trim().min(1)).max(8).optional(),
+    tidyWithAI: z.boolean().optional().default(false),
+  })
+  .refine(
+    (data) =>
+      (Array.isArray(data.steps) && data.steps.length > 0) ||
+      Boolean(data.dictatedText),
+    {
+      message: "Provide steps or dictatedText.",
+    }
+  );
+
+export async function POST(request: Request) {
+  const originError = requireSameOrigin(request);
+  if (originError) return originError;
+
+  const jsonError = requireJson(request);
+  if (jsonError) return jsonError;
+
+  const db = await getDb();
+  if (!db) {
+    return apiError("not_configured", "Family features need a database.", 503);
+  }
+
+  const family = await getFamily(request, db);
+  if (!family) {
+    return apiError("unauthorized", "Family session required.", 401);
+  }
+
+  const rl = checkRateLimit(`guides_compile:${family.id}`, 10, 60_000);
+  if (!rl.allowed) {
+    return apiError(
+      "rate_limited",
+      "Too many compile requests. Please wait a minute.",
+      429
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiError("bad_request", "Invalid JSON body.", 400);
+  }
+
+  const parsed = CompileBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return apiError("bad_request", "Invalid compile request payload.", 400);
+  }
+
+  if (!UuidSchema.safeParse(parsed.data.elderId).success) {
+    return apiError("bad_request", "Elder not found.", 404);
+  }
+
+  const ownedElder = await db
+    .select({ id: elders.id })
+    .from(elders)
+    .where(
+      and(
+        eq(elders.id, parsed.data.elderId),
+        eq(elders.familyId, family.id)
+      )
+    )
+    .limit(1);
+
+  if (!ownedElder[0]) {
+    return apiError("bad_request", "Elder not found.", 404);
+  }
+
+  const resolvedSteps =
+    parsed.data.steps && parsed.data.steps.length > 0
+      ? parsed.data.steps
+      : splitSteps(parsed.data.dictatedText ?? "");
+
+  let draft = compileGuideFromRules({
+    elderId: parsed.data.elderId,
+    familyId: family.id,
+    language: parsed.data.language,
+    app: parsed.data.app,
+    task: parsed.data.task,
+    steps: resolvedSteps,
+    phrases: parsed.data.phrases,
+  });
+
+  if (parsed.data.tidyWithAI) {
+    draft = await tidyGuideWithLLM(draft);
+  }
+
+  const safety = guideLint(draft);
+  return json({ draft, safety }, 200);
+}
