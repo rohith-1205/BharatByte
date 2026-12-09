@@ -124,8 +124,13 @@ describe("Sections D & E acceptance checks", () => {
 
     // Advance through all 4 steps to completion on "/" -> generic completion card in Tamil
     for (let i = 0; i < 4; i++) {
-      fireEvent.click(screen.getByRole("button", { name: "Done" }));
-      await waitFor(() => expect(speechMocks.speak).toHaveBeenCalled());
+      fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+      // Wait for this step change before pressing Done again (avoids races on slow CI).
+      if (i < 3) {
+        expect(
+          await screen.findByText(`Step ${i + 2} of 4`)
+        ).toBeInTheDocument();
+      }
     }
 
     expect(
@@ -162,8 +167,17 @@ describe("Sections D & E acceptance checks", () => {
         text: "done",
         confidence: 0.95,
       });
-      fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
-      await waitFor(() => expect(speechMocks.speak).toHaveBeenCalled());
+      // Wait until the mic is idle again ("Tap to speak") before each tap. On slow CI
+      // machines it can still read "Listening, tap to stop" from the previous turn.
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Tap to speak" })
+      );
+      // Wait for this "done" to be processed before the next one.
+      if (i < 3) {
+        expect(
+          await screen.findByText(`Step ${i + 2} of 4`)
+        ).toBeInTheDocument();
+      }
     }
 
     expect(
