@@ -16,13 +16,11 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import type { GuideStepV2 } from "@/lib/contracts/guide";
 import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
-import { findBestScreenMatch } from "@/lib/engine";
 import { getAllGuides } from "@/lib/guides";
 import { GUIDE_CHOICE_LABELS, MESSAGES } from "@/lib/messages";
 import { findBlackoutBoxes } from "@/lib/screen/blackout";
-import { findTarget } from "@/lib/screen/findTarget";
+import { matchStepScreen } from "@/lib/screen/matchStepScreen";
 import {
   MAX_SCREENSHOT_SIDE,
   readScreenshot,
@@ -41,6 +39,7 @@ export interface ScreenHelpProps {
   onStepSynced?: (newStepIndex: number) => void;
   onNotSure?: (syncedStepIndex: number, joinedOcrText: string) => void;
   onDone?: (syncedStepIndex: number) => void;
+  onGoBackStep?: (previousStepIndex: number) => void;
   onBackToGuide?: (syncedStepIndex: number) => void;
   onTellWhatYouSee?: (syncedStepIndex: number, joinedOcrText: string) => void;
 }
@@ -195,6 +194,7 @@ export function ScreenHelp({
   onStepSynced,
   onNotSure,
   onDone,
+  onGoBackStep,
   onBackToGuide,
   onTellWhatYouSee,
 }: ScreenHelpProps) {
@@ -217,6 +217,9 @@ export function ScreenHelp({
   const [statusNote, setStatusNote] = useState("");
   const [syncedStepIndex, setSyncedStepIndex] = useState(stepIndex);
   const [matchResult, setMatchResult] = useState<ScreenMatch | null>(null);
+  const [matchOutcome, setMatchOutcome] = useState<
+    "current" | "next" | "neither"
+  >("current");
   const [detectedWords, setDetectedWords] = useState<OcrDetectedWord[]>([]);
   const [joinedText, setJoinedText] = useState("");
   const [spokenText, setSpokenText] = useState("");
@@ -281,69 +284,59 @@ export function ScreenHelp({
         }
         preparedCanvasRef.current = canvas;
 
-        // Sync active guide step if OCR screen keywords strongly match a different step.
+        // Strict current-or-next check: never jump backwards or skip more than one step.
+        const guideLang: Lang =
+          guide.source === "family" && guide.languages?.[0]
+            ? guide.languages[0]
+            : lang;
+
         const ocrJoined = words
           .map((w) => w.text)
           .join(" ")
           .trim();
-        let nextStepIndex = Math.max(
-          0,
-          Math.min(stepIndexRef.current, guide.steps.length - 1)
+
+        const decision = matchStepScreen(
+          words,
+          guide,
+          stepIndexRef.current,
+          blackoutBoxes.length,
+          ms
         );
-        const screenMatch = findBestScreenMatch(ocrJoined, guide);
-        if (
-          screenMatch &&
-          screenMatch.hits >= 2 &&
-          screenMatch.stepIndex !== nextStepIndex
-        ) {
-          nextStepIndex = screenMatch.stepIndex;
-          callbacksRef.current.onStepSynced?.(nextStepIndex);
-        }
-
-        const currentStep = guide.steps[nextStepIndex] ?? guide.steps[0];
-        const targetWords = (currentStep as GuideStepV2).target_words ?? [];
-
-        let finalMatch: ScreenMatch;
-        if (words.length === 0) {
-          finalMatch = {
-            status: "no_text",
-            confidence: 0,
-            blackedOutCount: 0,
-            ms,
-          };
-        } else if (targetWords.length === 0) {
-          finalMatch = {
-            status: "not_found",
-            confidence: 0,
-            blackedOutCount: blackoutBoxes.length,
-            ms,
-          };
-        } else {
-          const found = findTarget(words, targetWords);
-          finalMatch = {
-            ...found,
-            blackedOutCount: blackoutBoxes.length,
-            ms,
-          };
-        }
+        const nextStepIndex = decision.targetStepIndex;
+        const targetStep = guide.steps[nextStepIndex] ?? guide.steps[0];
+        const finalMatch = decision.match;
 
         let replyLine: string;
         let replyEn: string | null = null;
 
-        if (finalMatch.status === "found" && finalMatch.box) {
-          replyLine = `${currentStep.simple_text[lang]} ${MESSAGES.tapCircledButton[lang]}`;
-          if (lang !== "en") {
-            replyEn = `${currentStep.simple_text.en} ${MESSAGES.tapCircledButton.en}`;
+        if (decision.outcome === "current") {
+          replyLine = MESSAGES.screenRightScreen[guideLang];
+          if (guideLang !== "en") {
+            replyEn = MESSAGES.screenRightScreen.en;
+          }
+        } else if (decision.outcome === "next") {
+          callbacksRef.current.onStepSynced?.(nextStepIndex);
+          if (finalMatch.status === "found" && finalMatch.box) {
+            replyLine = `${MESSAGES.screenStepFinished[guideLang]} ${targetStep.simple_text[guideLang]} ${MESSAGES.tapCircledButton[guideLang]}`;
+            if (guideLang !== "en") {
+              replyEn = `${MESSAGES.screenStepFinished.en} ${targetStep.simple_text.en} ${MESSAGES.tapCircledButton.en}`;
+            }
+          } else {
+            replyLine = `${MESSAGES.screenStepFinished[guideLang]} ${targetStep.simple_text[guideLang]}`;
+            if (guideLang !== "en") {
+              replyEn = `${MESSAGES.screenStepFinished.en} ${targetStep.simple_text.en}`;
+            }
           }
         } else {
-          replyLine = MESSAGES.screenNotSureButton[lang];
-          if (lang !== "en") {
-            replyEn = MESSAGES.screenNotSureButton.en;
+          replyLine = MESSAGES.screenDifferent[guideLang];
+          if (guideLang !== "en") {
+            replyEn = MESSAGES.screenDifferent.en;
           }
           callbacksRef.current.onNotSure?.(nextStepIndex, ocrJoined);
         }
 
         setSyncedStepIndex(nextStepIndex);
+        setMatchOutcome(decision.outcome);
         setDetectedWords(words);
         setJoinedText(ocrJoined);
         setMatchResult(finalMatch);
@@ -354,7 +347,7 @@ export function ScreenHelp({
         setPhase("ready");
         setCanvasRevision((n) => n + 1);
 
-        void speak(replyLine, lang).catch(() => {});
+        void speak(replyLine, guideLang).catch(() => {});
       } catch (err) {
         if (runId !== runIdRef.current) return;
         setErrorMsg(
@@ -578,48 +571,85 @@ export function ScreenHelp({
             />
           </div>
 
-          {/* Four large elder-friendly buttons (>= 56px tall, icon + text + aria-label) */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => onDone?.(syncedStepIndex)}
-              aria-label="Done"
-              className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-4 py-3 text-[20px] font-extrabold text-[#062B27] shadow-sm transition hover:bg-[#0c8d7e]"
-            >
-              <Check className="h-6 w-6 shrink-0" aria-hidden="true" />
-              <span>Done</span>
-            </button>
+          {/* Action buttons (>= 56px tall, icon + text + aria-label) */}
+          {matchOutcome === "neither" ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
+                aria-label="Tell me what you see"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-4 py-3 text-[19px] font-extrabold text-[#1A1F36] shadow-sm transition hover:bg-[#e17e1d]"
+              >
+                <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>Tell me what you see</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={handleRepeat}
-              aria-label="Repeat"
-              className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-4 py-3 text-[20px] font-extrabold text-white shadow-sm transition hover:bg-[#233078]"
-            >
-              <RotateCcw className="h-6 w-6 shrink-0" aria-hidden="true" />
-              <span>Repeat</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const prevIdx = Math.max(0, syncedStepIndex - 1);
+                  onGoBackStep?.(prevIdx);
+                }}
+                aria-label="Go back one step"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-4 py-3 text-[19px] font-extrabold text-white shadow-sm transition hover:bg-[#233078]"
+              >
+                <RotateCcw className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>Go back one step</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
-              aria-label="Tell me what you see"
-              className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-4 py-3 text-[19px] font-extrabold text-[#1A1F36] shadow-sm transition hover:bg-[#e17e1d]"
-            >
-              <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
-              <span>Tell me what you see</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onBackToGuide?.(syncedStepIndex)}
+                aria-label="Back to the guide"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F] bg-white px-4 py-3 text-[19px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+              >
+                <ArrowLeft className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>Back to the guide</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => onDone?.(syncedStepIndex)}
+                aria-label="Done"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-4 py-3 text-[20px] font-extrabold text-[#062B27] shadow-sm transition hover:bg-[#0c8d7e]"
+              >
+                <Check className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>Done</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onBackToGuide?.(syncedStepIndex)}
-              aria-label="Back to the guide"
-              className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F] bg-white px-4 py-3 text-[19px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
-            >
-              <ArrowLeft className="h-6 w-6 shrink-0" aria-hidden="true" />
-              <span>Back to the guide</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={handleRepeat}
+                aria-label="Repeat"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-4 py-3 text-[20px] font-extrabold text-white shadow-sm transition hover:bg-[#233078]"
+              >
+                <RotateCcw className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>Repeat</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
+                aria-label="Tell me what you see"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-4 py-3 text-[19px] font-extrabold text-[#1A1F36] shadow-sm transition hover:bg-[#e17e1d]"
+              >
+                <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>Tell me what you see</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onBackToGuide?.(syncedStepIndex)}
+                aria-label="Back to the guide"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F] bg-white px-4 py-3 text-[19px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+              >
+                <ArrowLeft className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>Back to the guide</span>
+              </button>
+            </div>
+          )}
 
           {showDebugWords && (
             <details

@@ -32,9 +32,10 @@ describe("ScreenHelp", () => {
     vi.unstubAllGlobals();
   });
 
-  it("draws a ring and speaks simple_text + Tap the circled button when found", async () => {
+  it("current step found -> rings button, does not advance, says 'You're on the right screen. Tap the circled button.'", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
+    const onStepSynced = vi.fn();
 
     ocrMocks.readScreenshot.mockResolvedValueOnce({
       ms: 320,
@@ -78,6 +79,7 @@ describe("ScreenHelp", () => {
         activeGuide={swiggyChangeAddressGuide}
         stepIndex={1}
         lang="en"
+        onStepSynced={onStepSynced}
       />
     );
 
@@ -85,12 +87,14 @@ describe("ScreenHelp", () => {
       "Screenshot with sensitive numbers blacked out"
     );
     expect(canvas).toHaveAttribute("data-has-ring", "true");
+    expect(onStepSynced).not.toHaveBeenCalled();
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
 
     expect(
-      screen.getByText(/Tap 'Add address' at the bottom\. Tap the circled button\./i)
+      screen.getByText("You're on the right screen. Tap the circled button.")
     ).toBeInTheDocument();
     expect(speechMocks.speak).toHaveBeenCalledWith(
-      "Tap 'Add address' at the bottom. Tap the circled button.",
+      "You're on the right screen. Tap the circled button.",
       "en"
     );
 
@@ -146,8 +150,9 @@ describe("ScreenHelp", () => {
     ],
     ["no_text", []],
   ])(
-    "shows no ring and fallback message for %s",
+    "neither/ambiguous (%s) -> no ring, no advance, offers Tell me what you see / Go back one step / Back to the guide",
     async (_caseName, words) => {
+      const onStepSynced = vi.fn();
       ocrMocks.readScreenshot.mockResolvedValueOnce({
         ms: 210,
         words,
@@ -159,6 +164,7 @@ describe("ScreenHelp", () => {
           activeGuide={swiggyChangeAddressGuide}
           stepIndex={1}
           lang="en"
+          onStepSynced={onStepSynced}
         />
       );
 
@@ -166,36 +172,51 @@ describe("ScreenHelp", () => {
         "Screenshot with sensitive numbers blacked out"
       );
       expect(canvas).toHaveAttribute("data-has-ring", "false");
+      expect(onStepSynced).not.toHaveBeenCalled();
       expect(
-        screen.getByText("I'm not sure which button. Tell me what you see.")
+        screen.getByText("This looks like a different screen.")
       ).toBeInTheDocument();
       expect(speechMocks.speak).toHaveBeenCalledWith(
-        "I'm not sure which button. Tell me what you see.",
+        "This looks like a different screen.",
         "en"
       );
+      expect(
+        screen.getByRole("button", { name: "Tell me what you see" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Go back one step" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Back to the guide" })
+      ).toBeInTheDocument();
     }
   );
 
-  it("syncs the guide to step 3 when OCR words match step 3 keywords", async () => {
+  it("next step found -> advances exactly one step, says finished, and rings next step button", async () => {
     const onStepSynced = vi.fn();
 
     ocrMocks.readScreenshot.mockResolvedValueOnce({
       ms: 410,
       words: [
         {
-          text: "House",
+          text: "Saved",
           confidence: 92,
-          box: { x: 24, y: 120, width: 70, height: 26 },
+          box: { x: 20, y: 40, width: 80, height: 24 },
         },
         {
-          text: "Flat",
+          text: "addresses",
           confidence: 91,
-          box: { x: 110, y: 120, width: 60, height: 26 },
+          box: { x: 108, y: 40, width: 100, height: 24 },
         },
         {
-          text: "Area",
-          confidence: 90,
-          box: { x: 24, y: 200, width: 60, height: 26 },
+          text: "Add",
+          confidence: 93,
+          box: { x: 40, y: 500, width: 50, height: 32 },
+        },
+        {
+          text: "address",
+          confidence: 91,
+          box: { x: 96, y: 500, width: 90, height: 32 },
         },
       ],
     });
@@ -210,13 +231,73 @@ describe("ScreenHelp", () => {
       />
     );
 
-    await waitFor(() => expect(onStepSynced).toHaveBeenCalledWith(2));
-    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
+    await waitFor(() => expect(onStepSynced).toHaveBeenCalledWith(1));
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
+    const canvas = await screen.findByLabelText(
+      "Screenshot with sensitive numbers blacked out"
+    );
+    expect(canvas).toHaveAttribute("data-has-ring", "true");
     expect(
       screen.getByText(
-        /Type your house number first, then your area\. Tap the circled button\./i
+        /Well done, that step is finished\. Tap 'Add address' at the bottom\. Tap the circled button\./i
       )
     ).toBeInTheDocument();
+  });
+
+  it("never skips two steps forward or jumps backwards from a screenshot", async () => {
+    const onStepSynced = vi.fn();
+
+    // At step 1 (index 0), OCR has Step 3 keywords/button (Save address) -> must NOT jump to step 3!
+    ocrMocks.readScreenshot.mockResolvedValueOnce({
+      ms: 300,
+      words: [
+        { text: "House", confidence: 92, box: { x: 24, y: 120, width: 70, height: 26 } },
+        { text: "Flat", confidence: 91, box: { x: 110, y: 120, width: 60, height: 26 } },
+        { text: "Area", confidence: 90, box: { x: 24, y: 200, width: 60, height: 26 } },
+      ],
+    });
+
+    const firstView = render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={swiggyChangeAddressGuide}
+        stepIndex={0}
+        lang="en"
+        onStepSynced={onStepSynced}
+      />
+    );
+
+    expect(
+      await screen.findByText("This looks like a different screen.")
+    ).toBeInTheDocument();
+    expect(onStepSynced).not.toHaveBeenCalled();
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
+    firstView.unmount();
+
+    // At step 3 (index 2), OCR has Step 1 button (Deliver to) -> must NOT jump backwards!
+    ocrMocks.readScreenshot.mockResolvedValueOnce({
+      ms: 300,
+      words: [
+        { text: "Deliver", confidence: 92, box: { x: 24, y: 40, width: 70, height: 26 } },
+        { text: "to", confidence: 91, box: { x: 100, y: 40, width: 30, height: 26 } },
+      ],
+    });
+
+    render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={swiggyChangeAddressGuide}
+        stepIndex={2}
+        lang="en"
+        onStepSynced={onStepSynced}
+      />
+    );
+
+    expect(
+      await screen.findByText("This looks like a different screen.")
+    ).toBeInTheDocument();
+    expect(onStepSynced).not.toHaveBeenCalled();
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
   });
 
   it("asks which task and renders the 3 guide buttons when there is no active guide", async () => {

@@ -71,6 +71,21 @@ export const MESSAGES = {
     ta: "எந்த பொத்தான் என்று உறுதியாகத் தெரியவில்லை. திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
     hi: "मुझे पक्का नहीं दिख रहा कौन सा बटन है। बताइए स्क्रीन पर क्या दिख रहा है।",
   },
+  screenRightScreen: {
+    en: "You're on the right screen. Tap the circled button.",
+    ta: "நீங்கள் சரியான திரையில் இருக்கிறீர்கள். வட்டமிட்ட பொத்தானைத் தட்டுங்கள்.",
+    hi: "आप सही स्क्रीन पर हैं। गोले वाले बटन पर टैप करें।",
+  },
+  screenStepFinished: {
+    en: "Well done, that step is finished.",
+    ta: "அருமை, அந்த படி முடிந்தது.",
+    hi: "शाबाश, वह चरण पूरा हो गया।",
+  },
+  screenDifferent: {
+    en: "This looks like a different screen.",
+    ta: "இது வேறு திரையாகத் தெரிகிறது.",
+    hi: "यह कोई अलग स्क्रीन लग रही है।",
+  },
   readingYourScreen: {
     en: "Reading your screen...",
     ta: "உங்கள் திரையைப் படிக்கிறேன்...",
@@ -227,6 +242,24 @@ export function formatSafetyReply(lang: Lang, reason: SafetyReason | null): stri
     return `${base} ${MESSAGES.safetyExtraMoneyPressure[lang]}`;
   }
   return base;
+}
+
+/**
+ * Formats the generic completion message for family-taught guides and any guide
+ * without a dedicated simulated final screen.
+ */
+export function formatGenericCompletion(
+  lang: Lang,
+  taskTitle: string,
+  appName: string
+): string {
+  if (lang === "ta") {
+    return `முடிந்தது! ${appName}-இல் '${taskTitle}' செய்து முடித்தீர்கள்.`;
+  }
+  if (lang === "hi") {
+    return `हो गया! आपने ${appName} पर '${taskTitle}' पूरा किया।`;
+  }
+  return `Done! You finished '${taskTitle}' on ${appName}.`;
 }
 
 /**

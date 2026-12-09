@@ -61,6 +61,8 @@ interface ElderHomeProps {
   paired: boolean;
   activeAppName: string;
   stepName: string;
+  completionMessage?: string;
+  completionActionLabel?: string;
   guideId: string | null;
   stepId: string | null;
   contactName: string;
@@ -110,6 +112,8 @@ export function ElderHome({
   paired,
   activeAppName,
   stepName,
+  completionMessage,
+  completionActionLabel,
   guideId,
   stepId,
   contactName,
@@ -364,7 +368,12 @@ export function ElderHome({
           onOpenSettings={onOpenSettings}
         />
       ) : mode === "done" ? (
-        <SuccessCard inline onRestart={onRestart} />
+        <SuccessCard
+          inline
+          message={completionMessage}
+          actionLabel={completionActionLabel}
+          onRestart={onRestart}
+        />
       ) : (
         <section
           aria-label="Conversation"

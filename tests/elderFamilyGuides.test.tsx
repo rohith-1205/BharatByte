@@ -24,6 +24,7 @@ const speechMocks = vi.hoisted(() => ({
 vi.mock("@/lib/speech", () => speechMocks);
 
 import HomePage from "@/app/page";
+import { buildAlertSummary } from "@/lib/alerts/summary";
 import type { GuideV2 } from "@/lib/contracts/guide";
 import {
   clearCachedFamilyGuides,
@@ -171,6 +172,51 @@ describe("Elder runtime family guides + offline cache", () => {
     expect(
       screen.getByText("Open YouTube on your phone and follow along.")
     ).toBeInTheDocument();
+    expect(screen.getByText("YouTube · on your phone")).toBeInTheDocument();
+
+    // Alert summary for the family guide includes the guide's task & app name
+    const alertSummary = buildAlertSummary({
+      elderName: "Amma",
+      kind: "help",
+      guideId: "fam_yt_songs",
+      stepId: "step_01",
+    });
+    expect(alertSummary.summary).toContain("பாடல் தேடுவது");
+    expect(alertSummary.summary).toContain("YouTube");
+
+    // Asking for help during family guide uses family guide's app & task in hand-off (no Swiggy fallback)
+    fireEvent.click(within(sheet).getByRole("button", { name: "Help" }));
+    const handoff = await screen.findByRole("region", { name: "Family handoff" });
+    expect(handoff.textContent).toContain("YouTube");
+    expect(handoff.textContent).toContain("பாடல் தேடுவது");
+    expect(handoff.textContent).not.toContain("Swiggy");
+    fireEvent.click(within(handoff).getByRole("button", { name: "Cancel" }));
+
+    // Advance step 1 -> step 2 -> finish: must show generic Tamil completion card & "Back to home", NEVER Swiggy "Address saved"
+    speechMocks.listenOnce
+      .mockResolvedValueOnce({ text: "done", confidence: 0.95 })
+      .mockResolvedValueOnce({ text: "done", confidence: 0.95 });
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Tap to speak" }));
+    await waitFor(() => {
+      expect(
+        within(sheet).getByText("முதல் வீடியோவில் Play தட்டவும்.")
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Tap to speak" }));
+    const successCard = await screen.findByRole("region", {
+      name: "Success card",
+    });
+    expect(
+      within(successCard).getByText(
+        "முடிந்தது! YouTube-இல் 'பாடல் தேடுவது' செய்து முடித்தீர்கள்."
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(successCard).getByRole("button", { name: "Back to home" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Address saved")).toBeNull();
 
     // Official guides still detected normally alongside family guides
     expect(detectGuide("Swiggy address maathanum")[0]?.guide.guide_id).toBe(

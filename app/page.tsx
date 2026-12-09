@@ -77,12 +77,12 @@ import type { InterpretRequestPayload } from "@/lib/interpretSchema";
 import {
   getGuideById,
   setFamilyGuides,
-  swiggyChangeAddressGuide,
 } from "@/lib/guides";
 import {
   APP_DISPLAY_NAMES,
   MESSAGES,
   SCREEN_NAMES,
+  formatGenericCompletion,
   formatSafetyReply,
   formatScreenConfirmReply,
 } from "@/lib/messages";
@@ -601,9 +601,10 @@ export default function HomePage() {
       engineState.mode === "guiding" ||
       engineState.mode === "awaiting_screen"
     ) {
-      const active =
-        getGuideById(engineState.guideId) ?? swiggyChangeAddressGuide;
-      const step = active.steps[engineState.stepIndex];
+      const active = engineState.guideId
+        ? getGuideById(engineState.guideId)
+        : null;
+      const step = active?.steps[engineState.stepIndex];
       if (step) {
         setDisplayText(step.instruction_text[lang]);
         setDisplayEnglishText(lang !== "en" ? step.instruction_text.en : null);
@@ -671,18 +672,36 @@ export default function HomePage() {
     if (result.reply.kind === "handoff") {
       return MESSAGES.handoffMessage.en;
     }
+
+    const active = result.state.guideId
+      ? getGuideById(result.state.guideId)
+      : null;
+
     if (result.reply.kind === "success") {
+      if (active?.source === "family") {
+        const appLabel = active.app_name ?? active.app_id;
+        return formatGenericCompletion(
+          "en",
+          active.title[result.reply.lang],
+          appLabel
+        );
+      }
       return MESSAGES.successDone.en;
     }
 
-    const active = getGuideById(result.state.guideId) ?? swiggyChangeAddressGuide;
-    const step = active.steps[result.state.stepIndex] ?? active.steps[0];
+    if (active?.source === "family") {
+      return null;
+    }
 
-    if (result.reply.kind === "instruction") {
+    const step = active
+      ? (active.steps[result.state.stepIndex] ?? active.steps[0])
+      : null;
+
+    if (result.reply.kind === "instruction" && step) {
       const cmd = detectCommand(safeUserText);
       return cmd === "simplify" ? step.simple_text.en : step.instruction_text.en;
     }
-    if (result.reply.kind === "confirm") {
+    if (result.reply.kind === "confirm" && step) {
       return formatScreenConfirmReply("en", step.screen, step.instruction_text.en);
     }
 
@@ -707,7 +726,7 @@ export default function HomePage() {
       return MESSAGES.retryLowConfidence.en;
     }
 
-    return result.state.guideId ? step.instruction_text.en : MESSAGES.idleClarifyAll.en;
+    return step ? step.instruction_text.en : MESSAGES.idleClarifyAll.en;
   }
 
   function applyEngineResult(
@@ -1272,9 +1291,27 @@ export default function HomePage() {
             ? "guide"
             : null;
 
+  const isFamilyGuide = activeGuide?.source === "family";
   const activeAppName = activeGuide
     ? (activeGuide.app_name ?? APP_DISPLAY_NAMES[activeGuide.app_id] ?? activeGuide.app_id)
     : "Phone";
+  const activeHandoffStepName =
+    isFamilyGuide && activeGuide
+      ? activeGuide.title[engineState.lang]
+      : currentStep
+        ? SCREEN_NAMES[currentStep.screen][engineState.lang]
+        : SCREEN_NAMES[uiScreen][engineState.lang];
+  const familyCompletionMessage =
+    isFamilyGuide && activeGuide
+      ? formatGenericCompletion(
+          engineState.lang,
+          activeGuide.title[engineState.lang],
+          activeAppName
+        )
+      : undefined;
+  const familyCompletionActionLabel = isFamilyGuide
+    ? "Back to home"
+    : undefined;
   const shortTask = activeGuide
     ? (SHORT_GUIDE_TITLE[activeGuide.guide_id] ??
       activeGuide.title[engineState.lang] ??
@@ -1544,11 +1581,9 @@ export default function HomePage() {
               demoMode={prefs.demoMode}
               paired={paired && !prefs.demoMode}
               activeAppName={activeAppName}
-              stepName={
-                currentStep
-                  ? SCREEN_NAMES[currentStep.screen][engineState.lang]
-                  : SCREEN_NAMES[uiScreen][engineState.lang]
-              }
+              stepName={activeHandoffStepName}
+              completionMessage={familyCompletionMessage}
+              completionActionLabel={familyCompletionActionLabel}
               guideId={engineState.guideId}
               stepId={currentStep?.step_id ?? null}
               contactName={prefs.contactName}
@@ -1606,6 +1641,11 @@ export default function HomePage() {
                   screen={uiScreen}
                   highlightTarget={highlightTarget}
                   contextLabel={phoneContextLabel}
+                  subtitleLabel={
+                    isFamilyGuide
+                      ? `${activeAppName} · on your phone`
+                      : "Simulated app for demonstration"
+                  }
                   appName={activeAppName}
                   hasBottomOverlay={
                     sheetOpen ||
@@ -1703,11 +1743,7 @@ export default function HomePage() {
                         key="family-handoff"
                         lang={engineState.lang}
                         appName={activeAppName}
-                        stepName={
-                          currentStep
-                            ? SCREEN_NAMES[currentStep.screen][engineState.lang]
-                            : SCREEN_NAMES[uiScreen][engineState.lang]
-                        }
+                        stepName={activeHandoffStepName}
                         situation={scamFlagged ? "scam" : "stuck"}
                         demoMode={prefs.demoMode}
                         paired={paired && !prefs.demoMode}
@@ -1722,7 +1758,12 @@ export default function HomePage() {
                     )}
 
                     {engineState.mode === "done" && (
-                      <SuccessCard key="success-card" onRestart={handleRestart} />
+                      <SuccessCard
+                        key="success-card"
+                        message={familyCompletionMessage}
+                        actionLabel={familyCompletionActionLabel}
+                        onRestart={handleRestart}
+                      />
                     )}
                   </AnimatePresence>
                 </>
@@ -1904,9 +1945,14 @@ export default function HomePage() {
               onSelectGuide={(guideId) => {
                 const selected = getGuideById(guideId);
                 if (!selected) return;
+                const guideLang =
+                  selected.source === "family" && selected.languages?.[0]
+                    ? selected.languages[0]
+                    : engineState.lang;
                 const firstStep = selected.steps[0];
                 setEngineState((prev) => ({
                   ...prev,
+                  lang: guideLang,
                   mode: "guiding",
                   guideId: selected.guide_id,
                   stepIndex: 0,
@@ -1915,9 +1961,9 @@ export default function HomePage() {
                 }));
                 setUiScreen(firstStep.screen);
                 setHighlightTarget(firstStep.target);
-                setDisplayText(firstStep.instruction_text[engineState.lang]);
+                setDisplayText(firstStep.instruction_text[guideLang]);
                 setDisplayEnglishText(
-                  engineState.lang !== "en"
+                  guideLang !== "en"
                     ? firstStep.instruction_text.en
                     : null
                 );
@@ -1925,6 +1971,10 @@ export default function HomePage() {
               }}
               onStepSynced={(newIndex) => {
                 if (!activeGuide) return;
+                const guideLang =
+                  activeGuide.source === "family" && activeGuide.languages?.[0]
+                    ? activeGuide.languages[0]
+                    : engineState.lang;
                 const step =
                   activeGuide.steps[newIndex] ?? activeGuide.steps[0];
                 setEngineState((prev) => ({
@@ -1935,9 +1985,9 @@ export default function HomePage() {
                 }));
                 setUiScreen(step.screen);
                 setHighlightTarget(step.target);
-                setDisplayText(step.instruction_text[engineState.lang]);
+                setDisplayText(step.instruction_text[guideLang]);
                 setDisplayEnglishText(
-                  engineState.lang !== "en" ? step.instruction_text.en : null
+                  guideLang !== "en" ? step.instruction_text.en : null
                 );
               }}
               onNotSure={(syncedIdx) => {
@@ -1946,11 +1996,39 @@ export default function HomePage() {
                   mode: "awaiting_screen",
                   stepIndex: syncedIdx,
                 }));
-                setDisplayText(MESSAGES.screenNotSureButton[engineState.lang]);
+                setDisplayText(MESSAGES.screenDifferent[engineState.lang]);
                 setDisplayEnglishText(
                   engineState.lang !== "en"
-                    ? MESSAGES.screenNotSureButton.en
+                    ? MESSAGES.screenDifferent.en
                     : null
+                );
+              }}
+              onGoBackStep={(prevIdx) => {
+                setScreenHelpBlob(null);
+                if (!activeGuide) return;
+                const guideLang =
+                  activeGuide.source === "family" && activeGuide.languages?.[0]
+                    ? activeGuide.languages[0]
+                    : engineState.lang;
+                const step = activeGuide.steps[prevIdx] ?? activeGuide.steps[0];
+                setEngineState((prev) => ({
+                  ...prev,
+                  mode: "guiding",
+                  stepIndex: prevIdx,
+                  mismatchCount: 0,
+                }));
+                setSafetyReason(null);
+                setLastReplyKind("instruction");
+                setUiScreen(step.screen);
+                setHighlightTarget(step.target);
+                setDisplayText(step.instruction_text[guideLang]);
+                setDisplayEnglishText(
+                  guideLang !== "en" ? step.instruction_text.en : null
+                );
+                setSheetOpen(true);
+                void speakWithVoiceCheck(
+                  step.instruction_text[guideLang],
+                  guideLang
                 );
               }}
               onDone={async (syncedIdx) => {

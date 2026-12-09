@@ -65,6 +65,17 @@ export function buildAlertSummary(input: AlertSummaryInput): AlertSummaryResult 
     const stepIndex = guide.steps.findIndex((s) => s.step_id === step.step_id);
     const stepNumber = stepIndex >= 0 ? stepIndex + 1 : 1;
     const totalSteps = guide.steps.length;
+    if (guide.source === "family") {
+      const appLabel = guide.app_name ?? guide.app_id;
+      const guideLang = guide.languages?.[0] ?? "en";
+      const taskLabel = guide.title[guideLang] ?? guide.title.en;
+      const stepLabel = step.simple_text[guideLang] ?? step.simple_text.en;
+      return {
+        summary: `${elder} needs help with "${taskLabel}" on ${appLabel}, step ${stepNumber} of ${totalSteps}: ${stepLabel}`,
+        guideId: safeGuideId,
+        stepId: safeStepId,
+      };
+    }
     return {
       summary: `${elder} needs help with "${guide.title.en}", step ${stepNumber} of ${totalSteps}: ${step.simple_text.en}`,
       guideId: safeGuideId,

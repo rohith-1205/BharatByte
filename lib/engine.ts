@@ -20,6 +20,7 @@ import { matchAny, scorePhraseMatch } from "@/lib/matcher";
 import {
   MESSAGES,
   formatEitherOrClarify,
+  formatGenericCompletion,
   formatSafetyReply,
   formatScreenConfirmReply,
 } from "@/lib/messages";
@@ -121,9 +122,11 @@ function getStepAt(guide: Guide, stepIndex: number): GuideStep {
 }
 
 function getCompletionScreen(guide: Guide): ScreenName {
+  if (guide.source === "family") return "real_app";
   if (guide.app_id === "whatsapp") return "wa_calling";
   if (guide.app_id === "uber") return "uber_booked";
-  return "saved";
+  if (guide.app_id === "swiggy") return "saved";
+  return "real_app";
 }
 
 function stepMetaForState(state: EngineState): {
@@ -345,10 +348,18 @@ function executeCommand(
         mode: "done",
         mismatchCount: 0,
       };
+      const doneText =
+        activeGuide.source === "family"
+          ? formatGenericCompletion(
+              lang,
+              activeGuide.title[lang],
+              activeGuide.app_name ?? activeGuide.app_id
+            )
+          : MESSAGES.successDone[lang];
       return {
         state: nextState,
         reply: {
-          text: MESSAGES.successDone[lang],
+          text: doneText,
           lang,
           kind: "success",
         },

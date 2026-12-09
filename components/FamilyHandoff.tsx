@@ -74,7 +74,7 @@ export function buildHandoffMessage(
 
 export function FamilyHandoff({
   lang,
-  appName = "Swiggy",
+  appName = "this app",
   stepName,
   situation = "stuck",
   demoMode = false,

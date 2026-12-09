@@ -27,9 +27,9 @@ interface SafetyCardProps {
 
 const REASON_LINES: Record<SafetyReason, LocalText> = {
   otp_pin: {
-    en: "No food or delivery app ever needs your OTP or PIN to change an address.",
-    ta: "முகவரி மாற்ற எந்தச் செயலியும் உங்கள் OTP அல்லது PIN ஐக் கேட்காது.",
-    hi: "पता बदलने के लिए कोई भी ऐप कभी आपका OTP या PIN नहीं माँगता।",
+    en: "No genuine app ever needs your OTP or PIN.",
+    ta: "உண்மையான எந்தச் செயலியும் உங்கள் OTP அல்லது PIN ஐக் கேட்காது.",
+    hi: "कोई भी असली ऐप कभी आपका OTP या PIN नहीं माँगता।",
   },
   remote_app: MESSAGES.safetyExtraRemoteApp,
   money_pressure: MESSAGES.safetyExtraMoneyPressure,

@@ -10,6 +10,8 @@ import { motion } from "framer-motion";
 interface SuccessCardProps {
   onRestart: () => void;
   inline?: boolean;
+  message?: string;
+  actionLabel?: string;
 }
 
 const CONFETTI_PIECES = [
@@ -22,7 +24,12 @@ const CONFETTI_PIECES = [
   { x: 58, y: -35, color: "#FFF8EE", delay: 0.1 },
 ];
 
-export function SuccessCard({ onRestart, inline = false }: SuccessCardProps) {
+export function SuccessCard({
+  onRestart,
+  inline = false,
+  message = "Well done! You did it yourself.",
+  actionLabel = "Practice Again",
+}: SuccessCardProps) {
   return (
     <motion.section
       aria-label="Success card"
@@ -64,9 +71,7 @@ export function SuccessCard({ onRestart, inline = false }: SuccessCardProps) {
         </div>
       </div>
 
-      <h2 className="text-[26px] font-extrabold leading-snug">
-        Well done! You did it yourself.
-      </h2>
+      <h2 className="text-[26px] font-extrabold leading-snug">{message}</h2>
 
       <button
         type="button"
@@ -74,7 +79,7 @@ export function SuccessCard({ onRestart, inline = false }: SuccessCardProps) {
         className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-[18px] font-extrabold text-indigo shadow"
       >
         <RotateCcw className="h-5 w-5" aria-hidden="true" />
-        <span>Practice Again</span>
+        <span>{actionLabel}</span>
       </button>
     </motion.section>
   );

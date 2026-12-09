@@ -68,7 +68,7 @@ describe("Show my screen flow (on-device)", () => {
           box: { x: 98, y: 40, width: 95, height: 24 },
         },
         {
-          text: "Home",
+          text: "Office",
           confidence: 95,
           box: { x: 20, y: 120, width: 60, height: 24 },
         },
@@ -120,7 +120,7 @@ describe("Show my screen flow (on-device)", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          /Tap 'Add address' at the bottom\. Tap the circled button\./i
+          /Well done, that step is finished\. Tap 'Add address' at the bottom\. Tap the circled button\./i
         )
       ).toBeInTheDocument()
     );

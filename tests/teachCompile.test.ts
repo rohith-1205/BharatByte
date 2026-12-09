@@ -187,6 +187,29 @@ describe("compileRules", () => {
     expect(guide.steps[1].instruction_text.ta).not.toContain("123456");
     expect(guide.steps[1].target_words).toContain("Play");
   });
+
+  it("ignores action/filler words, suggests app name only on step 1, and preserves quoted words", () => {
+    const guide = compileGuideFromRules({
+      elderId: "elder-1",
+      language: "ta",
+      app: "YouTube",
+      task: "Search song",
+      steps: [
+        "open YouTube",
+        "பாட்டுப் பெயரை type பண்ணுங்க",
+        "Tap 'Back' or Press Play inside YouTube App Screen",
+      ],
+    });
+
+    // Step 1 suggests "YouTube"
+    expect(guide.steps[0].target_words).toEqual(["YouTube"]);
+
+    // Tamil + lowercase/Latin "type" suggests NO "type"
+    expect(guide.steps[1].target_words).toEqual([]);
+
+    // Step 3 keeps quoted 'Back' and button 'Play', skips Tap/Press/App/Screen and repeats no 'YouTube' on step 3
+    expect(guide.steps[2].target_words).toEqual(["Back", "Play"]);
+  });
 });
 
 describe("compileLLM", () => {

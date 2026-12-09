@@ -20,54 +20,92 @@ export interface CompileRulesInput {
   phrases?: string[];
 }
 
-const NON_TARGET_LEAD_WORDS = new Set([
-  "Open",
-  "Tap",
-  "Click",
-  "Press",
-  "Select",
-  "Choose",
-  "Type",
-  "Enter",
-  "Wait",
-  "Check",
-  "Look",
-  "Scroll",
-  "Find",
-  "See",
-  "Go",
-  "Hit",
-  "Use",
-  "Please",
-  "Now",
-  "Then",
-  "Next",
-  "After",
-  "Step",
-  "On",
-  "In",
-  "At",
-  "The",
-  "To",
-  "For",
-  "From",
-  "And",
-  "Or",
-  "You",
-  "Your",
-  "It",
-  "This",
-  "That",
-  "If",
-  "When",
-  "Just",
-  "First",
-  "Second",
-  "Third",
-  "I",
-  "We",
-  "Here",
-  "There",
+const NON_TARGET_WORDS = new Set([
+  "open",
+  "tap",
+  "press",
+  "click",
+  "touch",
+  "type",
+  "enter",
+  "select",
+  "choose",
+  "scroll",
+  "swipe",
+  "go",
+  "back",
+  "the",
+  "a",
+  "an",
+  "app",
+  "button",
+  "screen",
+  "then",
+  "next",
+  "after",
+  "step",
+  "on",
+  "in",
+  "at",
+  "to",
+  "for",
+  "from",
+  "and",
+  "or",
+  "you",
+  "your",
+  "it",
+  "this",
+  "that",
+  "if",
+  "when",
+  "just",
+  "first",
+  "second",
+  "third",
+  "here",
+  "there",
+  "now",
+  "please",
+  "wait",
+  "check",
+  "look",
+  "find",
+  "see",
+  "hit",
+  "use",
+  "i",
+  "we",
+  "icon",
+  "page",
+  "pannunga",
+  "pannu",
+  "panni",
+  "thodunga",
+  "thodu",
+  "azhuthunga",
+  "ezhudhunga",
+  "paaru",
+  "paarunga",
+  "sollu",
+  "sollunga",
+  "podu",
+  "podunga",
+  "apram",
+  "appuram",
+  "piragu",
+  "karo",
+  "kariye",
+  "dabao",
+  "dabaiye",
+  "kholo",
+  "kholiye",
+  "likho",
+  "chuno",
+  "dekho",
+  "batao",
+  "dalo",
+  "phir",
 ]);
 
 /**
@@ -102,12 +140,18 @@ export function splitSteps(text: string): string[] {
 
 /**
  * Extracts likely on-screen button labels from a redacted step:
- * 1) quoted phrases ('Add address', "Search"), and
- * 2) capitalized Latin UI tokens (stripping Tanglish/Hinglish suffixes like Search-a -> Search).
+ * 1) quoted phrases ('Add address', "Back") are always kept, and
+ * 2) capitalized Latin UI tokens (stripping Tanglish/Hinglish suffixes like Search-a -> Search),
+ *    ignoring action verbs/fillers and restricting appName suggestions to step 1 only.
  */
-export function extractTargetWords(redactedStep: string): string[] {
+export function extractTargetWords(
+  redactedStep: string,
+  options?: { appName?: string; stepIndex?: number }
+): string[] {
   const targets: string[] = [];
   const seen = new Set<string>();
+  const normalizedApp = options?.appName?.trim().toLowerCase() ?? "";
+  const isFirstStep = (options?.stepIndex ?? 0) === 0;
 
   const addTarget = (candidate: string) => {
     const trimmed = candidate.trim();
@@ -126,7 +170,7 @@ export function extractTargetWords(redactedStep: string): string[] {
     }
   };
 
-  // 1. Quoted phrases are explicit button labels.
+  // 1. Quoted phrases are explicit button labels (allowed even for words like 'Back').
   const quoteRegex = /"([^"]+)"|'([^']+)'/g;
   for (const match of redactedStep.matchAll(quoteRegex)) {
     const phrase = match[1] ?? match[2] ?? "";
@@ -145,7 +189,13 @@ export function extractTargetWords(redactedStep: string): string[] {
       .replace(/'s$/i, "")
       .replace(/-(?:a|ai|ku|la|oda|ka|ke|ki|ko|par|pe|se|me|nu)$/i, "");
 
-    if (/^[A-Z][A-Za-z0-9+]*$/.test(base) && !NON_TARGET_LEAD_WORDS.has(base)) {
+    const lowerBase = base.toLowerCase();
+    if (NON_TARGET_WORDS.has(lowerBase)) continue;
+    if (normalizedApp && lowerBase === normalizedApp && !isFirstStep) {
+      continue;
+    }
+
+    if (/^[A-Z][A-Za-z0-9+]*$/.test(base)) {
       addTarget(base);
     }
   }
@@ -193,7 +243,10 @@ export function compileGuideFromRules(input: CompileRulesInput): GuideV2 {
     expected_screen_keywords: [],
     completion_signal: "user_says_done",
     next_step: idx < cleanSteps.length - 1 ? formatStepId(idx + 1) : null,
-    target_words: extractTargetWords(safeStep),
+    target_words: extractTargetWords(safeStep, {
+      appName: safeApp,
+      stepIndex: idx,
+    }),
   }));
 
   const candidatePhrases = [

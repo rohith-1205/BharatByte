@@ -26,6 +26,7 @@ interface PhoneFrameProps {
   screen: ScreenName;
   highlightTarget: string | null;
   contextLabel?: string;
+  subtitleLabel?: string;
   appName?: string;
   hasBottomOverlay?: boolean;
   onScreenChange?: (nextScreen: ScreenName) => void;
@@ -36,6 +37,7 @@ export function PhoneFrame({
   screen,
   highlightTarget,
   contextLabel = "Ready to help",
+  subtitleLabel = "Simulated app for demonstration",
   appName = "your app",
   hasBottomOverlay = false,
   onScreenChange,
@@ -58,7 +60,7 @@ export function PhoneFrame({
           {contextLabel}
         </div>
         <p className="text-[16px] font-semibold text-[#1A1F36]/75">
-          Simulated app for demonstration
+          {subtitleLabel}
         </p>
       </div>
 
