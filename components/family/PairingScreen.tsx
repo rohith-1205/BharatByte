@@ -6,6 +6,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SlowActionNotice } from "@/components/SlowActionNotice";
 import QRCode from "qrcode";
 import { motion } from "framer-motion";
 import {
@@ -189,6 +190,7 @@ export function PairingScreen({
             <p className="text-[22px] font-extrabold text-[#2B3A8F]">
               Making a fresh code...
             </p>
+            <SlowActionNotice busy className="mt-4" />
           </div>
         )}
 

@@ -3,6 +3,7 @@
  * Self-hosts Plus Jakarta Sans, Noto Sans Tamil, and Noto Sans Devanagari via @fontsource
  * so builds work cleanly offline / inside Docker with zero Google Fonts network dependency,
  * sets SEO & Open Graph metadata with metadataBase, and enforces the cream background.
+ * Also renders the calm OfflineBanner on every page while the browser is offline.
  */
 import type { Metadata, Viewport } from "next";
 import "@fontsource/plus-jakarta-sans/400.css";
@@ -18,6 +19,7 @@ import "@fontsource/noto-sans-devanagari/600.css";
 import "@fontsource/noto-sans-devanagari/700.css";
 import "@fontsource/noto-sans-devanagari/800.css";
 import "./globals.css";
+import { OfflineBanner } from "@/components/OfflineBanner";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
@@ -65,7 +67,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-cream antialiased">{children}</body>
+      <body className="min-h-screen bg-cream antialiased">
+        <OfflineBanner />
+        {children}
+      </body>
     </html>
   );
 }

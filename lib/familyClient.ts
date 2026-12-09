@@ -2,6 +2,7 @@
  * Typed same-origin fetch client for BharatByte's family & elder pairing APIs.
  * Every response and error body is validated with lib/contracts Zod schemas, and
  * all mutating requests send Content-Type: application/json cleanly.
+ * Network calls go through lib/net.ts fetchJson (8s timeout, safe retry rules).
  */
 import { z } from "zod";
 import { AlertViewSchema, type AlertView } from "@/lib/contracts/alert";
@@ -25,6 +26,7 @@ import {
   type PairClaimResponse,
   type PairCreateResponse,
 } from "@/lib/contracts/pairing";
+import { fetchJson, NetError } from "@/lib/net";
 import type { Lang } from "@/lib/types";
 
 export type FamilyClientErrorCode = ApiErrorCode | "network_error" | "invalid_response";
@@ -92,11 +94,14 @@ const CompileDraftSchema = z.object({
 const CompileGuideResponseSchema = z.object({
   draft: CompileDraftSchema,
   safety: TeachSafetySchema,
+  aiDraft: z.boolean().optional(),
 });
 
 export interface CompileGuideResult {
   draft: GuideV2;
   safety: TeachSafety;
+  /** True when the steps were drafted by AI and must be checked by the family. */
+  aiDraft?: boolean;
 }
 
 const SaveGuideResponseSchema = z.object({
@@ -139,25 +144,20 @@ export async function requestContract<T>(
   schema: z.ZodType<T>
 ): Promise<ClientResult<T>> {
   let response: Response;
+  let body: unknown;
   try {
-    response = await fetch(url, {
-      credentials: "same-origin",
-      ...options,
-    });
-  } catch {
+    // 8-second timeout; GET (and POST /api/alerts) retry once after 1 second.
+    ({ response, body } = await fetchJson(url, options));
+  } catch (error) {
+    const timedOut = error instanceof NetError && error.kind === "timeout";
     return {
       ok: false,
       code: "network_error",
-      message: "Could not reach the server. Please try again.",
+      message: timedOut
+        ? "The server is taking too long. Please try again."
+        : "Could not reach the server. Please try again.",
       status: 0,
     };
-  }
-
-  let body: unknown = null;
-  try {
-    body = await response.json();
-  } catch {
-    body = null;
   }
 
   if (!response.ok) {
@@ -334,6 +334,7 @@ export function compileFamilyGuide(input: {
   dictatedText?: string;
   phrases?: string[];
   tidyWithAI?: boolean;
+  draftWithAI?: boolean;
 }): Promise<ClientResult<CompileGuideResult>> {
   return requestContract(
     "/api/guides/compile",

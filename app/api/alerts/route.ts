@@ -1,8 +1,10 @@
 /**
  * POST /api/alerts and GET /api/alerts
- * Lets a paired elder send structured help/scam alerts built purely from fixed
+ * Lets a paired elder send structured help/scam/teach alerts built from fixed
  * templates (with 60s deduplication, 6/min rate limit, and 30-day retention cleanup),
  * and lets the paired family fetch the latest 50 alerts newest-first.
+ * Only "teach" alerts carry requestText; the server redacts, trims and
+ * safety-checks it again before saving.
  */
 import { and, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { buildAlertSummary } from "@/lib/alerts/summary";
@@ -10,6 +12,10 @@ import { AlertCreateSchema, type AlertView } from "@/lib/contracts/alert";
 import { getDb } from "@/lib/db/client";
 import { alerts, elders } from "@/lib/db/schema";
 import { getElder, getFamily } from "@/lib/security/auth";
+import {
+  cleanTeachRequestText,
+  isUnsafeTeachRequest,
+} from "@/lib/teachRequest";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 import { checkRateLimit } from "@/lib/security/rateLimit";
@@ -47,7 +53,9 @@ export async function GET(request: Request) {
     id: alert.id,
     elderName,
     kind: alert.kind,
+    elderId: alert.elderId,
     ...(alert.reason ? { reason: alert.reason } : {}),
+    ...(alert.requestText ? { requestText: alert.requestText } : {}),
     summary: alert.summary,
     createdAt: alert.createdAt.toISOString(),
     seen: alert.seenAt !== null,
@@ -99,12 +107,41 @@ export async function POST(request: Request) {
   }
 
   const { kind, reason, guideId, stepId } = parsed.data;
+
+  // Request text rules: required for "teach", forbidden for every other kind.
+  let requestText: string | null = null;
+  if (kind === "teach") {
+    if (!parsed.data.requestText) {
+      return apiError("bad_request", "Teach alerts need the request text.", 400);
+    }
+    // Redact again on the server, then refuse anything that looks like a scam.
+    requestText = cleanTeachRequestText(parsed.data.requestText);
+    if (
+      !requestText ||
+      isUnsafeTeachRequest(parsed.data.requestText) ||
+      isUnsafeTeachRequest(requestText)
+    ) {
+      return apiError(
+        "bad_request",
+        "This request cannot be sent to your family.",
+        400
+      );
+    }
+  } else if (parsed.data.requestText !== undefined) {
+    return apiError(
+      "bad_request",
+      "Only teach alerts may include request text.",
+      400
+    );
+  }
+
   const built = buildAlertSummary({
     elderName: session.elder.displayName,
     kind,
     reason,
     guideId,
     stepId,
+    requestText,
   });
 
   const nowMs = Date.now();
@@ -120,7 +157,8 @@ export async function POST(request: Request) {
       )
     );
 
-  // Return an existing alert if the same elder sent the same kind/guide/step within 60 seconds.
+  // Return an existing alert if the same elder sent the same kind/guide/step
+  // (and, for teach alerts, the same request text) within 60 seconds.
   const dedupSince = new Date(nowMs - DEDUP_WINDOW_MS);
   const existing = await db
     .select({ id: alerts.id, createdAt: alerts.createdAt })
@@ -133,6 +171,9 @@ export async function POST(request: Request) {
           ? eq(alerts.guideId, built.guideId)
           : isNull(alerts.guideId),
         built.stepId ? eq(alerts.stepId, built.stepId) : isNull(alerts.stepId),
+        requestText
+          ? eq(alerts.requestText, requestText)
+          : isNull(alerts.requestText),
         gte(alerts.createdAt, dedupSince)
       )
     )
@@ -159,6 +200,7 @@ export async function POST(request: Request) {
       guideId: built.guideId,
       stepId: built.stepId,
       summary: built.summary,
+      requestText,
     })
     .returning({ id: alerts.id, createdAt: alerts.createdAt });
 

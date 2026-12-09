@@ -1,6 +1,10 @@
 /**
  * Family dashboard page (/family) for sons and daughters to set up their family,
  * manage parent profiles, pair an elder's phone via QR or word code, revoke, or delete.
+ * A "teach" alert's "Teach this" button opens the teach screen prefilled with the
+ * elder's request; approving that guide marks the alert as seen.
+ * Wakes the database on load, and any family action slower than 1.5s shows a
+ * calm "Connecting..." notice instead of looking frozen.
  */
 "use client";
 
@@ -27,6 +31,7 @@ import {
 import { AlertsSection } from "@/components/family/AlertsSection";
 import { PairingScreen } from "@/components/family/PairingScreen";
 import { TeachTaskModal } from "@/components/family/TeachTaskModal";
+import { SlowActionNotice } from "@/components/SlowActionNotice";
 import type { AlertView } from "@/lib/contracts";
 import {
   addFamilyElder,
@@ -48,6 +53,7 @@ import {
   saveFamilyPhone,
   type FamilyPhoneMap,
 } from "@/lib/familyPhones";
+import { wakeDatabase } from "@/lib/net";
 import type { Lang } from "@/lib/types";
 
 type FamilyPageState =
@@ -159,6 +165,8 @@ export default function FamilyPage() {
   const [teachTarget, setTeachTarget] = useState<{
     elder: FamilyElderSummary;
     editingGuide?: FamilyGuideItem | null;
+    /** Set when teaching from an elder's "teach me" alert. */
+    fromAlert?: { id: string; requestText: string };
   } | null>(null);
   const [restoreOpenId, setRestoreOpenId] = useState<string | null>(null);
   const knownAlertIdsRef = useRef<Set<string>>(new Set());
@@ -211,6 +219,11 @@ export default function FamilyPage() {
 
     setPageState({ view: "error", message: res.message });
   }, [refreshGuidesForElders]);
+
+  // Wake a sleeping database first (result ignored), then load the dashboard.
+  useEffect(() => {
+    wakeDatabase();
+  }, []);
 
   useEffect(() => {
     void loadDashboard();
@@ -285,6 +298,14 @@ export default function FamilyPage() {
   }, []);
 
   const isDashboard = pageState.view === "dashboard";
+
+  // True while any family action is waiting on the server (drives the slow notice).
+  const familyActionBusy =
+    pageState.view === "loading" ||
+    creatingFamily ||
+    addingParent ||
+    actionBusy ||
+    busyAlertId !== null;
 
   const handleClosePairing = useCallback(() => {
     setPairingElder(null);
@@ -364,6 +385,19 @@ export default function FamilyPage() {
         )
       );
     }
+  }
+
+  /** "Teach this" on a teach alert: open the teach screen for that elder, prefilled. */
+  function handleTeachFromAlert(alert: AlertView) {
+    if (pageState.view !== "dashboard") return;
+    const elder =
+      pageState.data.elders.find((e) => e.id === alert.elderId) ??
+      pageState.data.elders.find((e) => e.displayName === alert.elderName);
+    if (!elder) return;
+    setTeachTarget({
+      elder,
+      fromAlert: { id: alert.id, requestText: alert.requestText ?? "" },
+    });
   }
 
   async function handleCreateFamily(e: React.FormEvent) {
@@ -593,6 +627,7 @@ export default function FamilyPage() {
               localPhones={localPhones}
               busyAlertId={busyAlertId}
               onMarkSeen={(alertId) => void handleMarkSeen(alertId)}
+              onTeach={handleTeachFromAlert}
             />
 
             {pageState.data.elders.length === 0 ? (
@@ -1022,6 +1057,11 @@ export default function FamilyPage() {
         )}
       </AnimatePresence>
 
+      {/* "Connecting... this can take a few seconds" after 1.5s of waiting */}
+      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[70] mx-auto max-w-md">
+        <SlowActionNotice busy={familyActionBusy} className="shadow-lg" />
+      </div>
+
       {/* Full-screen Teach a task flow */}
       <AnimatePresence>
         {teachTarget && (
@@ -1029,15 +1069,21 @@ export default function FamilyPage() {
             key={
               teachTarget.editingGuide
                 ? `edit_${teachTarget.editingGuide.id}_v${teachTarget.editingGuide.currentVersion}`
-                : `new_${teachTarget.elder.id}`
+                : `new_${teachTarget.elder.id}_${teachTarget.fromAlert?.id ?? ""}`
             }
             elder={teachTarget.elder}
             llmAvailable={llmAvailable}
             editingGuide={teachTarget.editingGuide ?? null}
+            initialTaskTitle={teachTarget.fromAlert?.requestText ?? ""}
             onClose={() => setTeachTarget(null)}
             onSaved={() => {
               if (pageState.view === "dashboard") {
                 void refreshGuidesForElders(pageState.data.elders);
+              }
+              // The family has answered this teach request: mark its alert as seen.
+              const sourceAlertId = teachTarget.fromAlert?.id;
+              if (sourceAlertId) {
+                void handleMarkSeen(sourceAlertId);
               }
             }}
           />

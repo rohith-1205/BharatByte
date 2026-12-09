@@ -35,6 +35,7 @@ import { HowItWorksFooter } from "@/components/HowItWorksFooter";
 import { Onboarding } from "@/components/Onboarding";
 import { PhoneFrame } from "@/components/PhoneFrame";
 import { PilotConsent } from "@/components/PilotConsent";
+import { ObserverNotesForm } from "@/components/ObserverNotesForm";
 import { SafetyCard } from "@/components/SafetyCard";
 import { ScreenHelp } from "@/components/ScreenHelp";
 import { Settings } from "@/components/Settings";
@@ -99,6 +100,8 @@ import {
   type UserPrefs,
 } from "@/lib/prefs";
 import { redact } from "@/lib/redact";
+import { prepareTeachRequestText } from "@/lib/teachRequest";
+import { wakeDatabase } from "@/lib/net";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
 import {
   isShowMyScreenUtterance,
@@ -181,6 +184,9 @@ export default function HomePage() {
   const [, setFamilyGuidesRev] = useState(0);
   const [isElderMode, setIsElderMode] = useState(false);
   const [idleChoicesVisible, setIdleChoicesVisible] = useState(false);
+  // What the elder asked for when we did not know the task (redacted, max 80 chars).
+  // Kept in memory only for the "Ask my family to teach me" preview; never logged.
+  const [teachRequestText, setTeachRequestText] = useState<string | null>(null);
   const [screenHelpBlob, setScreenHelpBlob] = useState<Blob | null>(null);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -190,6 +196,10 @@ export default function HomePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pilotSession, setPilotSession] = useState<PilotSession | null>(null);
   const [pilotConsentOpen, setPilotConsentOpen] = useState(false);
+  // The just-finished pilot session waiting for the observer's notes.
+  const [observerSession, setObserverSession] = useState<PilotSession | null>(
+    null
+  );
 
   const [engineState, setEngineState] = useState<EngineState>(() =>
     createInitialState("en")
@@ -248,6 +258,11 @@ export default function HomePage() {
   const phoneSectionRef = useRef<HTMLDivElement | null>(null);
   const demoSectionRef = useRef<HTMLDivElement | null>(null);
   const screenPickerRef = useRef<HTMLInputElement | null>(null);
+
+  // Start waking a sleeping family database in the background (result ignored).
+  useEffect(() => {
+    wakeDatabase();
+  }, []);
 
   // Restore saved preferences, check recognition support, and inspect /api/status.
   useEffect(() => {
@@ -409,6 +424,15 @@ export default function HomePage() {
     if (!paired) return;
 
     let cancelled = false;
+
+    // Show the last cached family guides right away, so they work even while the
+    // network is slow or offline (the sync below replaces them with fresh ones).
+    const cachedAtStart = loadCachedFamilyGuides();
+    if (cachedAtStart.length > 0) {
+      setFamilyGuides(cachedAtStart);
+      setFamilyGuidesRev((n) => n + 1);
+    }
+
     const syncGuides = async () => {
       const res = await getElderGuides();
       if (cancelled) return;
@@ -863,10 +887,15 @@ export default function HomePage() {
 
     if (isUnknownTask) {
       // Never store what the elder said when the request does not match any guide.
+      // Only a paired phone may offer "Ask my family to teach me" (scam-like text is refused).
+      setTeachRequestText(
+        paired && !prefs.demoMode ? prepareTeachRequestText(rawText) : null
+      );
       setLastHeardText(null);
       setIdleChoicesVisible(true);
       applyEngineResult(prevState, result, "", false, "You said");
     } else {
+      setTeachRequestText(null);
       applyEngineResult(prevState, result, rawText, false, "You said");
     }
 
@@ -1031,6 +1060,7 @@ export default function HomePage() {
         endTime: new Date().toISOString(),
       };
       savePilotSession(ended);
+      setObserverSession(ended); // ask the observer for notes
     }
     setPilotSession(null);
     const nextPrefs = { ...prefs, pilotMode: false };
@@ -1232,6 +1262,7 @@ export default function HomePage() {
 
   function handleWhatCanYouHelpWith() {
     stopAllAudio();
+    setTeachRequestText(null);
     const lang = engineState.lang;
     setEngineState((prev) => ({
       ...prev,
@@ -1256,6 +1287,7 @@ export default function HomePage() {
     hadActiveGuideRef.current = false;
     lastNudgedStepRef.current = null;
     setIdleChoicesVisible(false);
+    setTeachRequestText(null);
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
     setScamFlagged(false);
@@ -1398,6 +1430,7 @@ export default function HomePage() {
                 };
                 savePilotSession(ended);
                 setPilotSession(null);
+                setObserverSession(ended); // ask the observer for notes
               }
               if (updated.lang !== prefs.lang) {
                 applyLanguage(updated.lang);
@@ -1413,6 +1446,18 @@ export default function HomePage() {
           onAgree={handlePilotAgree}
           onDecline={handlePilotDecline}
         />
+
+        {/* After each pilot session: observer notes, saved in localStorage only */}
+        {observerSession && (
+          <ObserverNotesForm
+            participantCode={observerSession.participantCode}
+            onSave={(notes) => {
+              savePilotSession({ ...observerSession, observer: notes });
+              setObserverSession(null);
+            }}
+            onSkip={() => setObserverSession(null)}
+          />
+        )}
 
         <header className="bg-white/95 shadow-sm">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-3">
@@ -1576,6 +1621,7 @@ export default function HomePage() {
               speechSupported={speechSupported}
               micDenied={micDenied}
               showGuideChips={idleChoicesVisible && engineState.mode === "idle"}
+              teachRequestText={teachRequestText}
               safetyReason={safetyReason}
               scamFlagged={scamFlagged}
               demoMode={prefs.demoMode}
@@ -1691,6 +1737,7 @@ export default function HomePage() {
                           showGuideChips={
                             idleChoicesVisible && engineState.mode === "idle"
                           }
+                          teachRequestText={teachRequestText}
                           visionAvailable={visionAvailable}
                           isReadingScreenshot={false}
                           screenshotError={screenshotError}

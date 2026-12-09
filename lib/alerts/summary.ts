@@ -1,6 +1,8 @@
 /**
  * Pure English alert summary builder constructed strictly from fixed guide data,
- * safety reason enums, and the elder's saved display name—never free-form text.
+ * safety reason enums, and the elder's saved display name. The one exception is a
+ * "teach" alert, which quotes the elder's request text AFTER the server has
+ * redacted, trimmed (80 chars) and safety-checked it.
  */
 import type { AlertKind } from "@/lib/contracts/alert";
 import { getGuideById, getStep } from "@/lib/guides";
@@ -12,6 +14,8 @@ export interface AlertSummaryInput {
   reason?: SafetyReason | null;
   guideId?: string | null;
   stepId?: string | null;
+  /** Already-cleaned request text (teach alerts only). */
+  requestText?: string | null;
 }
 
 export interface AlertSummaryResult {
@@ -31,6 +35,16 @@ export function buildAlertSummary(input: AlertSummaryInput): AlertSummaryResult 
 
   const safeGuideId = guide?.guide_id ?? null;
   const safeStepId = step?.step_id ?? null;
+
+  // Teach alert: '<Elder> wants to learn: "<request text>"'
+  if (input.kind === "teach") {
+    const wanted = input.requestText?.trim() || "a new task";
+    return {
+      summary: `${elder} wants to learn: "${wanted}"`,
+      guideId: null,
+      stepId: null,
+    };
+  }
 
   if (input.kind === "scam") {
     if (input.reason === "otp_pin") {

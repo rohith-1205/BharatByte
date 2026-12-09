@@ -126,6 +126,78 @@ export const MESSAGES = {
     ta: "அந்த வேலை எனக்கு இன்னும் தெரியாது. இவற்றில் நான் உதவ முடியும்:",
     hi: "मुझे अभी यह काम नहीं आता। मैं इन कामों में मदद कर सकता हूँ:",
   },
+  // --- "Ask my family to teach me" (unknown task, paired phones only) ---
+  askFamilyToTeachBtn: {
+    en: "Ask my family to teach me",
+    ta: "எனக்குக் கற்றுத்தர குடும்பத்திடம் கேள்",
+    hi: "परिवार से कहें मुझे सिखाएँ",
+  },
+  teachPreviewIntro: {
+    en: "I'll send your family:",
+    ta: "உங்கள் குடும்பத்திற்கு இதை அனுப்புவேன்:",
+    hi: "मैं आपके परिवार को यह भेजूँगा:",
+  },
+  teachSendBtn: {
+    en: "Send",
+    ta: "அனுப்பு",
+    hi: "भेजें",
+  },
+  teachCancelBtn: {
+    en: "Cancel",
+    ta: "வேண்டாம்",
+    hi: "रद्द करें",
+  },
+  teachSending: {
+    en: "Sending...",
+    ta: "அனுப்புகிறேன்...",
+    hi: "भेज रहा हूँ...",
+  },
+  teachRequestSent: {
+    en: "I've asked your family. When they teach me, it will appear here.",
+    ta: "உங்கள் குடும்பத்திடம் கேட்டுவிட்டேன். அவர்கள் கற்றுத்தந்ததும், அது இங்கே தெரியும்.",
+    hi: "मैंने आपके परिवार से कह दिया है। जब वे मुझे सिखाएँगे, तो यह यहाँ दिखेगा।",
+  },
+  // --- Reliability: slow networks, offline, failed alerts, crashes ---
+  connectingSlow: {
+    en: "Connecting... this can take a few seconds",
+    ta: "இணைக்கிறேன்... இதற்குச் சில விநாடிகள் ஆகலாம்",
+    hi: "जुड़ रहा है... इसमें कुछ सेकंड लग सकते हैं",
+  },
+  offlineBanner: {
+    en: "You're offline. Your guides still work; family features need internet.",
+    ta: "இணையம் இல்லை. உங்கள் வழிகாட்டிகள் வேலை செய்யும்; குடும்ப வசதிகளுக்கு இணையம் தேவை.",
+    hi: "आप ऑफ़लाइन हैं। आपकी गाइड अब भी काम करेंगी; परिवार वाली सुविधाओं के लिए इंटरनेट चाहिए।",
+  },
+  couldNotReachFamily: {
+    en: "Couldn't reach your family.",
+    ta: "உங்கள் குடும்பத்தைத் தொடர்பு கொள்ள முடியவில்லை.",
+    hi: "आपके परिवार तक संदेश नहीं पहुँचा।",
+  },
+  tryAgainBtn: {
+    en: "Try again",
+    ta: "மீண்டும் முயற்சி",
+    hi: "फिर से कोशिश करें",
+  },
+  sendOnWhatsAppBtn: {
+    en: "Send on WhatsApp",
+    ta: "WhatsApp-ல் அனுப்பு",
+    hi: "WhatsApp पर भेजें",
+  },
+  somethingWentWrong: {
+    en: "Something went wrong. Let's go back.",
+    ta: "ஏதோ தவறு நடந்துவிட்டது. திரும்பிச் செல்வோம்.",
+    hi: "कुछ गड़बड़ हो गई। चलिए वापस चलते हैं।",
+  },
+  pageNotFound: {
+    en: "We couldn't find that page. Let's go back.",
+    ta: "அந்தப் பக்கம் கிடைக்கவில்லை. திரும்பிச் செல்வோம்.",
+    hi: "वह पेज नहीं मिला। चलिए वापस चलते हैं।",
+  },
+  backToHomeBtn: {
+    en: "Back to home",
+    ta: "முகப்புக்குத் திரும்பு",
+    hi: "होम पर वापस जाएँ",
+  },
   availableTasks: {
     en: "I can help with these:",
     ta: "இவற்றில் நான் உதவ முடியும்:",

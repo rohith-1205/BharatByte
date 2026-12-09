@@ -1,12 +1,20 @@
 /**
  * Live Alerts inbox section shown at the top of the /family dashboard.
- * Renders rose shield (scam) and saffron hand (help) cards, unseen styling + badge,
- * relative time labels, optional one-tap "Call <name>" tel links, and "Got it" actions.
+ * Renders rose shield (scam), saffron hand (help) and indigo cap (teach) cards,
+ * unseen styling + badge, relative time labels, optional one-tap "Call <name>" tel
+ * links, "Got it" actions, and a big "Teach this" button on teach requests.
  */
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Check, Hand, Phone, ShieldAlert } from "lucide-react";
+import {
+  Bell,
+  Check,
+  GraduationCap,
+  Hand,
+  Phone,
+  ShieldAlert,
+} from "lucide-react";
 import type { AlertView } from "@/lib/contracts/alert";
 import { type FamilyElderSummary } from "@/lib/familyClient";
 import { toTelHref, type FamilyPhoneMap } from "@/lib/familyPhones";
@@ -17,6 +25,8 @@ interface AlertsSectionProps {
   localPhones: FamilyPhoneMap;
   busyAlertId: string | null;
   onMarkSeen: (alertId: string) => void;
+  /** Opens "Teach <name> a task" for a teach request (prefilled with its text). */
+  onTeach?: (alert: AlertView) => void;
 }
 
 function formatAlertAge(isoDate: string): string {
@@ -42,6 +52,7 @@ export function AlertsSection({
   localPhones,
   busyAlertId,
   onMarkSeen,
+  onTeach,
 }: AlertsSectionProps) {
   const unseenCount = alerts.filter((alert) => !alert.seen).length;
 
@@ -81,11 +92,15 @@ export function AlertsSection({
           <AnimatePresence initial={false}>
             {alerts.map((alert) => {
               const isScam = alert.kind === "scam";
+              const isTeach = alert.kind === "teach";
               const isUnseen = !alert.seen;
               const telHref = findTelForElderName(alert.elderName);
+              // Edge colour per kind: rose = scam, indigo = teach, saffron = help.
               const edgeColor = isScam
                 ? "border-l-[#D7263D]"
-                : "border-l-[#F28C28]";
+                : isTeach
+                  ? "border-l-[#2B3A8F]"
+                  : "border-l-[#F28C28]";
 
               return (
                 <motion.article
@@ -105,6 +120,11 @@ export function AlertsSection({
                       <ShieldAlert
                         aria-label="Scam alert"
                         className="mt-0.5 h-7 w-7 shrink-0 text-[#D7263D]"
+                      />
+                    ) : isTeach ? (
+                      <GraduationCap
+                        aria-label="Teach request"
+                        className="mt-0.5 h-7 w-7 shrink-0 text-[#2B3A8F]"
                       />
                     ) : (
                       <Hand
@@ -128,6 +148,18 @@ export function AlertsSection({
                   </div>
 
                   <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    {isTeach && onTeach && (
+                      <button
+                        type="button"
+                        onClick={() => onTeach(alert)}
+                        aria-label={`Teach this: ${alert.requestText ?? alert.summary}`}
+                        className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#F28C28] to-[#FFB347] px-5 py-2.5 text-[20px] font-extrabold text-[#1A1F36] shadow-md transition hover:brightness-105"
+                      >
+                        <GraduationCap className="h-6 w-6" aria-hidden="true" />
+                        <span>Teach this</span>
+                      </button>
+                    )}
+
                     {isUnseen && (
                       <button
                         type="button"
