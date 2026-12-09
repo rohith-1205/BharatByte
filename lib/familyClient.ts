@@ -4,6 +4,7 @@
  * all mutating requests send Content-Type: application/json cleanly.
  */
 import { z } from "zod";
+import { AlertViewSchema, type AlertView } from "@/lib/contracts/alert";
 import { ApiErrorSchema, type ApiErrorCode } from "@/lib/contracts/errors";
 import { LangSchema } from "@/lib/contracts/guide";
 import {
@@ -56,7 +57,7 @@ const OkResponseSchema = z.object({
   ok: z.literal(true),
 });
 
-async function requestContract<T>(
+export async function requestContract<T>(
   url: string,
   options: RequestInit,
   schema: z.ZodType<T>
@@ -211,6 +212,30 @@ export function deleteFamilyElder(
     `/api/family/elders/${encodeURIComponent(elderId)}`,
     {
       method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    },
+    OkResponseSchema
+  );
+}
+
+/** Fetches the paired family's latest 50 alerts newest-first. */
+export function getFamilyAlerts(): Promise<ClientResult<AlertView[]>> {
+  return requestContract(
+    "/api/alerts",
+    { method: "GET" },
+    z.array(AlertViewSchema)
+  );
+}
+
+/** Marks a family alert as seen. */
+export function markAlertSeen(
+  alertId: string
+): Promise<ClientResult<{ ok: true }>> {
+  return requestContract(
+    `/api/alerts/${encodeURIComponent(alertId)}/seen`,
+    {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     },

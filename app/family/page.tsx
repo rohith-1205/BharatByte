@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -13,6 +13,7 @@ import {
   Database,
   Globe,
   Link2,
+  Phone,
   Plus,
   ShieldAlert,
   Trash2,
@@ -20,16 +21,25 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { AlertsSection } from "@/components/family/AlertsSection";
 import { PairingScreen } from "@/components/family/PairingScreen";
+import type { AlertView } from "@/lib/contracts";
 import {
   addFamilyElder,
   createFamily,
   deleteFamilyElder,
+  getFamilyAlerts,
   getFamilyDashboard,
+  markAlertSeen,
   revokeFamilyElder,
   type FamilyDashboardData,
   type FamilyElderSummary,
 } from "@/lib/familyClient";
+import {
+  loadFamilyPhones,
+  saveFamilyPhone,
+  type FamilyPhoneMap,
+} from "@/lib/familyPhones";
 import type { Lang } from "@/lib/types";
 
 type FamilyPageState =
@@ -64,6 +74,45 @@ function formatPairedDate(iso: string | null): string {
   }
 }
 
+/** Play a short, gentle two-note chime via Web Audio API; ignores autoplay blocks. */
+function playSoftAlertChime(): void {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const playTone = (freq: number, start: number, duration: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.08, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration);
+    };
+
+    playTone(587.33, now, 0.18);
+    playTone(880, now + 0.14, 0.25);
+
+    if (typeof ctx.close === "function") {
+      setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 600);
+    }
+  } catch {
+    // Ignore browser autoplay or AudioContext unavailability
+  }
+}
+
 export default function FamilyPage() {
   const [pageState, setPageState] = useState<FamilyPageState>({ view: "loading" });
 
@@ -91,6 +140,13 @@ export default function FamilyPage() {
   );
   const [actionBusy, setActionBusy] = useState(false);
 
+  // Live alerts inbox & local-only phone numbers
+  const [alerts, setAlerts] = useState<AlertView[]>([]);
+  const [localPhones, setLocalPhones] = useState<FamilyPhoneMap>({});
+  const [busyAlertId, setBusyAlertId] = useState<string | null>(null);
+  const knownAlertIdsRef = useRef<Set<string>>(new Set());
+  const alertsSeededRef = useRef(false);
+
   const loadDashboard = useCallback(async () => {
     const res = await getFamilyDashboard();
     if (res.ok) {
@@ -114,6 +170,112 @@ export default function FamilyPage() {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+
+  useEffect(() => {
+    setLocalPhones(loadFamilyPhones());
+  }, []);
+
+  const refreshAlerts = useCallback(async (allowNotify: boolean) => {
+    const res = await getFamilyAlerts();
+    if (!res.ok) return;
+
+    if (allowNotify && alertsSeededRef.current) {
+      const hasNewUnseen = res.data.some(
+        (item) => !item.seen && !knownAlertIdsRef.current.has(item.id)
+      );
+      if (hasNewUnseen) {
+        try {
+          if (
+            typeof navigator !== "undefined" &&
+            typeof navigator.vibrate === "function"
+          ) {
+            navigator.vibrate([200, 100, 200]);
+          }
+        } catch {
+          // Ignore unsupported vibrate errors
+        }
+        playSoftAlertChime();
+      }
+    }
+
+    for (const item of res.data) {
+      knownAlertIdsRef.current.add(item.id);
+    }
+    alertsSeededRef.current = true;
+    setAlerts(res.data);
+  }, []);
+
+  const isDashboard = pageState.view === "dashboard";
+
+  // Poll /api/alerts every 3s while visible; pause cleanly when tab is hidden
+  useEffect(() => {
+    if (!isDashboard) return;
+
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const startPolling = () => {
+      if (intervalId !== null) return;
+      intervalId = setInterval(() => {
+        if (document.visibilityState === "hidden") return;
+        void refreshAlerts(true);
+      }, 3000);
+    };
+
+    const stopPolling = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    void refreshAlerts(false);
+    if (document.visibilityState !== "hidden") {
+      startPolling();
+    }
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        stopPolling();
+      } else {
+        void refreshAlerts(true);
+        startPolling();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      stopPolling();
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [isDashboard, refreshAlerts]);
+
+  // Reflect unseen alert count in browser tab title while viewing dashboard
+  useEffect(() => {
+    if (!isDashboard) return;
+    const previousTitle = document.title;
+    const unseenCount = alerts.filter((item) => !item.seen).length;
+    document.title =
+      unseenCount > 0
+        ? `(${unseenCount}) BharatByte Family`
+        : "BharatByte Family";
+
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [isDashboard, alerts]);
+
+  async function handleMarkSeen(alertId: string) {
+    setBusyAlertId(alertId);
+    const res = await markAlertSeen(alertId);
+    setBusyAlertId(null);
+    if (res.ok) {
+      setAlerts((prev) =>
+        prev.map((item) =>
+          item.id === alertId ? { ...item, seen: true } : item
+        )
+      );
+    }
+  }
 
   async function handleCreateFamily(e: React.FormEvent) {
     e.preventDefault();
@@ -336,6 +498,14 @@ export default function FamilyPage() {
               </button>
             </section>
 
+            <AlertsSection
+              alerts={alerts}
+              elders={pageState.data.elders}
+              localPhones={localPhones}
+              busyAlertId={busyAlertId}
+              onMarkSeen={(alertId) => void handleMarkSeen(alertId)}
+            />
+
             {pageState.data.elders.length === 0 ? (
               <section className="rounded-3xl border-2 border-dashed border-[#2B3A8F]/25 bg-white p-8 text-center">
                 <p className="text-[22px] font-extrabold text-[#2B3A8F]">
@@ -388,6 +558,29 @@ export default function FamilyPage() {
                         >
                           {statusBadge.label}
                         </span>
+                      </div>
+
+                      <div className="rounded-2xl border border-[#2B3A8F]/15 bg-[#FFF8EE]/70 p-3.5">
+                        <label
+                          htmlFor={`phone-${elder.id}`}
+                          className="flex items-center gap-2 text-[15px] font-bold text-[#2B3A8F]"
+                        >
+                          <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Phone number (saved only on this device)</span>
+                        </label>
+                        <input
+                          id={`phone-${elder.id}`}
+                          type="tel"
+                          inputMode="tel"
+                          value={localPhones[elder.id] ?? ""}
+                          onChange={(e) =>
+                            setLocalPhones(
+                              saveFamilyPhone(elder.id, e.target.value)
+                            )
+                          }
+                          placeholder="e.g. +91 98765 43210"
+                          className="mt-2 min-h-[48px] w-full rounded-xl border-2 border-[#2B3A8F]/20 bg-white px-3.5 text-[18px] font-semibold text-[#1A1F36] focus:border-[#2B3A8F] focus:outline-none"
+                        />
                       </div>
 
                       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">

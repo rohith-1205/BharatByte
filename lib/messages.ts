@@ -86,6 +86,26 @@ export const MESSAGES = {
     ta: "நீங்கள் உங்கள் குடும்பத்துடன் இணைந்துவிட்டீர்கள்",
     hi: "आप अपने परिवार से जुड़ गए हैं",
   },
+  tellMyFamilyBtn: {
+    en: "Tell my family",
+    ta: "குடும்பத்திற்குச் சொல்",
+    hi: "परिवार को बताएँ",
+  },
+  familyHasBeenTold: {
+    en: "Your family has been told.",
+    ta: "உங்கள் குடும்பத்திற்குத் தெரிவிக்கப்பட்டுவிட்டது.",
+    hi: "आपके परिवार को बता दिया गया है।",
+  },
+  sendToMyFamilyBtn: {
+    en: "Send to my family",
+    ta: "குடும்பத்திற்கு அனுப்பு",
+    hi: "परिवार को भेजें",
+  },
+  alsoSendOnWhatsApp: {
+    en: "Also send on WhatsApp",
+    ta: "WhatsApp-லும் அனுப்பவும்",
+    hi: "WhatsApp पर भी भेजें",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {

@@ -331,11 +331,14 @@ describe("Family & Connect UI flows", () => {
       fireEvent.click(screen.getByRole("button", { name: "Done" }));
       await Promise.resolve();
     });
-    const callCountAfterClose = fetchMock.mock.calls.length;
+    const countFamilyPolls = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url) === "/api/family")
+        .length;
+    const callCountAfterClose = countFamilyPolls();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(9000);
     });
-    expect(fetchMock.mock.calls.length).toBe(callCountAfterClose);
+    expect(countFamilyPolls()).toBe(callCountAfterClose);
 
     assertAllMutationsUseJson(
       fetchMock.mock.calls as Array<[RequestInfo | URL, RequestInit?]>

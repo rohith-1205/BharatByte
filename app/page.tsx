@@ -45,7 +45,7 @@ import {
   type TurnTrace,
 } from "@/components/TranscriptPanel";
 import { detectCommand } from "@/lib/commands";
-import { getElderMe } from "@/lib/familyClient";
+import { getMe } from "@/lib/elderClient";
 import {
   clearActiveGuide,
   loadActiveGuide,
@@ -162,6 +162,7 @@ export default function HomePage() {
   const [llmSucceeded, setLlmSucceeded] = useState(false);
   const [visionAvailable, setVisionAvailable] = useState(false);
   const [modeInfoOpen, setModeInfoOpen] = useState(false);
+  const [paired, setPaired] = useState(false);
   const [connectedFamilyName, setConnectedFamilyName] = useState<string | null>(
     null
   );
@@ -309,8 +310,9 @@ export default function HomePage() {
       });
 
     let elderCheckCancelled = false;
-    void getElderMe().then((res) => {
+    void getMe().then((res) => {
       if (!elderCheckCancelled && res.ok) {
+        setPaired(true);
         setConnectedFamilyName(res.data.familyName);
       }
     });
@@ -1391,7 +1393,18 @@ export default function HomePage() {
                         key="safety-card"
                         lang={engineState.lang}
                         reason={safetyReason}
+                        paired={paired && !prefs.demoMode}
+                        guideId={engineState.guideId}
+                        stepId={currentStep?.step_id ?? null}
                         onContinue={returnToCurrentGuideStep}
+                        onFallbackToHandoff={() => {
+                          setScamFlagged(true);
+                          setEngineState((prev) => ({
+                            ...prev,
+                            mode: "handoff",
+                            mismatchCount: 0,
+                          }));
+                        }}
                       />
                     )}
 
@@ -1407,6 +1420,9 @@ export default function HomePage() {
                         }
                         situation={scamFlagged ? "scam" : "stuck"}
                         demoMode={prefs.demoMode}
+                        paired={paired && !prefs.demoMode}
+                        guideId={engineState.guideId}
+                        stepId={currentStep?.step_id ?? null}
                         contactName={prefs.contactName}
                         contactPhone={prefs.contactPhone}
                         contactConsent={prefs.contactConsent}
