@@ -210,9 +210,10 @@ describe("Elder: Ask my family to teach me", () => {
     const calls: FetchCall[] = [];
     stubElderFetch(true, calls);
     render(<HomePage />);
-    await waitFor(() =>
-      expect(calls.some((c) => c.url === "/api/elder/me")).toBe(true),
-    );
+    // Wait until the pairing check has finished (badge visible), not just started.
+    expect(
+      await screen.findByText(/Connected to Rajan Family/),
+    ).toBeInTheDocument();
 
     speechMocks.listenOnce.mockResolvedValueOnce({
       text: "pay electricity bill",
@@ -230,6 +231,47 @@ describe("Elder: Ask my family to teach me", () => {
       /^[‘']pay electricity bill[’']$/,
     );
     expect(calls.some((c) => c.url === "/api/alerts")).toBe(false);
+  });
+
+  it("home ('/'): if the elder speaks before the pairing check finishes, 'Ask my family to teach me' appears once it does", async () => {
+    let releaseMe: () => void = () => {};
+    const meGate = new Promise<void>((resolve) => {
+      releaseMe = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: RequestInfo | URL) => {
+        const u = String(url);
+        if (u === "/api/elder/me") {
+          await meGate;
+          return jsonResponse({
+            elderName: "Amma",
+            language: "en",
+            familyName: "Rajan Family",
+          });
+        }
+        if (u === "/api/elder/guides") return jsonResponse([]);
+        return jsonResponse({ sarvam: false, llm: false, vision: false });
+      }),
+    );
+    render(<HomePage />);
+
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "pay electricity bill",
+      confidence: 0.95,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    expect(
+      await screen.findByText(/I don.t know that task yet/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Ask my family to teach me" }),
+    ).toBeNull();
+
+    releaseMe();
+    expect(
+      await screen.findByRole("button", { name: "Ask my family to teach me" }),
+    ).toBeInTheDocument();
   });
 });
 

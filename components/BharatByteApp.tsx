@@ -799,9 +799,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     }
 
     if (isUnknownTask) {
-      // Never store what the elder said when the request does not match any guide.
-      // Only a paired phone may offer "Ask my family to teach me" (scam-like text is refused).
-      setTeachRequestText(paired ? prepareTeachRequestText(rawText) : null);
+      // Keep the (redacted, safety-checked) request in memory only; it is shown and sent
+      // only on a paired phone after the elder taps Send. Pairing is checked when rendering,
+      // so the option still appears if the pairing check finishes after the elder spoke.
+      setTeachRequestText(prepareTeachRequestText(rawText));
       setLastHeardText(null);
       setIdleChoicesVisible(true);
       applyEngineResult(prevState, result, "");
@@ -1337,7 +1338,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                           showGuideChips={
                             idleChoicesVisible && engineState.mode === "idle"
                           }
-                          teachRequestText={teachRequestText}
+                          teachRequestText={paired ? teachRequestText : null}
                           visionAvailable={visionAvailable}
                           isReadingScreenshot={false}
                           screenshotError={screenshotError}
@@ -1533,7 +1534,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 speechSupported={speechSupported}
                 micDenied={micDenied}
                 showGuideChips={idleChoicesVisible && engineState.mode === "idle"}
-                teachRequestText={teachRequestText}
+                teachRequestText={paired ? teachRequestText : null}
                 safetyReason={safetyReason}
                 scamFlagged={scamFlagged}
                 paired={paired}
