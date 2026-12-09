@@ -1,0 +1,72 @@
+/**
+ * POST /api/family/elders
+ * Creates a new unpaired elder profile under the signed-in family.
+ */
+import { z } from "zod";
+import { LangSchema } from "@/lib/contracts/guide";
+import { getDb } from "@/lib/db/client";
+import { elders } from "@/lib/db/schema";
+import { getFamily } from "@/lib/security/auth";
+import { requireJson, requireSameOrigin } from "@/lib/security/guard";
+import { apiError, json } from "@/lib/security/http";
+
+export const runtime = "nodejs";
+
+const ElderCreateSchema = z.object({
+  displayName: z.string().trim().min(1).max(40),
+  language: LangSchema,
+});
+
+export async function POST(request: Request) {
+  const originError = requireSameOrigin(request);
+  if (originError) return originError;
+
+  const jsonError = requireJson(request);
+  if (jsonError) return jsonError;
+
+  const db = await getDb();
+  if (!db) {
+    return apiError("not_configured", "Family features need a database.", 503);
+  }
+
+  const family = await getFamily(request, db);
+  if (!family) {
+    return apiError("unauthorized", "Family session required.", 401);
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiError("bad_request", "Invalid JSON body.", 400);
+  }
+
+  const parsed = ElderCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    return apiError(
+      "bad_request",
+      "Provide a displayName (1-40 chars) and language (en, ta, or hi).",
+      400
+    );
+  }
+
+  const [created] = await db
+    .insert(elders)
+    .values({
+      familyId: family.id,
+      displayName: parsed.data.displayName,
+      language: parsed.data.language,
+    })
+    .returning();
+
+  return json(
+    {
+      id: created.id,
+      displayName: created.displayName,
+      language: created.language,
+      status: "not_paired" as const,
+      pairedAt: null,
+    },
+    201
+  );
+}

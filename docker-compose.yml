@@ -1,12 +1,36 @@
-# Docker Compose configuration for running BharatByte on port 3000.
+# Docker Compose configuration for running BharatByte on port 3000 with Postgres.
 # Works out of the box when no .env file is present.
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=bharatbyte
+      - POSTGRES_PASSWORD=bharatbyte
+      - POSTGRES_DB=bharatbyte
+    ports:
+      - "5432:5432"
+    volumes:
+      - bharatbyte_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bharatbyte -d bharatbyte"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   bharatbyte:
     build: .
     ports:
       - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
+      - DATABASE_URL=${DATABASE_URL:-postgres://bharatbyte:bharatbyte@db:5432/bharatbyte}
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
       - LLM_PROVIDER=${LLM_PROVIDER:-}
       - LLM_API_KEY=${LLM_API_KEY:-}
     restart: unless-stopped
+
+volumes:
+  bharatbyte_pgdata:

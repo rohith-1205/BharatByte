@@ -1,13 +1,23 @@
 /**
  * Family handoff card rendered over the bottom sheet.
- * Previews a localized "I'm stuck at the <step name> step on Swiggy. Please call me."
- * WhatsApp message with "Send on WhatsApp" and "Cancel" buttons, or kindly explains
- * how to add a trusted contact and consent in Settings if missing.
+ * When paired (for help requests), provides a primary "Send to my family" button
+ * that posts a structured alert to /api/alerts, keeping WhatsApp as secondary
+ * ("Also send on WhatsApp"). When unpaired or in demo mode, keeps the WhatsApp flow.
  */
 "use client";
 
-import { ExternalLink, MessageCircle, Settings as SettingsIcon, X } from "lucide-react";
+import { useState } from "react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  MessageCircle,
+  Send,
+  Settings as SettingsIcon,
+  X,
+} from "lucide-react";
 import { motion } from "framer-motion";
+import { sendAlert } from "@/lib/elderClient";
+import { MESSAGES } from "@/lib/messages";
 import { normalizeWhatsAppPhone } from "@/lib/prefs";
 import { redact } from "@/lib/redact";
 import type { Lang } from "@/lib/types";
@@ -28,6 +38,10 @@ interface FamilyHandoffProps {
   stepName: string;
   situation?: HandoffSituation;
   demoMode?: boolean;
+  paired?: boolean;
+  guideId?: string | null;
+  stepId?: string | null;
+  inline?: boolean;
   contactName: string;
   contactPhone: string;
   contactConsent: boolean;
@@ -60,24 +74,51 @@ export function buildHandoffMessage(
 
 export function FamilyHandoff({
   lang,
-  appName = "Swiggy",
+  appName = "this app",
   stepName,
   situation = "stuck",
   demoMode = false,
+  paired = false,
+  guideId = null,
+  stepId = null,
+  inline = false,
   contactName,
   contactPhone,
   contactConsent,
   onCancel,
   onOpenSettings,
 }: FamilyHandoffProps) {
+  const [sendingAlert, setSendingAlert] = useState(false);
+  const [alertSent, setAlertSent] = useState(false);
+  const [alertError, setAlertError] = useState<string | null>(null);
+
   const cleanPhone = normalizeWhatsAppPhone(contactPhone);
-  const canSend = contactConsent && cleanPhone.length >= 8;
-  const showDemoPreview = !canSend && demoMode;
+  const canSendWhatsApp = contactConsent && cleanPhone.length >= 8;
+  const showDemoPreview = !canSendWhatsApp && demoMode;
+  const showPairedPrimary = paired && !demoMode && situation === "stuck";
   const previewName = showDemoPreview ? DEMO_CONTACT_NAME : contactName;
   const previewMessage = buildHandoffMessage(lang, appName, stepName, situation);
   const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
     previewMessage
   )}`;
+
+  async function handleSendToFamily() {
+    setSendingAlert(true);
+    setAlertError(null);
+    const res = await sendAlert({
+      kind: "help",
+      guideId: guideId ?? undefined,
+      stepId: stepId ?? undefined,
+    });
+    setSendingAlert(false);
+
+    if (res.ok) {
+      setAlertSent(true);
+      return;
+    }
+
+    setAlertError(res.message);
+  }
 
   return (
     <motion.section
@@ -86,7 +127,11 @@ export function FamilyHandoff({
       animate={{ y: 0 }}
       exit={{ y: "100%" }}
       transition={{ type: "spring", damping: 26, stiffness: 250 }}
-      className="absolute inset-x-0 bottom-0 z-40 flex max-h-[85%] flex-col gap-4 overflow-y-auto rounded-t-3xl border-t-4 border-teal bg-white p-5 text-[#1A1F36] shadow-2xl"
+      className={`${
+        inline
+          ? "relative w-full rounded-3xl border-2 border-teal"
+          : "absolute inset-x-0 bottom-0 z-40 max-h-[85%] rounded-t-3xl border-t-4 border-teal"
+      } flex flex-col gap-4 overflow-y-auto bg-white p-5 text-[#1A1F36] shadow-2xl`}
     >
       <div className="flex items-center gap-3">
         <MessageCircle className="h-7 w-7 text-[#0A6E62]" aria-hidden="true" />
@@ -112,7 +157,7 @@ export function FamilyHandoff({
         </div>
       )}
 
-      {!canSend && !showDemoPreview && (
+      {!canSendWhatsApp && !showDemoPreview && !showPairedPrimary && (
         <div className="rounded-2xl border-2 border-saffron bg-saffron/15 p-4 text-[18px] font-medium text-[#1A1F36]">
           No saved family contact or consent yet. Open{" "}
           <strong>Settings</strong> (gear icon at top) to add a WhatsApp number
@@ -120,26 +165,63 @@ export function FamilyHandoff({
         </div>
       )}
 
+      {alertError && (
+        <p className="rounded-2xl border-2 border-saffron bg-saffron/15 p-3 text-[18px] font-bold text-[#1A1F36]">
+          {alertError}
+        </p>
+      )}
+
       <div className="flex flex-col gap-3">
-        {canSend ? (
+        {showPairedPrimary &&
+          (alertSent ? (
+            <div className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal/20 px-5 py-3 text-[18px] font-extrabold text-[#065E53]">
+              <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span>{MESSAGES.familyHasBeenTold[lang]}</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={sendingAlert}
+              onClick={() => void handleSendToFamily()}
+              aria-label={MESSAGES.sendToMyFamilyBtn[lang]}
+              className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow disabled:opacity-60"
+            >
+              <Send className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span>
+                {sendingAlert ? "..." : MESSAGES.sendToMyFamilyBtn[lang]}
+              </span>
+            </button>
+          ))}
+
+        {canSendWhatsApp ? (
           <a
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow"
+            className={`inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[18px] font-extrabold shadow ${
+              showPairedPrimary
+                ? "border-2 border-teal bg-white text-[#065E53]"
+                : "bg-teal text-[#062B27]"
+            }`}
           >
             <ExternalLink className="h-6 w-6" aria-hidden="true" />
-            <span>Send on WhatsApp</span>
+            <span>
+              {showPairedPrimary
+                ? MESSAGES.alsoSendOnWhatsApp[lang]
+                : "Send on WhatsApp"}
+            </span>
           </a>
         ) : (
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-5 py-3 text-[18px] font-extrabold text-[#1A1F36] shadow"
-          >
-            <SettingsIcon className="h-6 w-6" aria-hidden="true" />
-            <span>Open Settings</span>
-          </button>
+          !showPairedPrimary && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-5 py-3 text-[18px] font-extrabold text-[#1A1F36] shadow"
+            >
+              <SettingsIcon className="h-6 w-6" aria-hidden="true" />
+              <span>Open Settings</span>
+            </button>
+          )
         )}
 
         <button

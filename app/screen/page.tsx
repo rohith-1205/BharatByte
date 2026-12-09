@@ -1,0 +1,254 @@
+/**
+ * On-device mobile screen help route (/screen).
+ * Loads an image shared from Android's Share menu (?shared=1 via Cache Storage,
+ * deleting it right after read) or picked from gallery, restores the active
+ * guide saved on the home page, and renders the elder-friendly ScreenHelp view.
+ */
+"use client";
+
+import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, Camera, ShieldCheck } from "lucide-react";
+import { ScreenHelp } from "@/components/ScreenHelp";
+import {
+  clearActiveGuide,
+  loadActiveGuide,
+  saveActiveGuide,
+} from "@/lib/activeGuide";
+import { getGuideById } from "@/lib/guides";
+import { loadPrefs } from "@/lib/prefs";
+import {
+  SHARED_SCREENSHOT_CACHE,
+  SHARED_SCREENSHOT_KEY,
+} from "@/lib/screen/sharedCache";
+import type { Guide, Lang } from "@/lib/types";
+
+function ScreenPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isSharedLaunch = searchParams.get("shared") === "1";
+  const isDebug = searchParams.get("debug") === "1";
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const handledShareRef = useRef(false);
+
+  const [imageBlob, setImageBlob] = useState<Blob | null>(null);
+  const [activeGuide, setActiveGuide] = useState<Guide | null>(null);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [lang, setLang] = useState<Lang>("en");
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+
+  // Restore saved active guide (or saved user language if idle).
+  useEffect(() => {
+    const savedGuide = loadActiveGuide();
+    if (savedGuide) {
+      const found = getGuideById(savedGuide.guideId) ?? null;
+      setActiveGuide(found);
+      setStepIndex(savedGuide.stepIndex);
+      setLang(savedGuide.lang);
+      return;
+    }
+
+    const prefs = loadPrefs();
+    setLang(prefs.lang);
+  }, []);
+
+  // Load shared image from Cache Storage when opened via /share-target -> /screen?shared=1.
+  useEffect(() => {
+    if (!isSharedLaunch || handledShareRef.current) return;
+    handledShareRef.current = true;
+
+    let cancelled = false;
+
+    async function loadSharedImage() {
+      if (typeof caches === "undefined") {
+        if (!cancelled) {
+          setStatusNote("Cache storage is unavailable in this browser.");
+        }
+        return;
+      }
+
+      try {
+        const cache = await caches.open(SHARED_SCREENSHOT_CACHE);
+        const match = await cache.match(SHARED_SCREENSHOT_KEY);
+        if (!match) {
+          if (!cancelled) {
+            setStatusNote(
+              "No shared screenshot waiting. Tap Show my screen to pick one."
+            );
+          }
+          return;
+        }
+
+        const blob = await match.blob();
+        await cache.delete(SHARED_SCREENSHOT_KEY);
+
+        if (!cancelled && blob.size > 0) {
+          setStatusNote(null);
+          setImageBlob(blob);
+        }
+      } catch {
+        if (!cancelled) {
+          setStatusNote("Could not load the shared screenshot.");
+        }
+      }
+    }
+
+    void loadSharedImage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isSharedLaunch]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setStatusNote(null);
+    setImageBlob(file);
+  };
+
+  return (
+    <main className="min-h-screen bg-[#FFF8EE] px-4 py-5 text-[#1A1F36] sm:py-8">
+      <div className="mx-auto max-w-xl space-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/"
+            aria-label="Back to BharatByte home"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#2B3A8F]/20 bg-white px-4 py-2 text-base font-bold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            <span>BharatByte</span>
+          </Link>
+
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#0E9F8E]/15 px-4 py-2 text-sm font-bold text-[#065E53]">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            <span>On-device screen help</span>
+          </span>
+        </header>
+
+        <section className="space-y-4 rounded-2xl border-2 border-[#2B3A8F]/15 bg-white p-5 shadow-sm">
+          <h1 className="text-[28px] leading-tight font-extrabold text-[#2B3A8F]">
+            Show me your screen
+          </h1>
+          <p className="text-[18px] leading-relaxed text-[#3B4256]">
+            Pick a screenshot or share it from another app. Numbers like OTPs
+            and PINs are blacked out on your phone before anything is shown.
+          </p>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleFileChange}
+            className="sr-only"
+            aria-label="Choose screenshot image"
+          />
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Show my screen"
+            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-[#F28C28] px-6 py-4 text-[22px] font-extrabold text-[#1A1F36] shadow-md transition hover:bg-[#e37d1b] active:scale-[0.99]"
+          >
+            <Camera className="h-7 w-7 shrink-0" aria-hidden="true" />
+            <span>Show my screen</span>
+          </button>
+
+          {statusNote && (
+            <p className="rounded-xl bg-[#FFF8EE] px-4 py-3 text-[18px] font-semibold text-[#2B3A8F]">
+              {statusNote}
+            </p>
+          )}
+        </section>
+
+        {imageBlob && (
+          <ScreenHelp
+            imageBlob={imageBlob}
+            activeGuide={activeGuide}
+            stepIndex={stepIndex}
+            lang={lang}
+            showDebugWords={isDebug}
+            onSelectGuide={(guideId) => {
+              const selected = getGuideById(guideId) ?? null;
+              setActiveGuide(selected);
+              setStepIndex(0);
+              if (selected) {
+                saveActiveGuide({
+                  guideId: selected.guide_id,
+                  stepIndex: 0,
+                  lang,
+                });
+              }
+            }}
+            onStepSynced={(newIndex) => {
+              setStepIndex(newIndex);
+              if (activeGuide) {
+                saveActiveGuide({
+                  guideId: activeGuide.guide_id,
+                  stepIndex: newIndex,
+                  lang,
+                });
+              }
+            }}
+            onDone={(syncedIndex) => {
+              if (!activeGuide) {
+                router.push("/");
+                return;
+              }
+              if (syncedIndex + 1 >= activeGuide.steps.length) {
+                clearActiveGuide();
+                router.push("/");
+                return;
+              }
+              saveActiveGuide({
+                guideId: activeGuide.guide_id,
+                stepIndex: syncedIndex + 1,
+                lang,
+              });
+              router.push("/?resume=1");
+            }}
+            onBackToGuide={(syncedIndex) => {
+              if (activeGuide) {
+                saveActiveGuide({
+                  guideId: activeGuide.guide_id,
+                  stepIndex: syncedIndex,
+                  lang,
+                });
+                router.push("/?resume=1");
+                return;
+              }
+              router.push("/");
+            }}
+            onTellWhatYouSee={(syncedIndex) => {
+              if (activeGuide) {
+                saveActiveGuide({
+                  guideId: activeGuide.guide_id,
+                  stepIndex: syncedIndex,
+                  lang,
+                });
+              }
+              router.push("/?stuck=1");
+            }}
+          />
+        )}
+      </div>
+    </main>
+  );
+}
+
+export default function ScreenPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#FFF8EE] p-6 text-[22px] font-bold text-[#2B3A8F]">
+          Loading screen reader...
+        </main>
+      }
+    >
+      <ScreenPageContent />
+    </Suspense>
+  );
+}

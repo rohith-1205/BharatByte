@@ -26,6 +26,8 @@ interface PhoneFrameProps {
   screen: ScreenName;
   highlightTarget: string | null;
   contextLabel?: string;
+  subtitleLabel?: string;
+  appName?: string;
   hasBottomOverlay?: boolean;
   onScreenChange?: (nextScreen: ScreenName) => void;
   overlay?: (containerRef: RefObject<HTMLDivElement | null>) => ReactNode;
@@ -35,6 +37,8 @@ export function PhoneFrame({
   screen,
   highlightTarget,
   contextLabel = "Ready to help",
+  subtitleLabel = "Simulated app for demonstration",
+  appName = "your app",
   hasBottomOverlay = false,
   onScreenChange,
   overlay,
@@ -56,7 +60,7 @@ export function PhoneFrame({
           {contextLabel}
         </div>
         <p className="text-[16px] font-semibold text-[#1A1F36]/75">
-          Simulated app for demonstration
+          {subtitleLabel}
         </p>
       </div>
 
@@ -103,6 +107,14 @@ export function PhoneFrame({
             >
             {screen === "phone_home" && (
               <PhoneHome onOpenApp={(next) => navigate(next)} />
+            )}
+
+            {screen === "real_app" && (
+              <div className="flex min-h-[340px] flex-col items-center justify-center rounded-3xl border-2 border-indigo/20 bg-white p-6 text-center shadow-sm">
+                <p className="text-[22px] font-extrabold leading-snug text-indigo">
+                  Open {appName || "your app"} on your phone and follow along.
+                </p>
+              </div>
             )}
 
             {screen === "swiggy_home" && (

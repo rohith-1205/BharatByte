@@ -5,7 +5,7 @@
  */
 import { detectCommand, type Command } from "@/lib/commands";
 import {
-  ALL_GUIDES,
+  getAllGuides,
   getGuideById,
   getStep,
   swiggyChangeAddressGuide,
@@ -20,6 +20,7 @@ import { matchAny, scorePhraseMatch } from "@/lib/matcher";
 import {
   MESSAGES,
   formatEitherOrClarify,
+  formatGenericCompletion,
   formatSafetyReply,
   formatScreenConfirmReply,
 } from "@/lib/messages";
@@ -105,6 +106,12 @@ export function createInitialState(lang: Lang = "en"): EngineState {
   };
 }
 
+function effectiveGuideLang(guide: Guide, fallbackLang: Lang): Lang {
+  if (guide.source === "family" && guide.languages?.[0]) {
+    return guide.languages[0];
+  }
+  return fallbackLang;
+}
 function getActiveGuide(guideId: string | null): Guide {
   return getGuideById(guideId) ?? swiggyChangeAddressGuide;
 }
@@ -115,9 +122,11 @@ function getStepAt(guide: Guide, stepIndex: number): GuideStep {
 }
 
 function getCompletionScreen(guide: Guide): ScreenName {
+  if (guide.source === "family") return "real_app";
   if (guide.app_id === "whatsapp") return "wa_calling";
   if (guide.app_id === "uber") return "uber_booked";
-  return "saved";
+  if (guide.app_id === "swiggy") return "saved";
+  return "real_app";
 }
 
 function stepMetaForState(state: EngineState): {
@@ -138,14 +147,14 @@ function stepMetaForState(state: EngineState): {
   return { highlightTarget: step.target, screen: step.screen };
 }
 
-interface ScreenMatchCandidate {
+export interface ScreenMatchCandidate {
   stepIndex: number;
   hits: number;
   exactHits: number;
   totalRatio: number;
 }
 
-function findBestScreenMatch(
+export function findBestScreenMatch(
   text: string,
   guide: Guide
 ): ScreenMatchCandidate | null {
@@ -257,7 +266,10 @@ function executeCommand(
   activeGuide: Guide,
   command: Command
 ): EngineResult {
-  const { lang } = baseState;
+  const lang =
+    command === "exit" || !baseState.guideId
+      ? baseState.lang
+      : effectiveGuideLang(activeGuide, baseState.lang);
 
   if (command === "exit") {
     return {
@@ -336,10 +348,18 @@ function executeCommand(
         mode: "done",
         mismatchCount: 0,
       };
+      const doneText =
+        activeGuide.source === "family"
+          ? formatGenericCompletion(
+              lang,
+              activeGuide.title[lang],
+              activeGuide.app_name ?? activeGuide.app_id
+            )
+          : MESSAGES.successDone[lang];
       return {
         state: nextState,
         reply: {
-          text: MESSAGES.successDone[lang],
+          text: doneText,
           lang,
           kind: "success",
         },
@@ -471,7 +491,7 @@ function executeCommand(
  * Builds the sanitized guide summary sent to /api/interpret.
  */
 export function buildGuideSummaries(lang: Lang): GuideSummary[] {
-  return ALL_GUIDES.map((guide) => ({
+  return getAllGuides().map((guide) => ({
     guide_id: guide.guide_id,
     title: guide.title[lang],
     steps: guide.steps.map((step) => ({
@@ -665,9 +685,11 @@ export function handleUtterance(
     }
 
     const chosenGuide = matches[0].guide;
+    const guideLang = effectiveGuideLang(chosenGuide, lang);
     const firstStep = getStepAt(chosenGuide, 0);
     const nextState: EngineState = {
       ...baseState,
+      lang: guideLang,
       mode: "guiding",
       guideId: chosenGuide.guide_id,
       stepIndex: 0,
@@ -676,8 +698,8 @@ export function handleUtterance(
     return {
       state: nextState,
       reply: {
-        text: firstStep.instruction_text[lang],
-        lang,
+        text: firstStep.instruction_text[guideLang],
+        lang: guideLang,
         kind: "instruction",
       },
       highlightTarget: firstStep.target,
@@ -795,18 +817,20 @@ export function applyLlmInterpretation(
     const guide = getGuideById(data.guide_id);
     if (!guide) return null;
 
+    const guideLang = effectiveGuideLang(guide, lang);
     const firstStep = getStepAt(guide, 0);
     return {
       state: {
         ...stateAfterRules,
+        lang: guideLang,
         mode: "guiding",
         guideId: guide.guide_id,
         stepIndex: 0,
         mismatchCount: 0,
       },
       reply: {
-        text: firstStep.instruction_text[lang],
-        lang,
+        text: firstStep.instruction_text[guideLang],
+        lang: guideLang,
         kind: "instruction",
       },
       highlightTarget: firstStep.target,

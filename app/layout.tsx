@@ -4,7 +4,7 @@
  * so builds work cleanly offline / inside Docker with zero Google Fonts network dependency,
  * sets SEO & Open Graph metadata with metadataBase, and enforces the cream background.
  */
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
@@ -22,11 +22,28 @@ import "./globals.css";
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
 
+export const viewport: Viewport = {
+  themeColor: "#2B3A8F",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "BharatByte: voice help for India's elders",
   description:
     "When an app confuses your parents, BharatByte talks them through it in Tamil, Hindi, or English—with built-in scam protection and one-tap family help.",
+  applicationName: "BharatByte",
+  appleWebApp: {
+    capable: true,
+    title: "BharatByte",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/icon-192.png",
+  },
   openGraph: {
     title: "BharatByte: voice help for India's elders",
     description:

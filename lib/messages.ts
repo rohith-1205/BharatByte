@@ -61,6 +61,76 @@ export const MESSAGES = {
     ta: "சரி, நிறுத்திவிட்டேன். அடுத்து என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்.",
     hi: "ठीक है, मैंने रोक दिया। बताइए अब आप क्या करना चाहते हैं।",
   },
+  tapCircledButton: {
+    en: "Tap the circled button.",
+    ta: "வட்டமிட்ட பொத்தானைத் தட்டுங்கள்.",
+    hi: "गोले वाले बटन पर टैप करें।",
+  },
+  screenNotSureButton: {
+    en: "I'm not sure which button. Tell me what you see.",
+    ta: "எந்த பொத்தான் என்று உறுதியாகத் தெரியவில்லை. திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+    hi: "मुझे पक्का नहीं दिख रहा कौन सा बटन है। बताइए स्क्रीन पर क्या दिख रहा है।",
+  },
+  screenRightScreen: {
+    en: "You're on the right screen. Tap the circled button.",
+    ta: "நீங்கள் சரியான திரையில் இருக்கிறீர்கள். வட்டமிட்ட பொத்தானைத் தட்டுங்கள்.",
+    hi: "आप सही स्क्रीन पर हैं। गोले वाले बटन पर टैप करें।",
+  },
+  screenStepFinished: {
+    en: "Well done, that step is finished.",
+    ta: "அருமை, அந்த படி முடிந்தது.",
+    hi: "शाबाश, वह चरण पूरा हो गया।",
+  },
+  screenDifferent: {
+    en: "This looks like a different screen.",
+    ta: "இது வேறு திரையாகத் தெரிகிறது.",
+    hi: "यह कोई अलग स्क्रीन लग रही है।",
+  },
+  readingYourScreen: {
+    en: "Reading your screen...",
+    ta: "உங்கள் திரையைப் படிக்கிறேன்...",
+    hi: "आपकी स्क्रीन पढ़ी जा रही है...",
+  },
+  whichTaskPrompt: {
+    en: "Which task do you need help with?",
+    ta: "எந்த வேலைக்கு உதவி வேண்டும்?",
+    hi: "आपको किस काम में मदद चाहिए?",
+  },
+  connectedToFamily: {
+    en: "You are connected to your family",
+    ta: "நீங்கள் உங்கள் குடும்பத்துடன் இணைந்துவிட்டீர்கள்",
+    hi: "आप अपने परिवार से जुड़ गए हैं",
+  },
+  tellMyFamilyBtn: {
+    en: "Tell my family",
+    ta: "குடும்பத்திற்குச் சொல்",
+    hi: "परिवार को बताएँ",
+  },
+  familyHasBeenTold: {
+    en: "Your family has been told.",
+    ta: "உங்கள் குடும்பத்திற்குத் தெரிவிக்கப்பட்டுவிட்டது.",
+    hi: "आपके परिवार को बता दिया गया है।",
+  },
+  sendToMyFamilyBtn: {
+    en: "Send to my family",
+    ta: "குடும்பத்திற்கு அனுப்பு",
+    hi: "परिवार को भेजें",
+  },
+  alsoSendOnWhatsApp: {
+    en: "Also send on WhatsApp",
+    ta: "WhatsApp-லும் அனுப்பவும்",
+    hi: "WhatsApp पर भी भेजें",
+  },
+  unknownTask: {
+    en: "I don't know that task yet. I can help with these:",
+    ta: "அந்த வேலை எனக்கு இன்னும் தெரியாது. இவற்றில் நான் உதவ முடியும்:",
+    hi: "मुझे अभी यह काम नहीं आता। मैं इन कामों में मदद कर सकता हूँ:",
+  },
+  availableTasks: {
+    en: "I can help with these:",
+    ta: "இவற்றில் நான் உதவ முடியும்:",
+    hi: "मैं इन कामों में मदद कर सकता हूँ:",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {
@@ -153,6 +223,11 @@ export const SCREEN_NAMES: Record<ScreenName, LocalText> = {
     ta: "Uber புக்கிங் உறுதித் திரை",
     hi: "Uber बुकिंग पक्की होने वाली स्क्रीन",
   },
+  real_app: {
+    en: "your app",
+    ta: "உங்கள் ஆப்",
+    hi: "आपका ऐप",
+  },
 };
 
 /**
@@ -167,6 +242,24 @@ export function formatSafetyReply(lang: Lang, reason: SafetyReason | null): stri
     return `${base} ${MESSAGES.safetyExtraMoneyPressure[lang]}`;
   }
   return base;
+}
+
+/**
+ * Formats the generic completion message for family-taught guides and any guide
+ * without a dedicated simulated final screen.
+ */
+export function formatGenericCompletion(
+  lang: Lang,
+  taskTitle: string,
+  appName: string
+): string {
+  if (lang === "ta") {
+    return `முடிந்தது! ${appName}-இல் '${taskTitle}' செய்து முடித்தீர்கள்.`;
+  }
+  if (lang === "hi") {
+    return `हो गया! आपने ${appName} पर '${taskTitle}' पूरा किया।`;
+  }
+  return `Done! You finished '${taskTitle}' on ${appName}.`;
 }
 
 /**
