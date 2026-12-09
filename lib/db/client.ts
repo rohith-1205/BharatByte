@@ -94,12 +94,43 @@ export async function getDb(): Promise<AppDb | null> {
   return cachedDb;
 }
 
+function logDbHealthError(err: unknown, connectionString?: string): void {
+  const code =
+    typeof (err as { code?: unknown })?.code === "string"
+      ? (err as { code: string }).code
+      : "UNKNOWN";
+  let message =
+    err instanceof Error ? err.message : String(err ?? "Database check failed");
+
+  // Strip connection URLs, hostnames, users, and passwords before logging.
+  message = message.replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted-url]");
+  if (connectionString) {
+    try {
+      const parsed = new URL(connectionString);
+      for (const secret of [
+        parsed.username,
+        parsed.password,
+        parsed.hostname,
+        parsed.host,
+      ]) {
+        if (secret) {
+          message = message.split(secret).join("[redacted]");
+        }
+      }
+    } catch {
+      // Ignore malformed URL during redaction.
+    }
+  }
+
+  console.error(`[health] db check failed (${code}): ${message.slice(0, 160)}`);
+}
+
 /**
- * Checks database connectivity using SELECT 1 with a 2-second timeout.
+ * Checks database connectivity using SELECT 1 with a 6-second timeout.
  * Returns "not_configured" when DATABASE_URL is unset and no test DB is active.
  */
 export async function checkDbHealth(
-  timeoutMs: number = 2000
+  timeoutMs: number = 6000
 ): Promise<"ok" | "down" | "not_configured"> {
   if (testDbOverride) {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -111,7 +142,8 @@ export async function checkDbHealth(
         }),
       ]);
       return "ok";
-    } catch {
+    } catch (err) {
+      logDbHealthError(err);
       return "down";
     } finally {
       if (timer !== undefined) clearTimeout(timer);
@@ -123,7 +155,7 @@ export async function checkDbHealth(
     return "not_configured";
   }
 
-  const probeSql = postgres(databaseUrl, { max: 1, connect_timeout: 2 });
+  const probeSql = postgres(databaseUrl, { max: 1, connect_timeout: 6 });
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   try {
@@ -134,7 +166,8 @@ export async function checkDbHealth(
       }),
     ]);
     return "ok";
-  } catch {
+  } catch (err) {
+    logDbHealthError(err, databaseUrl);
     return "down";
   } finally {
     if (timer !== undefined) clearTimeout(timer);
