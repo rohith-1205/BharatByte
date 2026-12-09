@@ -9,10 +9,13 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   Database,
   Globe,
+  History,
   Link2,
+  Pencil,
   Phone,
   Plus,
   ShieldAlert,
@@ -23,6 +26,7 @@ import {
 } from "lucide-react";
 import { AlertsSection } from "@/components/family/AlertsSection";
 import { PairingScreen } from "@/components/family/PairingScreen";
+import { TeachTaskModal } from "@/components/family/TeachTaskModal";
 import type { AlertView } from "@/lib/contracts";
 import {
   addFamilyElder,
@@ -30,10 +34,14 @@ import {
   deleteFamilyElder,
   getFamilyAlerts,
   getFamilyDashboard,
+  getFamilyGuides,
   markAlertSeen,
+  removeFamilyGuide,
+  restoreFamilyGuideVersion,
   revokeFamilyElder,
   type FamilyDashboardData,
   type FamilyElderSummary,
+  type FamilyGuideItem,
 } from "@/lib/familyClient";
 import {
   loadFamilyPhones,
@@ -140,17 +148,54 @@ export default function FamilyPage() {
   );
   const [actionBusy, setActionBusy] = useState(false);
 
-  // Live alerts inbox & local-only phone numbers
+  // Live alerts inbox, taught guides, & local-only phone numbers
   const [alerts, setAlerts] = useState<AlertView[]>([]);
   const [localPhones, setLocalPhones] = useState<FamilyPhoneMap>({});
   const [busyAlertId, setBusyAlertId] = useState<string | null>(null);
+  const [llmAvailable, setLlmAvailable] = useState(false);
+  const [guidesByElder, setGuidesByElder] = useState<
+    Record<string, FamilyGuideItem[]>
+  >({});
+  const [teachTarget, setTeachTarget] = useState<{
+    elder: FamilyElderSummary;
+    editingGuide?: FamilyGuideItem | null;
+  } | null>(null);
+  const [restoreOpenId, setRestoreOpenId] = useState<string | null>(null);
   const knownAlertIdsRef = useRef<Set<string>>(new Set());
   const alertsSeededRef = useRef(false);
+  const guidesLoadedForKeyRef = useRef<string>("");
+
+  const refreshGuidesForElders = useCallback(
+    async (eldersList: FamilyElderSummary[]) => {
+      if (eldersList.length === 0) {
+        setGuidesByElder({});
+        return;
+      }
+      const pairs = await Promise.all(
+        eldersList.map(async (elder) => {
+          const res = await getFamilyGuides(elder.id);
+          return [
+            elder.id,
+            res.ok
+              ? res.data.filter((item) => item.status === "published")
+              : [],
+          ] as const;
+        })
+      );
+      setGuidesByElder(Object.fromEntries(pairs));
+    },
+    []
+  );
 
   const loadDashboard = useCallback(async () => {
     const res = await getFamilyDashboard();
     if (res.ok) {
       setPageState({ view: "dashboard", data: res.data });
+      const key = res.data.elders.map((e) => e.id).join(",");
+      if (key !== guidesLoadedForKeyRef.current) {
+        guidesLoadedForKeyRef.current = key;
+        void refreshGuidesForElders(res.data.elders);
+      }
       return;
     }
 
@@ -165,7 +210,7 @@ export default function FamilyPage() {
     }
 
     setPageState({ view: "error", message: res.message });
-  }, []);
+  }, [refreshGuidesForElders]);
 
   useEffect(() => {
     void loadDashboard();
@@ -173,7 +218,41 @@ export default function FamilyPage() {
 
   useEffect(() => {
     setLocalPhones(loadFamilyPhones());
+    fetch("/api/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { llm?: boolean } | null) => {
+        setLlmAvailable(Boolean(data?.llm));
+      })
+      .catch(() => {
+        setLlmAvailable(false);
+      });
   }, []);
+
+  async function handleRestoreGuideVersion(
+    elder: FamilyElderSummary,
+    guideId: string,
+    version: number
+  ) {
+    const res = await restoreFamilyGuideVersion(guideId, version);
+    if (res.ok) {
+      setRestoreOpenId(null);
+      await refreshGuidesForElders(
+        pageState.view === "dashboard" ? pageState.data.elders : [elder]
+      );
+    }
+  }
+
+  async function handleRemoveGuide(
+    elder: FamilyElderSummary,
+    guideId: string
+  ) {
+    const res = await removeFamilyGuide(guideId);
+    if (res.ok) {
+      await refreshGuidesForElders(
+        pageState.view === "dashboard" ? pageState.data.elders : [elder]
+      );
+    }
+  }
 
   const refreshAlerts = useCallback(async (allowNotify: boolean) => {
     const res = await getFamilyAlerts();
@@ -608,15 +687,27 @@ export default function FamilyPage() {
                         )}
 
                         {elder.status === "paired" && (
-                          <button
-                            type="button"
-                            onClick={() => setRevokeTarget(elder)}
-                            aria-label="Disconnect phone"
-                            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#D7263D] bg-white px-5 py-3 text-[18px] font-extrabold text-[#D7263D] transition hover:bg-[#D7263D]/5"
-                          >
-                            <Unlink className="h-5 w-5" aria-hidden="true" />
-                            <span>Disconnect phone</span>
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setTeachTarget({ elder })}
+                              aria-label={`Teach ${elder.displayName} a task`}
+                              className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[18px] font-extrabold text-[#1A1F36] shadow-sm transition hover:brightness-95"
+                            >
+                              <BookOpen className="h-5 w-5" aria-hidden="true" />
+                              <span>Teach {elder.displayName} a task</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setRevokeTarget(elder)}
+                              aria-label="Disconnect phone"
+                              className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#D7263D] bg-white px-5 py-3 text-[18px] font-extrabold text-[#D7263D] transition hover:bg-[#D7263D]/5"
+                            >
+                              <Unlink className="h-5 w-5" aria-hidden="true" />
+                              <span>Disconnect phone</span>
+                            </button>
+                          </>
                         )}
 
                         <button
@@ -629,6 +720,110 @@ export default function FamilyPage() {
                           <span>Remove {elder.displayName}</span>
                         </button>
                       </div>
+
+                      {(guidesByElder[elder.id]?.length ?? 0) > 0 && (
+                        <div className="space-y-3 border-t border-[#E5DAC5] pt-4">
+                          <h3 className="text-[18px] font-extrabold text-[#2B3A8F]">
+                            Taught tasks
+                          </h3>
+                          <ul className="space-y-2.5">
+                            {guidesByElder[elder.id].map((guide) => {
+                              const restoreExpanded =
+                                restoreOpenId === guide.id;
+                              return (
+                                <li
+                                  key={guide.id}
+                                  className="space-y-2.5 rounded-2xl border border-[#2B3A8F]/15 bg-[#FFF8EE]/70 p-4"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="text-[18px] font-extrabold text-[#1A1F36]">
+                                        {guide.task}
+                                      </span>
+                                      <span className="rounded-full bg-[#2B3A8F]/10 px-2.5 py-0.5 text-[14px] font-extrabold text-[#2B3A8F]">
+                                        v{guide.currentVersion}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setTeachTarget({
+                                          elder,
+                                          editingGuide: guide,
+                                        })
+                                      }
+                                      aria-label={`Edit ${guide.task}`}
+                                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-[#2B3A8F]/25 bg-white px-3.5 py-1.5 text-[15px] font-extrabold text-[#2B3A8F]"
+                                    >
+                                      <Pencil
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                      />
+                                      <span>Edit</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setRestoreOpenId(
+                                          restoreExpanded ? null : guide.id
+                                        )
+                                      }
+                                      aria-label={`Restore previous version of ${guide.task}`}
+                                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-[#0E9F8E]/40 bg-white px-3.5 py-1.5 text-[15px] font-extrabold text-[#065E53]"
+                                    >
+                                      <History
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                      />
+                                      <span>Restore previous version</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void handleRemoveGuide(elder, guide.id)
+                                      }
+                                      aria-label={`Remove ${guide.task}`}
+                                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-[#D7263D]/30 bg-white px-3.5 py-1.5 text-[15px] font-extrabold text-[#D7263D]"
+                                    >
+                                      <Trash2
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                      />
+                                      <span>Remove</span>
+                                    </button>
+                                  </div>
+
+                                  {restoreExpanded && (
+                                    <div className="flex flex-wrap gap-2 pt-1">
+                                      {guide.versions.map((ver) => (
+                                        <button
+                                          key={ver.version}
+                                          type="button"
+                                          onClick={() =>
+                                            void handleRestoreGuideVersion(
+                                              elder,
+                                              guide.id,
+                                              ver.version
+                                            )
+                                          }
+                                          className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0E9F8E] px-3.5 py-1 text-[15px] font-extrabold text-[#062B27]"
+                                        >
+                                          Restore v{ver.version}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      )}
                     </article>
                   );
                 })}
@@ -823,6 +1018,28 @@ export default function FamilyPage() {
             elder={pairingElder}
             onClose={handleClosePairing}
             onConnected={handleElderConnected}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Full-screen Teach a task flow */}
+      <AnimatePresence>
+        {teachTarget && (
+          <TeachTaskModal
+            key={
+              teachTarget.editingGuide
+                ? `edit_${teachTarget.editingGuide.id}_v${teachTarget.editingGuide.currentVersion}`
+                : `new_${teachTarget.elder.id}`
+            }
+            elder={teachTarget.elder}
+            llmAvailable={llmAvailable}
+            editingGuide={teachTarget.editingGuide ?? null}
+            onClose={() => setTeachTarget(null)}
+            onSaved={() => {
+              if (pageState.view === "dashboard") {
+                void refreshGuidesForElders(pageState.data.elders);
+              }
+            }}
           />
         )}
       </AnimatePresence>

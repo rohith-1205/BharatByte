@@ -47,7 +47,12 @@ import {
   type TurnTrace,
 } from "@/components/TranscriptPanel";
 import { detectCommand } from "@/lib/commands";
-import { getMe } from "@/lib/elderClient";
+import { getElderGuides, getMe } from "@/lib/elderClient";
+import {
+  clearCachedFamilyGuides,
+  loadCachedFamilyGuides,
+  saveCachedFamilyGuides,
+} from "@/lib/elderGuidesCache";
 import {
   clearActiveGuide,
   loadActiveGuide,
@@ -71,6 +76,7 @@ import { requestLlmInterpretation } from "@/lib/interpretClient";
 import type { InterpretRequestPayload } from "@/lib/interpretSchema";
 import {
   getGuideById,
+  setFamilyGuides,
   swiggyChangeAddressGuide,
 } from "@/lib/guides";
 import {
@@ -172,6 +178,7 @@ export default function HomePage() {
   const [connectedFamilyName, setConnectedFamilyName] = useState<string | null>(
     null
   );
+  const [, setFamilyGuidesRev] = useState(0);
   const [isElderMode, setIsElderMode] = useState(false);
   const [idleChoicesVisible, setIdleChoicesVisible] = useState(false);
   const [screenHelpBlob, setScreenHelpBlob] = useState<Blob | null>(null);
@@ -324,9 +331,31 @@ export default function HomePage() {
 
     let elderCheckCancelled = false;
     void getMe().then((res) => {
-      if (!elderCheckCancelled && res.ok) {
+      if (elderCheckCancelled) return;
+      if (res.ok) {
         setPaired(true);
         setConnectedFamilyName(res.data.familyName);
+        return;
+      }
+
+      if (
+        res.status === 401 ||
+        res.code === "unauthorized" ||
+        res.code === "not_configured"
+      ) {
+        setPaired(false);
+        setConnectedFamilyName(null);
+        setFamilyGuides([]);
+        clearCachedFamilyGuides();
+        setFamilyGuidesRev((n) => n + 1);
+        return;
+      }
+
+      // Offline fallback if /api/elder/me hits a network error.
+      const cached = loadCachedFamilyGuides();
+      if (cached.length > 0) {
+        setFamilyGuides(cached);
+        setFamilyGuidesRev((n) => n + 1);
       }
     });
 
@@ -374,6 +403,58 @@ export default function HomePage() {
       unregisterStopSpeech();
     };
   }, []);
+
+  // When paired, sync published family guides on load, every 60s, and on visibilitychange.
+  useEffect(() => {
+    if (!paired) return;
+
+    let cancelled = false;
+    const syncGuides = async () => {
+      const res = await getElderGuides();
+      if (cancelled) return;
+
+      if (res.ok) {
+        setFamilyGuides(res.data);
+        saveCachedFamilyGuides(res.data);
+        setFamilyGuidesRev((n) => n + 1);
+        return;
+      }
+
+      if (res.status === 401 || res.code === "unauthorized") {
+        setPaired(false);
+        setConnectedFamilyName(null);
+        setFamilyGuides([]);
+        clearCachedFamilyGuides();
+        setFamilyGuidesRev((n) => n + 1);
+        return;
+      }
+
+      // Offline or transient error: fall back to last cached family guides.
+      const cached = loadCachedFamilyGuides();
+      setFamilyGuides(cached);
+      setFamilyGuidesRev((n) => n + 1);
+    };
+
+    void syncGuides();
+
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      void syncGuides();
+    }, 60_000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== "hidden") {
+        void syncGuides();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [paired]);
 
   // Persist the active guide and step for 30 minutes across Android Share Target hops.
   useEffect(() => {
@@ -1101,7 +1182,10 @@ export default function HomePage() {
     const selected = getGuideById(guideId);
     if (!selected) return;
 
-    const lang = engineState.lang;
+    const guideLang =
+      selected.source === "family" && selected.languages?.[0]
+        ? selected.languages[0]
+        : engineState.lang;
     const firstStep = selected.steps[0];
     setIdleChoicesVisible(false);
     setSafetyReason(null);
@@ -1109,6 +1193,7 @@ export default function HomePage() {
     setLastReplyKind("instruction");
     setEngineState((prev) => ({
       ...prev,
+      lang: guideLang,
       mode: "guiding",
       guideId: selected.guide_id,
       stepIndex: 0,
@@ -1117,11 +1202,13 @@ export default function HomePage() {
     }));
     setUiScreen(firstStep.screen);
     setHighlightTarget(firstStep.target);
-    setDisplayText(firstStep.instruction_text[lang]);
-    setDisplayEnglishText(lang !== "en" ? firstStep.instruction_text.en : null);
+    setDisplayText(firstStep.instruction_text[guideLang]);
+    setDisplayEnglishText(
+      guideLang !== "en" ? firstStep.instruction_text.en : null
+    );
     setSheetOpen(true);
     setActivityTick((n) => n + 1);
-    void speakWithVoiceCheck(firstStep.instruction_text[lang], lang);
+    void speakWithVoiceCheck(firstStep.instruction_text[guideLang], guideLang);
   }
 
   function handleWhatCanYouHelpWith() {
@@ -1186,10 +1273,12 @@ export default function HomePage() {
             : null;
 
   const activeAppName = activeGuide
-    ? (APP_DISPLAY_NAMES[activeGuide.app_id] ?? "App")
+    ? (activeGuide.app_name ?? APP_DISPLAY_NAMES[activeGuide.app_id] ?? activeGuide.app_id)
     : "Phone";
   const shortTask = activeGuide
-    ? (SHORT_GUIDE_TITLE[activeGuide.guide_id] ?? "Guide")
+    ? (SHORT_GUIDE_TITLE[activeGuide.guide_id] ??
+      activeGuide.title[engineState.lang] ??
+      "Guide")
     : "Helper";
   const phoneContextLabel =
     engineState.mode === "idle" || !activeGuide
@@ -1517,6 +1606,7 @@ export default function HomePage() {
                   screen={uiScreen}
                   highlightTarget={highlightTarget}
                   contextLabel={phoneContextLabel}
+                  appName={activeAppName}
                   hasBottomOverlay={
                     sheetOpen ||
                     engineState.mode === "safety" ||

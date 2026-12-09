@@ -6,7 +6,19 @@
 import { z } from "zod";
 import { AlertViewSchema, type AlertView } from "@/lib/contracts/alert";
 import { ApiErrorSchema, type ApiErrorCode } from "@/lib/contracts/errors";
-import { LangSchema } from "@/lib/contracts/guide";
+import {
+  GuideSchema,
+  GuideStepSchema,
+  LangSchema,
+  PartialLocalTextSchema,
+  type GuideV2,
+} from "@/lib/contracts/guide";
+import {
+  TeachSafetyProblemSchema,
+  TeachSafetySchema,
+  type TeachSafety,
+  type TeachSafetyProblem,
+} from "@/lib/contracts/teach";
 import {
   PairClaimResponseSchema,
   PairCreateResponseSchema,
@@ -19,7 +31,13 @@ export type FamilyClientErrorCode = ApiErrorCode | "network_error" | "invalid_re
 
 export type ClientResult<T> =
   | { ok: true; data: T }
-  | { ok: false; code: FamilyClientErrorCode; message: string; status: number };
+  | {
+      ok: false;
+      code: FamilyClientErrorCode;
+      message: string;
+      status: number;
+      problems?: TeachSafetyProblem[];
+    };
 
 const FamilyIdentitySchema = z.object({
   id: z.string().min(1),
@@ -57,6 +75,64 @@ const OkResponseSchema = z.object({
   ok: z.literal(true),
 });
 
+// Permissive compile draft schema (allows missing target_words before safety check fails).
+const CompileDraftSchema = z.object({
+  app_id: z.string().min(1),
+  guide_id: z.string().min(1),
+  guide_version: z.string().min(1),
+  title: PartialLocalTextSchema,
+  start_phrases: z.array(z.string()),
+  steps: z.array(GuideStepSchema),
+  source: z.enum(["official", "family"]).optional().default("family"),
+  languages: z.array(LangSchema),
+  family_id: z.string().optional(),
+  elder_id: z.string().optional(),
+});
+
+const CompileGuideResponseSchema = z.object({
+  draft: CompileDraftSchema,
+  safety: TeachSafetySchema,
+});
+
+export interface CompileGuideResult {
+  draft: GuideV2;
+  safety: TeachSafety;
+}
+
+const SaveGuideResponseSchema = z.object({
+  id: z.string().min(1),
+  guideId: z.string().min(1),
+  version: z.number().int().min(1),
+  status: z.enum(["published", "removed"]).optional(),
+  guide: GuideSchema,
+});
+
+export type SaveGuideResponse = z.infer<typeof SaveGuideResponseSchema>;
+
+const FamilyGuideVersionSchema = z.object({
+  version: z.number().int().min(1),
+  guideJson: GuideSchema,
+  createdAt: z.string().min(1),
+  approvedAt: z.string().min(1),
+});
+
+const FamilyGuideItemSchema = z.object({
+  id: z.string().min(1),
+  guideId: z.string().min(1),
+  elderId: z.string().min(1),
+  app: z.string().min(1),
+  task: z.string().min(1),
+  language: LangSchema,
+  status: z.enum(["published", "removed"]),
+  currentVersion: z.number().int().min(1),
+  createdAt: z.string().min(1),
+  updatedAt: z.string().min(1),
+  currentGuide: GuideSchema.nullable(),
+  versions: z.array(FamilyGuideVersionSchema),
+});
+
+export type FamilyGuideItem = z.infer<typeof FamilyGuideItemSchema>;
+
 export async function requestContract<T>(
   url: string,
   options: RequestInit,
@@ -87,11 +163,16 @@ export async function requestContract<T>(
   if (!response.ok) {
     const parsedErr = ApiErrorSchema.safeParse(body);
     if (parsedErr.success) {
+      const rawProblems =
+        body && typeof body === "object" && "problems" in body
+          ? z.array(TeachSafetyProblemSchema).safeParse((body as { problems?: unknown }).problems)
+          : null;
       return {
         ok: false,
         code: parsedErr.data.error.code,
         message: parsedErr.data.error.message,
         status: response.status,
+        ...(rawProblems?.success ? { problems: rawProblems.data } : {}),
       };
     }
 
@@ -240,5 +321,101 @@ export function markAlertSeen(
       body: JSON.stringify({}),
     },
     OkResponseSchema
+  );
+}
+
+/** Compiles steps or dictated text into a Guide v2 draft + safety check without saving. */
+export function compileFamilyGuide(input: {
+  elderId: string;
+  language: Lang;
+  app: string;
+  task: string;
+  steps?: string[];
+  dictatedText?: string;
+  phrases?: string[];
+  tidyWithAI?: boolean;
+}): Promise<ClientResult<CompileGuideResult>> {
+  return requestContract(
+    "/api/guides/compile",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    CompileGuideResponseSchema as unknown as z.ZodType<CompileGuideResult>
+  );
+}
+
+/** Saves a compiled family guide as v1 (re-runs guideLint on the server). */
+export function saveFamilyGuide(
+  elderId: string,
+  guide: GuideV2
+): Promise<ClientResult<SaveGuideResponse>> {
+  return requestContract(
+    "/api/guides",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ elderId, guide }),
+    },
+    SaveGuideResponseSchema
+  );
+}
+
+/** Saves an updated version of an existing family guide. */
+export function saveFamilyGuideVersion(
+  guideRowOrId: string,
+  guide: GuideV2
+): Promise<ClientResult<SaveGuideResponse>> {
+  return requestContract(
+    `/api/guides/${encodeURIComponent(guideRowOrId)}/versions`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guide }),
+    },
+    SaveGuideResponseSchema
+  );
+}
+
+/** Copies a historical version as a new current version. */
+export function restoreFamilyGuideVersion(
+  guideRowOrId: string,
+  version: number
+): Promise<ClientResult<SaveGuideResponse>> {
+  return requestContract(
+    `/api/guides/${encodeURIComponent(guideRowOrId)}/restore`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ version }),
+    },
+    SaveGuideResponseSchema
+  );
+}
+
+/** Marks a family guide as removed so the elder phone no longer receives it. */
+export function removeFamilyGuide(
+  guideRowOrId: string
+): Promise<ClientResult<{ ok: true }>> {
+  return requestContract(
+    `/api/guides/${encodeURIComponent(guideRowOrId)}`,
+    {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    },
+    z.object({ ok: z.literal(true) })
+  );
+}
+
+/** Lists all guides taught to a parent, including their version history. */
+export function getFamilyGuides(
+  elderId: string
+): Promise<ClientResult<FamilyGuideItem[]>> {
+  return requestContract(
+    `/api/family/guides?elderId=${encodeURIComponent(elderId)}`,
+    { method: "GET" },
+    z.array(FamilyGuideItemSchema)
   );
 }

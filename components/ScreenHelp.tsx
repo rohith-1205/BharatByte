@@ -19,7 +19,7 @@ import {
 import type { GuideStepV2 } from "@/lib/contracts/guide";
 import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
 import { findBestScreenMatch } from "@/lib/engine";
-import { ALL_GUIDES } from "@/lib/guides";
+import { getAllGuides } from "@/lib/guides";
 import { GUIDE_CHOICE_LABELS, MESSAGES } from "@/lib/messages";
 import { findBlackoutBoxes } from "@/lib/screen/blackout";
 import { findTarget } from "@/lib/screen/findTarget";
@@ -446,7 +446,7 @@ export function ScreenHelp({
             </p>
           )}
           <div className="space-y-3">
-            {ALL_GUIDES.map((guide) => {
+            {getAllGuides().map((guide) => {
               const label =
                 GUIDE_CHOICE_LABELS[guide.guide_id]?.[lang] ?? guide.title[lang];
               return (

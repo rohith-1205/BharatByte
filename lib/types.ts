@@ -20,7 +20,8 @@ export type ScreenName =
   | "uber_home"
   | "uber_search"
   | "uber_rides"
-  | "uber_booked";
+  | "uber_booked"
+  | "real_app";
 
 export interface GuideStep {
   step_id: string;
@@ -31,13 +32,17 @@ export interface GuideStep {
   expected_screen_keywords: string[];
   completion_signal: "user_says_done";
   next_step: string | null;
+  target_words?: string[];
 }
 
 export interface Guide {
   app_id: string;
+  app_name?: string;
   guide_id: string;
   guide_version: string;
   title: LocalText;
   start_phrases: string[];
   steps: GuideStep[];
+  source?: "official" | "family";
+  languages?: Lang[];
 }

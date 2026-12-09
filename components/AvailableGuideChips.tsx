@@ -5,7 +5,7 @@
 "use client";
 
 import { BookOpen, Users } from "lucide-react";
-import { ALL_GUIDES } from "@/lib/guides";
+import { getAllGuides } from "@/lib/guides";
 import { MESSAGES } from "@/lib/messages";
 import type { Guide, Lang } from "@/lib/types";
 
@@ -18,27 +18,43 @@ interface AvailableGuideChipsProps {
 
 export function AvailableGuideChips({
   lang,
-  guides = ALL_GUIDES,
+  guides,
   onSelectGuide,
   onTellFamily,
 }: AvailableGuideChipsProps) {
+  const resolvedGuides = guides ?? getAllGuides();
+
   return (
     <div
       role="group"
       aria-label="Available tasks"
       className="mt-2 flex flex-wrap gap-2"
     >
-      {guides.map((guide) => (
-        <button
-          key={guide.guide_id}
-          type="button"
-          onClick={() => onSelectGuide(guide.guide_id)}
-          className="type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-2 text-left font-extrabold text-indigo transition hover:border-indigo hover:bg-indigo hover:text-white"
-        >
-          <BookOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>{guide.title[lang]}</span>
-        </button>
-      ))}
+      {resolvedGuides.map((guide) => {
+        const displayLang =
+          guide.source === "family" && guide.languages?.[0]
+            ? guide.languages[0]
+            : lang;
+        const label = guide.title[displayLang] ?? guide.title[lang];
+
+        return (
+          <button
+            key={guide.guide_id}
+            type="button"
+            onClick={() => onSelectGuide(guide.guide_id)}
+            aria-label={label}
+            className="type-body inline-flex min-h-[56px] flex-wrap items-center gap-2 rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-2 text-left font-extrabold text-indigo transition hover:border-indigo hover:bg-indigo hover:text-white"
+          >
+            <BookOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{label}</span>
+            {guide.source === "family" && (
+              <span className="rounded-full bg-teal/20 px-2.5 py-0.5 text-[13px] font-extrabold text-[#065E53]">
+                From your family
+              </span>
+            )}
+          </button>
+        );
+      })}
 
       <button
         type="button"

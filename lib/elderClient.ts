@@ -3,6 +3,7 @@
  */
 import { z } from "zod";
 import type { AlertCreate } from "@/lib/contracts/alert";
+import { GuideSchema, type GuideV2 } from "@/lib/contracts/guide";
 import {
   getElderMe,
   requestContract,
@@ -34,5 +35,14 @@ export function sendAlert(
       body: JSON.stringify(input),
     },
     AlertCreatedSchema
+  );
+}
+
+/** Fetches the active published family guides assigned to this paired elder phone. */
+export function getElderGuides(): Promise<ClientResult<GuideV2[]>> {
+  return requestContract(
+    "/api/elder/guides",
+    { method: "GET" },
+    z.array(GuideSchema)
   );
 }

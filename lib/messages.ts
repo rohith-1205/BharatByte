@@ -208,6 +208,11 @@ export const SCREEN_NAMES: Record<ScreenName, LocalText> = {
     ta: "Uber புக்கிங் உறுதித் திரை",
     hi: "Uber बुकिंग पक्की होने वाली स्क्रीन",
   },
+  real_app: {
+    en: "your app",
+    ta: "உங்கள் ஆப்",
+    hi: "आपका ऐप",
+  },
 };
 
 /**

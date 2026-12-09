@@ -5,7 +5,7 @@
  */
 import { detectCommand, type Command } from "@/lib/commands";
 import {
-  ALL_GUIDES,
+  getAllGuides,
   getGuideById,
   getStep,
   swiggyChangeAddressGuide,
@@ -105,6 +105,12 @@ export function createInitialState(lang: Lang = "en"): EngineState {
   };
 }
 
+function effectiveGuideLang(guide: Guide, fallbackLang: Lang): Lang {
+  if (guide.source === "family" && guide.languages?.[0]) {
+    return guide.languages[0];
+  }
+  return fallbackLang;
+}
 function getActiveGuide(guideId: string | null): Guide {
   return getGuideById(guideId) ?? swiggyChangeAddressGuide;
 }
@@ -257,7 +263,10 @@ function executeCommand(
   activeGuide: Guide,
   command: Command
 ): EngineResult {
-  const { lang } = baseState;
+  const lang =
+    command === "exit" || !baseState.guideId
+      ? baseState.lang
+      : effectiveGuideLang(activeGuide, baseState.lang);
 
   if (command === "exit") {
     return {
@@ -471,7 +480,7 @@ function executeCommand(
  * Builds the sanitized guide summary sent to /api/interpret.
  */
 export function buildGuideSummaries(lang: Lang): GuideSummary[] {
-  return ALL_GUIDES.map((guide) => ({
+  return getAllGuides().map((guide) => ({
     guide_id: guide.guide_id,
     title: guide.title[lang],
     steps: guide.steps.map((step) => ({
@@ -665,9 +674,11 @@ export function handleUtterance(
     }
 
     const chosenGuide = matches[0].guide;
+    const guideLang = effectiveGuideLang(chosenGuide, lang);
     const firstStep = getStepAt(chosenGuide, 0);
     const nextState: EngineState = {
       ...baseState,
+      lang: guideLang,
       mode: "guiding",
       guideId: chosenGuide.guide_id,
       stepIndex: 0,
@@ -676,8 +687,8 @@ export function handleUtterance(
     return {
       state: nextState,
       reply: {
-        text: firstStep.instruction_text[lang],
-        lang,
+        text: firstStep.instruction_text[guideLang],
+        lang: guideLang,
         kind: "instruction",
       },
       highlightTarget: firstStep.target,
@@ -795,18 +806,20 @@ export function applyLlmInterpretation(
     const guide = getGuideById(data.guide_id);
     if (!guide) return null;
 
+    const guideLang = effectiveGuideLang(guide, lang);
     const firstStep = getStepAt(guide, 0);
     return {
       state: {
         ...stateAfterRules,
+        lang: guideLang,
         mode: "guiding",
         guideId: guide.guide_id,
         stepIndex: 0,
         mismatchCount: 0,
       },
       reply: {
-        text: firstStep.instruction_text[lang],
-        lang,
+        text: firstStep.instruction_text[guideLang],
+        lang: guideLang,
         kind: "instruction",
       },
       highlightTarget: firstStep.target,

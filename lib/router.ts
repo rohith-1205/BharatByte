@@ -3,7 +3,7 @@
  * Compares user text against start_phrases of all fixed guides using fuzzy matching
  * and returns sorted { guide, score } matches.
  */
-import { ALL_GUIDES } from "@/lib/guides";
+import { getAllGuides } from "@/lib/guides";
 import { scorePhraseMatch } from "@/lib/matcher";
 import { normalize } from "@/lib/normalize";
 import type { Guide } from "@/lib/types";
@@ -23,7 +23,7 @@ export function detectGuide(text: string): GuideMatch[] {
 
   const matches: GuideMatch[] = [];
 
-  for (const guide of ALL_GUIDES) {
+  for (const guide of getAllGuides()) {
     let bestScore = 0;
 
     for (const phrase of guide.start_phrases) {
