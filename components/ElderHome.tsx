@@ -11,6 +11,7 @@ import {
   BookOpen,
   Camera,
   Check,
+  Eye,
   HelpCircle,
   Link2,
   Mic,
@@ -18,6 +19,7 @@ import {
   Pencil,
   RotateCcw,
   Send,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -61,6 +63,7 @@ interface ElderHomeProps {
   safetyReason: SafetyReason | null;
   scamFlagged: boolean;
   paired: boolean;
+  familyBadge?: string | null;
   activeAppName: string;
   stepName: string;
   completionMessage?: string;
@@ -74,6 +77,8 @@ interface ElderHomeProps {
   onDone: () => void;
   onBack?: () => void;
   onRepeat: () => void;
+  onSimplify?: () => void;
+  onTellWhatYouSee?: () => void;
   onHelp: () => void;
   onSubmitText: (text: string) => void;
   onConfirmPending: () => void;
@@ -113,6 +118,7 @@ export function ElderHome({
   safetyReason,
   scamFlagged,
   paired,
+  familyBadge = null,
   activeAppName,
   stepName,
   completionMessage,
@@ -126,6 +132,8 @@ export function ElderHome({
   onDone,
   onBack,
   onRepeat,
+  onSimplify,
+  onTellWhatYouSee,
   onHelp,
   onSubmitText,
   onConfirmPending,
@@ -385,16 +393,23 @@ export function ElderHome({
           aria-label="Conversation"
           className="bb-card space-y-4 border-2 border-indigo/15 bg-white p-6"
         >
-          <span className="type-chip inline-flex rounded-full bg-saffron px-3.5 py-1 font-extrabold text-[#1A1F36]">
-            {progressLabel}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="type-chip inline-flex rounded-full bg-saffron px-3.5 py-1 font-extrabold text-[#1A1F36]">
+              {progressLabel}
+            </span>
+            {familyBadge && (
+              <span className="inline-flex items-center rounded-full bg-teal/20 px-3.5 py-1 text-[15px] font-extrabold text-[#065E53]">
+                {familyBadge}
+              </span>
+            )}
+          </div>
 
           <div className="space-y-1.5">
-            <p className="type-instruction leading-snug text-[#1A1F36]">
+            <p className="type-instruction break-words leading-snug text-[#1A1F36]">
               {instructionText}
             </p>
             {showEnglishSub && (
-              <p className="type-body font-medium text-[#475569]">
+              <p className="type-body break-words font-medium text-[#475569]">
                 {englishSubtitle}
               </p>
             )}
@@ -424,12 +439,13 @@ export function ElderHome({
             />
           ) : (
             <div
-              className={`grid gap-3 pt-1 ${showBackButton ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
+              className={`grid gap-3 pt-1 ${showBackButton ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3"
                 }`}
             >
               <button
                 type="button"
                 onClick={onRepeat}
+                aria-label="Repeat"
                 className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-cream px-3 py-2 text-[18px] font-bold text-[#1A1F36]"
               >
                 <RotateCcw className="h-5 w-5 text-indigo" aria-hidden="true" />
@@ -439,16 +455,30 @@ export function ElderHome({
               <button
                 type="button"
                 onClick={onDone}
+                aria-label="Done"
                 className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-teal px-3 py-2 text-[18px] font-extrabold text-[#062B27]"
               >
                 <Check className="h-5 w-5" aria-hidden="true" />
                 <span>Done</span>
               </button>
 
+              {showBackButton && onSimplify && (
+                <button
+                  type="button"
+                  onClick={onSimplify}
+                  aria-label="Say it simpler"
+                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-cream px-3 py-2 text-[18px] font-bold text-indigo"
+                >
+                  <Sparkles className="h-5 w-5 shrink-0 text-[#F28C28]" aria-hidden="true" />
+                  <span>Say it simpler</span>
+                </button>
+              )}
+
               {showBackButton && (
                 <button
                   type="button"
                   onClick={onBack}
+                  aria-label="Back"
                   className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-cream px-3 py-2 text-[18px] font-bold text-[#1A1F36]"
                 >
                   <ArrowLeft className="h-5 w-5 text-indigo" aria-hidden="true" />
@@ -456,9 +486,22 @@ export function ElderHome({
                 </button>
               )}
 
+              {showBackButton && onTellWhatYouSee && (
+                <button
+                  type="button"
+                  onClick={onTellWhatYouSee}
+                  aria-label="Tell me what you see"
+                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-indigo/25 bg-white px-3 py-2 text-[18px] font-bold text-indigo"
+                >
+                  <Eye className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>Tell me what you see</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onHelp}
+                aria-label="Help"
                 className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-saffron px-3 py-2 text-[18px] font-extrabold text-[#1A1F36]"
               >
                 <HelpCircle className="h-5 w-5" aria-hidden="true" />

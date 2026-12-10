@@ -16,8 +16,12 @@ import {
   loadActiveGuide,
   saveActiveGuide,
 } from "@/lib/activeGuide";
-import { getGuideById } from "@/lib/guides";
+import { getGuideById, setFamilyGuides } from "@/lib/guides";
 import { getMe } from "@/lib/elderClient";
+import {
+  loadCachedFamilyGuides,
+  syncElderFamilyGuides,
+} from "@/lib/elderGuidesCache";
 import { loadPrefs } from "@/lib/prefs";
 import {
   SHARED_SCREENSHOT_CACHE,
@@ -43,8 +47,13 @@ function ScreenPageContent() {
   const [paired, setPaired] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
-  // Restore saved active guide (or saved user language if idle).
+  // Restore saved active guide (loading cached family guides first so family tasks resolve).
   useEffect(() => {
+    const cached = loadCachedFamilyGuides();
+    if (cached.length > 0) {
+      setFamilyGuides(cached);
+    }
+
     const savedGuide = loadActiveGuide();
     if (savedGuide) {
       const found = getGuideById(savedGuide.guideId) ?? null;
@@ -58,7 +67,7 @@ function ScreenPageContent() {
     setLang(prefs.lang);
   }, []);
 
-  // Check whether AI screen help, Sarvam voice, and family pairing are available.
+  // Check whether AI screen help, Sarvam voice, and family pairing (plus family guides) are available.
   useEffect(() => {
     let cancelled = false;
     void fetch("/api/status", { cache: "no-store" })
@@ -71,8 +80,17 @@ function ScreenPageContent() {
       .catch(() => {});
 
     void getMe()
-      .then((res) => {
-        if (!cancelled) setPaired(res.ok);
+      .then(async (res) => {
+        if (cancelled) return;
+        setPaired(res.ok);
+        if (!res.ok) return;
+        await syncElderFamilyGuides();
+        if (cancelled) return;
+        const savedGuide = loadActiveGuide();
+        if (savedGuide) {
+          const found = getGuideById(savedGuide.guideId) ?? null;
+          if (found) setActiveGuide(found);
+        }
       })
       .catch(() => {});
 
@@ -134,6 +152,9 @@ function ScreenPageContent() {
     event.target.value = "";
     if (!file) return;
     setStatusNote(null);
+    if (paired) {
+      void syncElderFamilyGuides().catch(() => {});
+    }
     setImageBlob(file);
   };
 

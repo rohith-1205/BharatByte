@@ -4,6 +4,8 @@
  */
 import { z } from "zod";
 import { GuideSchema, type GuideV2 } from "@/lib/contracts/guide";
+import { getElderGuides } from "@/lib/elderClient";
+import { setFamilyGuides } from "@/lib/guides";
 
 const ELDER_GUIDES_CACHE_KEY = "bharatbyte_elder_family_guides_v1";
 const GuideArraySchema = z.array(GuideSchema);
@@ -42,4 +44,32 @@ export function clearCachedFamilyGuides(): void {
   } catch {
     // Ignore storage errors
   }
+}
+
+export interface SyncFamilyGuidesOutcome {
+  status: "synced" | "revoked" | "offline";
+  guides: GuideV2[];
+}
+
+/**
+ * Fetches published family guides for a paired elder phone, updates the runtime
+ * registry + offline cache, and clears both cleanly when pairing is revoked (401).
+ */
+export async function syncElderFamilyGuides(): Promise<SyncFamilyGuidesOutcome> {
+  const res = await getElderGuides();
+  if (res.ok) {
+    setFamilyGuides(res.data);
+    saveCachedFamilyGuides(res.data);
+    return { status: "synced", guides: res.data };
+  }
+
+  if (res.status === 401 || res.code === "unauthorized") {
+    setFamilyGuides([]);
+    clearCachedFamilyGuides();
+    return { status: "revoked", guides: [] };
+  }
+
+  const cached = loadCachedFamilyGuides();
+  setFamilyGuides(cached);
+  return { status: "offline", guides: cached };
 }

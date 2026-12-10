@@ -590,10 +590,12 @@ export function handleUtterance(
   ) {
     const describedScreen = findBestScreenMatch(text, activeGuide);
     if (describedScreen && describedScreen.hits >= 2) {
+      const guideLang = effectiveGuideLang(activeGuide, lang);
       const matchedStep = getStepAt(activeGuide, describedScreen.stepIndex);
       return {
         state: {
           ...baseState,
+          lang: guideLang,
           guideId: activeGuide.guide_id,
           mode: "guiding",
           stepIndex: describedScreen.stepIndex,
@@ -601,11 +603,11 @@ export function handleUtterance(
         },
         reply: {
           text: formatScreenConfirmReply(
-            lang,
+            guideLang,
             matchedStep.screen,
-            matchedStep.instruction_text[lang]
+            matchedStep.instruction_text[guideLang]
           ),
-          lang,
+          lang: guideLang,
           kind: "confirm",
         },
         highlightTarget: matchedStep.target,
@@ -717,6 +719,7 @@ export function handleUtterance(
 
   // 6. Screen recovery strictly within the active guide's steps.
   const screenMatch = findBestScreenMatch(text, activeGuide);
+  const guideLang = effectiveGuideLang(activeGuide, lang);
   if (
     baseState.mode === "awaiting_screen" ||
     clearlyDescribesScreen(text, screenMatch)
@@ -725,6 +728,7 @@ export function handleUtterance(
       const matchedStep = getStepAt(activeGuide, screenMatch.stepIndex);
       const nextState: EngineState = {
         ...baseState,
+        lang: guideLang,
         guideId: activeGuide.guide_id,
         mode: "guiding",
         stepIndex: screenMatch.stepIndex,
@@ -734,11 +738,11 @@ export function handleUtterance(
         state: nextState,
         reply: {
           text: formatScreenConfirmReply(
-            lang,
+            guideLang,
             matchedStep.screen,
-            matchedStep.instruction_text[lang]
+            matchedStep.instruction_text[guideLang]
           ),
-          lang,
+          lang: guideLang,
           kind: "confirm",
         },
         highlightTarget: matchedStep.target,
@@ -751,14 +755,15 @@ export function handleUtterance(
     if (nextMismatchCount >= 2) {
       const nextState: EngineState = {
         ...baseState,
+        lang: guideLang,
         mode: "handoff",
         mismatchCount: nextMismatchCount,
       };
       return {
         state: nextState,
         reply: {
-          text: MESSAGES.screenMismatchHandoff[lang],
-          lang,
+          text: MESSAGES.screenMismatchHandoff[guideLang],
+          lang: guideLang,
           kind: "handoff",
         },
         highlightTarget: null,
@@ -770,13 +775,14 @@ export function handleUtterance(
     const currentStep = getStepAt(activeGuide, baseState.stepIndex);
     const nextState: EngineState = {
       ...baseState,
+      lang: guideLang,
       mismatchCount: nextMismatchCount,
     };
     return {
       state: nextState,
       reply: {
-        text: MESSAGES.screenMismatchClarify[lang],
-        lang,
+        text: MESSAGES.screenMismatchClarify[guideLang],
+        lang: guideLang,
         kind: "clarify",
       },
       highlightTarget: currentStep.target,
@@ -789,10 +795,13 @@ export function handleUtterance(
   // 7. Default fallback: clarify with current step instruction again.
   const currentStep = getStepAt(activeGuide, baseState.stepIndex);
   return {
-    state: baseState,
+    state: {
+      ...baseState,
+      lang: guideLang,
+    },
     reply: {
-      text: currentStep.instruction_text[lang],
-      lang,
+      text: currentStep.instruction_text[guideLang],
+      lang: guideLang,
       kind: "clarify",
     },
     highlightTarget: currentStep.target,

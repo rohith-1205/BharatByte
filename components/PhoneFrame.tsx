@@ -28,6 +28,7 @@ interface PhoneFrameProps {
   contextLabel?: string;
   subtitleLabel?: string;
   appName?: string;
+  familyBadge?: string | null;
   hasBottomOverlay?: boolean;
   onScreenChange?: (nextScreen: ScreenName) => void;
   overlay?: (containerRef: RefObject<HTMLDivElement | null>) => ReactNode;
@@ -39,6 +40,7 @@ export function PhoneFrame({
   contextLabel = "Ready to help",
   subtitleLabel = "Practice screen, no real account",
   appName = "your app",
+  familyBadge = null,
   hasBottomOverlay = false,
   onScreenChange,
   overlay,
@@ -110,8 +112,13 @@ export function PhoneFrame({
             )}
 
             {screen === "real_app" && (
-              <div className="flex min-h-[340px] flex-col items-center justify-center rounded-3xl border-2 border-indigo/20 bg-white p-6 text-center shadow-sm">
-                <p className="text-[22px] font-extrabold leading-snug text-indigo">
+              <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-3xl border-2 border-indigo/20 bg-white p-6 text-center shadow-sm">
+                {familyBadge && (
+                  <span className="inline-flex items-center rounded-full bg-teal/20 px-3.5 py-1 text-[15px] font-extrabold text-[#065E53]">
+                    {familyBadge}
+                  </span>
+                )}
+                <p className="break-words text-[22px] font-extrabold leading-snug text-indigo">
                   Open {appName || "your app"} on your phone and follow along.
                 </p>
               </div>

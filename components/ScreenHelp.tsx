@@ -23,6 +23,7 @@ import {
 import { ScreenAskCard, type ScreenAiAnswer } from "@/components/ScreenAskCard";
 import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
 import { getMe } from "@/lib/elderClient";
+import { syncElderFamilyGuides } from "@/lib/elderGuidesCache";
 import { getAllGuides } from "@/lib/guides";
 import { cleanGuideTitle } from "@/lib/guides/suggestForQuestion";
 import {
@@ -627,8 +628,12 @@ export function ScreenHelp({
 
   const handleRepeat = useCallback(() => {
     if (!spokenText) return;
-    void speak(spokenText, lang).catch(() => {});
-  }, [lang, spokenText]);
+    const speakLang: Lang =
+      activeGuide?.source === "family" && activeGuide.languages?.[0]
+        ? activeGuide.languages[0]
+        : lang;
+    void speak(spokenText, speakLang).catch(() => {});
+  }, [activeGuide, lang, spokenText]);
 
   const handleAiAnswer = useCallback(
     (answer: ScreenAiAnswer) => {
@@ -704,9 +709,16 @@ export function ScreenHelp({
           </span>
 
           {activeGuide && phase === "ready" && (
-            <span className="rounded-full bg-[#F28C28] px-3.5 py-1 text-sm font-extrabold text-[#1A1F36]">
-              Step {syncedStepIndex + 1} of {activeGuide.steps.length}
-            </span>
+            <>
+              <span className="rounded-full bg-[#F28C28] px-3.5 py-1 text-sm font-extrabold text-[#1A1F36]">
+                Step {syncedStepIndex + 1} of {activeGuide.steps.length}
+              </span>
+              <span className="rounded-full border border-[#2B3A8F]/20 bg-white px-3 py-1 text-sm font-extrabold text-[#2B3A8F]">
+                {cleanGuideTitle(
+                  activeGuide.title[activeGuideLang] || activeGuide.title.en
+                )}
+              </span>
+            </>
           )}
         </div>
 
@@ -817,7 +829,15 @@ export function ScreenHelp({
                 type="button"
                 aria-expanded={allGuidesOpen}
                 aria-label={formatSeeAllGuides(lang, allGuides.length)}
-                onClick={() => setAllGuidesOpen((prev) => !prev)}
+                onClick={() => {
+                  const nextOpen = !allGuidesOpen;
+                  setAllGuidesOpen(nextOpen);
+                  if (nextOpen && paired) {
+                    void syncElderFamilyGuides()
+                      .then(() => setCanvasRevision((n) => n + 1))
+                      .catch(() => {});
+                  }
+                }}
                 className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 text-[18px] font-bold text-[#2B3A8F] underline-offset-4 hover:bg-[#2B3A8F]/5 hover:underline"
               >
                 <ChevronDown
@@ -967,9 +987,14 @@ export function ScreenHelp({
                 : "border-[#F28C28] bg-[#FFF2DF]"
             }`}
           >
-            <p className="text-[24px] leading-snug font-extrabold text-[#1A1F36]">
+            <p className="break-words text-[24px] leading-snug font-extrabold text-[#1A1F36]">
               {spokenText}
             </p>
+            {matchOutcome === "neither" && activeGuide && activeStep && (
+              <p className="mt-2 break-words text-[20px] leading-snug font-bold text-[#1A1F36]">
+                {activeStep.instruction_text[activeGuideLang]}
+              </p>
+            )}
             {englishText && (
               <p className="mt-1 text-[18px] font-medium text-[#3B4256]">
                 {englishText}

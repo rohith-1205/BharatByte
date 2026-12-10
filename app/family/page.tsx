@@ -16,6 +16,7 @@ import {
   BookOpen,
   Check,
   Database,
+  Eye,
   Globe,
   History,
   Link2,
@@ -29,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { AlertsSection } from "@/components/family/AlertsSection";
+import { GuidePreviewModal } from "@/components/family/GuidePreviewModal";
 import { PairingScreen } from "@/components/family/PairingScreen";
 import { TeachTaskModal } from "@/components/family/TeachTaskModal";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
@@ -169,6 +171,9 @@ export default function FamilyPage() {
     fromAlert?: { id: string; requestText: string };
   } | null>(null);
   const [restoreOpenId, setRestoreOpenId] = useState<string | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<FamilyGuideItem | null>(
+    null
+  );
   const knownAlertIdsRef = useRef<Set<string>>(new Set());
   const alertsSeededRef = useRef(false);
   const guidesLoadedForKeyRef = useRef<string>("");
@@ -782,6 +787,21 @@ export default function FamilyPage() {
                                   </div>
 
                                   <div className="flex flex-wrap gap-2">
+                                    {guide.currentGuide && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setPreviewTarget(guide)}
+                                        aria-label={`Preview ${guide.task}`}
+                                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#2B3A8F] px-3.5 py-1.5 text-[15px] font-extrabold text-white"
+                                      >
+                                        <Eye
+                                          className="h-4 w-4"
+                                          aria-hidden="true"
+                                        />
+                                        <span>Preview</span>
+                                      </button>
+                                    )}
+
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -1089,6 +1109,16 @@ export default function FamilyPage() {
           />
         )}
       </AnimatePresence>
+
+      {/* Preview a saved family guide with the elder "real_app" PhoneFrame + voice */}
+      {previewTarget?.currentGuide && pageState.view === "dashboard" && (
+        <GuidePreviewModal
+          guide={previewTarget.currentGuide}
+          appName={previewTarget.app}
+          familyName={pageState.data.family.name}
+          onClose={() => setPreviewTarget(null)}
+        />
+      )}
     </main>
   );
 }

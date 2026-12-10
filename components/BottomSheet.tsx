@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Send,
   ShieldAlert,
+  Sparkles,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -53,6 +54,7 @@ interface BottomSheetProps {
   /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
   teachRequestText?: string | null;
   visionAvailable?: boolean;
+  familyBadge?: string | null;
   isReadingScreenshot?: boolean;
   screenshotError?: string | null;
   onShareScreenshot?: (file: File) => void;
@@ -60,6 +62,7 @@ interface BottomSheetProps {
   onMicTap: () => void;
   onDone: () => void;
   onRepeat: () => void;
+  onSimplify?: () => void;
   onPause: () => void;
   onHelp: () => void;
   onResetTask?: () => void;
@@ -97,6 +100,7 @@ export function BottomSheet({
   missingVoiceNote,
   showGuideChips = false,
   teachRequestText = null,
+  familyBadge = null,
   isReadingScreenshot = false,
   screenshotError = null,
   onShareScreenshot,
@@ -104,6 +108,7 @@ export function BottomSheet({
   onMicTap,
   onDone,
   onRepeat,
+  onSimplify,
   onPause,
   onHelp,
   onResetTask,
@@ -208,6 +213,11 @@ export function BottomSheet({
               >
                 {progressLabel}
               </span>
+              {familyBadge && !isSafety && (
+                <span className="inline-flex items-center rounded-full bg-teal/20 px-2.5 py-0.5 text-[13px] font-extrabold text-[#065E53]">
+                  {familyBadge}
+                </span>
+              )}
               {showSwitchTask && (
                 <button
                   type="button"
@@ -240,7 +250,7 @@ export function BottomSheet({
                 <span>Safety Warning</span>
               </div>
             )}
-            <p className="type-instruction leading-snug">{instructionText}</p>
+            <p className="type-instruction break-words leading-snug">{instructionText}</p>
             {mode === "idle" && !showGuideChips && !isSafety && (
               <p className="type-meta mt-0.5 font-semibold text-[#475569]">
                 Ask for step-by-step phone help in your language, or say
@@ -380,6 +390,20 @@ export function BottomSheet({
               >
                 <HelpCircle className="h-5 w-5" aria-hidden="true" />
                 <span>Help</span>
+              </button>
+            </div>
+          )}
+
+          {mode === "guiding" && onSimplify && !showTextFallback && (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={onSimplify}
+                aria-label="Say it simpler"
+                className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-cream px-3 py-1.5 text-[16px] font-extrabold text-indigo"
+              >
+                <Sparkles className="h-5 w-5 shrink-0 text-[#F28C28]" aria-hidden="true" />
+                <span>Say it simpler</span>
               </button>
             </div>
           )}

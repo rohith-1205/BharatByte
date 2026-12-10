@@ -249,9 +249,17 @@ export function compileGuideFromRules(input: CompileRulesInput): GuideV2 {
     }),
   }));
 
+  // Include both the full task and cleaned phrasing (stripping "On <App>:" / "?")
+  // so teach requests like "On Swiggy: How to make payment?" match natural voice queries too.
+  const cleanTaskPhrase = safeTask
+    .replace(/^on\s+[^:]{1,30}:\s*/i, "")
+    .replace(/\?+$/, "")
+    .trim();
   const candidatePhrases = [
     safeTask,
+    cleanTaskPhrase,
     safeApp,
+    safeApp && cleanTaskPhrase ? `${safeApp} ${cleanTaskPhrase}` : "",
     safeApp && safeTask ? `${safeApp} ${safeTask}` : "",
     ...(input.phrases ?? []).map((phrase) => redact(phrase).trim()),
   ];

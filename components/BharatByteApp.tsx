@@ -36,11 +36,11 @@ import {
   type TurnTrace,
 } from "@/components/TranscriptPanel";
 import { detectCommand } from "@/lib/commands";
-import { getElderGuides, getMe } from "@/lib/elderClient";
+import { getMe } from "@/lib/elderClient";
 import {
   clearCachedFamilyGuides,
   loadCachedFamilyGuides,
-  saveCachedFamilyGuides,
+  syncElderFamilyGuides,
 } from "@/lib/elderGuidesCache";
 import {
   clearActiveGuide,
@@ -234,6 +234,14 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     }
 
     if (typeof window !== "undefined") {
+      // Load cached family guides before checking activeGuide so reloading or
+      // resuming a family-taught guide always resolves the guide definition.
+      const cachedAtStart = loadCachedFamilyGuides();
+      if (cachedAtStart.length > 0) {
+        setFamilyGuides(cachedAtStart);
+        setFamilyGuidesRev((n) => n + 1);
+      }
+
       const params = new URLSearchParams(window.location.search);
       // The speech debug panel and OCR word list appear only with ?debug=1.
       setDebugEnabled(params.get("debug") === "1");
@@ -242,7 +250,15 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       const restoredGuide = restored ? getGuideById(restored.guideId) : null;
       const isResumeLaunch = params.get("resume") === "1";
       const isStuckLaunch = params.get("stuck") === "1";
-      if ((isResumeLaunch || isStuckLaunch) && restored && restoredGuide) {
+      if (
+        (!isPractice || isResumeLaunch || isStuckLaunch) &&
+        restored &&
+        restoredGuide
+      ) {
+        const guideLang =
+          restoredGuide.source === "family" && restoredGuide.languages?.[0]
+            ? restoredGuide.languages[0]
+            : restored.lang;
         const safeIdx = Math.max(
           0,
           Math.min(restored.stepIndex, restoredGuide.steps.length - 1)
@@ -251,7 +267,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
         hadActiveGuideRef.current = true;
         setEngineState({
-          ...createInitialState(restored.lang),
+          ...createInitialState(guideLang),
           mode: isStuckLaunch ? "awaiting_screen" : "guiding",
           guideId: restoredGuide.guide_id,
           stepIndex: safeIdx,
@@ -260,11 +276,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
         setHighlightTarget(restoredStep.target);
         setDisplayText(
           isStuckLaunch
-            ? MESSAGES.stuckPrompt[restored.lang]
-            : restoredStep.instruction_text[restored.lang]
+            ? MESSAGES.stuckPrompt[guideLang]
+            : restoredStep.instruction_text[guideLang]
         );
         setDisplayEnglishText(
-          restored.lang !== "en"
+          guideLang !== "en" && restoredGuide.source !== "family"
             ? isStuckLaunch
               ? MESSAGES.stuckPrompt.en
               : restoredStep.instruction_text.en
@@ -365,58 +381,53 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       stopAllAudio();
       unregisterStopSpeech();
     };
+  }, [isPractice]);
+
+  const syncFamilyGuides = useCallback(async () => {
+    const outcome = await syncElderFamilyGuides();
+    if (outcome.status === "revoked") {
+      setPaired(false);
+      setConnectedFamilyName(null);
+    }
+    setFamilyGuidesRev((n) => n + 1);
   }, []);
 
-  // When paired, sync published family guides on load, every 60s, and on visibilitychange.
+  // Load cached family guides offline-first, sync from server on mount, every
+  // 60 seconds while visible, and immediately whenever returning to the tab.
   useEffect(() => {
-    if (!paired) return;
+    if (!paired) {
+      setFamilyGuides([]);
+      return;
+    }
 
     let cancelled = false;
 
-    // Show the last cached family guides right away, so they work even while the
-    // network is slow or offline (the sync below replaces them with fresh ones).
     const cachedAtStart = loadCachedFamilyGuides();
     if (cachedAtStart.length > 0) {
       setFamilyGuides(cachedAtStart);
       setFamilyGuidesRev((n) => n + 1);
     }
 
-    const syncGuides = async () => {
-      const res = await getElderGuides();
+    const runSync = async () => {
+      const outcome = await syncElderFamilyGuides();
       if (cancelled) return;
-
-      if (res.ok) {
-        setFamilyGuides(res.data);
-        saveCachedFamilyGuides(res.data);
-        setFamilyGuidesRev((n) => n + 1);
-        return;
-      }
-
-      if (res.status === 401 || res.code === "unauthorized") {
+      if (outcome.status === "revoked") {
         setPaired(false);
         setConnectedFamilyName(null);
-        setFamilyGuides([]);
-        clearCachedFamilyGuides();
-        setFamilyGuidesRev((n) => n + 1);
-        return;
       }
-
-      // Offline or transient error: fall back to last cached family guides.
-      const cached = loadCachedFamilyGuides();
-      setFamilyGuides(cached);
       setFamilyGuidesRev((n) => n + 1);
     };
 
-    void syncGuides();
+    void runSync();
 
     const intervalId = setInterval(() => {
       if (document.visibilityState === "hidden") return;
-      void syncGuides();
+      void runSync();
     }, 60_000);
 
     const handleVisibility = () => {
       if (document.visibilityState !== "hidden") {
-        void syncGuides();
+        void runSync();
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
@@ -565,8 +576,16 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
         : null;
       const step = active?.steps[engineState.stepIndex];
       if (step) {
-        setDisplayText(step.instruction_text[lang]);
-        setDisplayEnglishText(lang !== "en" ? step.instruction_text.en : null);
+        const displayLang =
+          active?.source === "family" && active.languages?.[0]
+            ? active.languages[0]
+            : lang;
+        setDisplayText(step.instruction_text[displayLang]);
+        setDisplayEnglishText(
+          displayLang !== "en" && active?.source !== "family"
+            ? step.instruction_text.en
+            : null
+        );
       }
     }
   }
@@ -989,6 +1008,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     stopAllAudio();
     setScreenshotError(null);
     setScreenHelpBlob(file);
+    if (paired) {
+      void syncFamilyGuides();
+    }
   }
 
   function returnToCurrentGuideStep() {
@@ -1011,17 +1033,24 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     }
 
     const step = active.steps[engineState.stepIndex] ?? active.steps[0];
+    const guideLang =
+      active.source === "family" && active.languages?.[0]
+        ? active.languages[0]
+        : engineState.lang;
     setEngineState((prev) => ({
       ...prev,
+      lang: guideLang,
       mode: "guiding",
       mismatchCount: 0,
     }));
     setSafetyReason(null);
     setUiScreen(step.screen);
     setHighlightTarget(step.target);
-    setDisplayText(step.instruction_text[engineState.lang]);
+    setDisplayText(step.instruction_text[guideLang]);
     setDisplayEnglishText(
-      engineState.lang !== "en" ? step.instruction_text.en : null
+      guideLang !== "en" && active.source !== "family"
+        ? step.instruction_text.en
+        : null
     );
     setActivityTick((n) => n + 1);
   }
@@ -1052,7 +1081,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setHighlightTarget(firstStep.target);
     setDisplayText(firstStep.instruction_text[guideLang]);
     setDisplayEnglishText(
-      guideLang !== "en" ? firstStep.instruction_text.en : null
+      guideLang !== "en" && selected.source !== "family"
+        ? firstStep.instruction_text.en
+        : null
     );
     setSheetOpen(true);
     setActivityTick((n) => n + 1);
@@ -1062,6 +1093,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   function handleWhatCanYouHelpWith() {
     stopAllAudio();
     setTeachRequestText(null);
+    if (paired) {
+      void syncFamilyGuides();
+    }
     const lang = engineState.lang;
     setEngineState((prev) => ({
       ...prev,
@@ -1121,6 +1155,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     : null;
 
   const isFamilyGuide = activeGuide?.source === "family";
+  const familyBadge = isFamilyGuide
+    ? connectedFamilyName
+      ? `Taught by ${connectedFamilyName}`
+      : "Taught by your family"
+    : null;
   const activeAppName = activeGuide
     ? (activeGuide.app_name ?? APP_DISPLAY_NAMES[activeGuide.app_id] ?? activeGuide.app_id)
     : "Phone";
@@ -1167,16 +1206,21 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const isGuideActive =
     Boolean(activeGuide) &&
     (engineState.mode === "guiding" || engineState.mode === "awaiting_screen");
+  const activeGuideLang =
+    isFamilyGuide && activeGuide?.languages?.[0]
+      ? activeGuide.languages[0]
+      : engineState.lang;
   const sheetInstructionText =
     isGuideActive &&
       currentStep &&
       (!displayText || displayText === IDLE_PROMPT[engineState.lang])
-      ? currentStep.instruction_text[engineState.lang]
+      ? currentStep.instruction_text[activeGuideLang]
       : displayText;
   const sheetEnglishText =
     isGuideActive &&
       currentStep &&
-      engineState.lang !== "en" &&
+      activeGuideLang !== "en" &&
+      !isFamilyGuide &&
       (!displayEnglishText || displayEnglishText === IDLE_PROMPT.en)
       ? currentStep.instruction_text.en
       : displayEnglishText;
@@ -1296,6 +1340,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                       : "Practice screen, no real account"
                   }
                   appName={activeAppName}
+                  familyBadge={familyBadge}
                   hasBottomOverlay={
                     sheetOpen ||
                     engineState.mode === "safety" ||
@@ -1341,6 +1386,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                             idleChoicesVisible && engineState.mode === "idle"
                           }
                           teachRequestText={paired ? teachRequestText : null}
+                          familyBadge={familyBadge}
                           visionAvailable={visionAvailable}
                           isReadingScreenshot={false}
                           screenshotError={screenshotError}
@@ -1351,6 +1397,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                           onMicTap={() => void handleMicTap()}
                           onDone={() => void processUtterance("done", 1.0)}
                           onRepeat={() => void processUtterance("repeat", 1.0)}
+                          onSimplify={() =>
+                            void processUtterance("simpler", 1.0)
+                          }
                           onPause={handlePause}
                           onHelp={() => void processUtterance("help me", 1.0)}
                           onResetTask={handleRestart}
@@ -1540,6 +1589,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 safetyReason={safetyReason}
                 scamFlagged={scamFlagged}
                 paired={paired}
+                familyBadge={familyBadge}
                 activeAppName={activeAppName}
                 stepName={activeHandoffStepName}
                 completionMessage={familyCompletionMessage}
@@ -1553,6 +1603,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 onDone={() => void processUtterance("done", 1.0)}
                 onBack={() => void processUtterance("back", 1.0)}
                 onRepeat={() => void processUtterance("repeat", 1.0)}
+                onSimplify={() => void processUtterance("simpler", 1.0)}
+                onTellWhatYouSee={() => void processUtterance("stuck", 1.0)}
                 onHelp={() => void processUtterance("help me", 1.0)}
                 onSubmitText={(text) =>
                   void processUtterance(text, 1.0, null, true)
@@ -1635,7 +1687,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 setHighlightTarget(startStep.target);
                 setDisplayText(startStep.instruction_text[guideLang]);
                 setDisplayEnglishText(
-                  guideLang !== "en"
+                  guideLang !== "en" && selected.source !== "family"
                     ? startStep.instruction_text.en
                     : null
                 );
@@ -1651,6 +1703,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   activeGuide.steps[newIndex] ?? activeGuide.steps[0];
                 setEngineState((prev) => ({
                   ...prev,
+                  lang: guideLang,
                   mode: "guiding",
                   stepIndex: newIndex,
                   mismatchCount: 0,
@@ -1659,7 +1712,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 setHighlightTarget(step.target);
                 setDisplayText(step.instruction_text[guideLang]);
                 setDisplayEnglishText(
-                  guideLang !== "en" ? step.instruction_text.en : null
+                  guideLang !== "en" && activeGuide.source !== "family"
+                    ? step.instruction_text.en
+                    : null
                 );
               }}
               onNotSure={(syncedIdx) => {
@@ -1668,9 +1723,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   mode: "awaiting_screen",
                   stepIndex: syncedIdx,
                 }));
-                setDisplayText(MESSAGES.screenDifferent[engineState.lang]);
+                setDisplayText(MESSAGES.screenDifferent[activeGuideLang]);
                 setDisplayEnglishText(
-                  engineState.lang !== "en"
+                  activeGuideLang !== "en" && !isFamilyGuide
                     ? MESSAGES.screenDifferent.en
                     : null
                 );
@@ -1685,6 +1740,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 const step = activeGuide.steps[prevIdx] ?? activeGuide.steps[0];
                 setEngineState((prev) => ({
                   ...prev,
+                  lang: guideLang,
                   mode: "guiding",
                   stepIndex: prevIdx,
                   mismatchCount: 0,
@@ -1694,7 +1750,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 setHighlightTarget(step.target);
                 setDisplayText(step.instruction_text[guideLang]);
                 setDisplayEnglishText(
-                  guideLang !== "en" ? step.instruction_text.en : null
+                  guideLang !== "en" && activeGuide.source !== "family"
+                    ? step.instruction_text.en
+                    : null
                 );
                 setSheetOpen(true);
                 void speakWithVoiceCheck(
@@ -1725,10 +1783,15 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   returnToCurrentGuideStep();
                   return;
                 }
+                const guideLang =
+                  activeGuide.source === "family" && activeGuide.languages?.[0]
+                    ? activeGuide.languages[0]
+                    : engineState.lang;
                 const step =
                   activeGuide.steps[syncedIdx] ?? activeGuide.steps[0];
                 setEngineState((prev) => ({
                   ...prev,
+                  lang: guideLang,
                   mode: "guiding",
                   stepIndex: syncedIdx,
                   mismatchCount: 0,
@@ -1736,9 +1799,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 setSafetyReason(null);
                 setUiScreen(step.screen);
                 setHighlightTarget(step.target);
-                setDisplayText(step.instruction_text[engineState.lang]);
+                setDisplayText(step.instruction_text[guideLang]);
                 setDisplayEnglishText(
-                  engineState.lang !== "en" ? step.instruction_text.en : null
+                  guideLang !== "en" && activeGuide.source !== "family"
+                    ? step.instruction_text.en
+                    : null
                 );
                 setSheetOpen(true);
               }}
