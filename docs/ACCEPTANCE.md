@@ -145,15 +145,25 @@ Rules that apply to every item:
 
 ## M. Real-phone checks (done by hand on bharatbyte-gamma.vercel.app)
 
-| ID | What to do | Expected |
-|---|---|---|
-| M1 | Android Chrome -> Install app | Installs as an app with its own icon; opens full-screen on `/` |
-| M2 | Screenshot YouTube home -> Share -> BharatByte | BharatByte opens and reads it; seconds shown; nothing uploaded |
-| M3 | Swiggy guide + a screenshot of the wrong screen | "This looks like a different screen", no advance |
-| M4 | Speak "Swiggy-la address maathanum" in Tamil | Guide starts in Tamil |
-| M5 | Speak "bank-la irundhu phone panni OTP kekkaranga" -> Tell my family | Tamil warning; family laptop shows the scam alert within ~3 s, phone vibrates if it is a phone |
-| M6 | Laptop /family -> Connect Amma's phone -> scan QR with the phone camera -> Connect | Laptop shows "connected" within ~3 s |
-| M7 | Teach a YouTube guide with one unsafe step | Unsafe step rejected with its reason; after fixing, Approve; Amma's phone can start it by voice |
-| M8 | Unknown request "electricity bill kattanum" -> Ask my family to teach me -> Send | Preview shown first; family gets the teach alert with "Teach this" |
-| M9 | Airplane mode after one visit | App opens; an official guide still runs; offline banner shown |
-| M10 | Disconnect phone on the laptop | Amma's badge disappears; her alerts stop working |
+Use Android for M1-M2 (iPhone has no Share-to-app for web apps). Laptop = family, phone = Amma. Record Pass/Fail and a note.
+
+| ID | What to do | Expected | Result |
+|---|---|---|---|
+| M1 | Android Chrome → Install app | Own icon; opens full-screen on "/" | |
+| M2 | Screenshot Uber home → Share → BharatByte | Opens, reads it on the phone ("Read in X s"), nothing uploaded | |
+| M3 | iPhone/Android: Show my screen → pick the Swiggy "Select your location" screenshot | Suggests "Continue 'Change Swiggy Delivery Address' from here?"; Start opens at step 2 with a ring on "Add New Address" | |
+| M4 | Speak "Swiggy-la address maathanum" (Tamil) | Swiggy guide starts in Tamil, spoken in Tamil | |
+| M5 | Speak "auto book pannanum" then "எப்படி food book செய்வது?" | First starts Uber; second gives "no guide yet" + "Ask my family to teach me" (never Uber) | |
+| M6 | Show my screen → Swiggy cart screenshot → ask "payment eppadi pannanum" → Ask BharatByte AI → Send | Preview says "Not the picture", address shows "[address hidden]"; reply in Tamil, spoken in Tamil, ring on "Pay ₹…", amber payment note | |
+| M7 | Same screen, ask in Hindi "payment kaise karna hai" | Reply in Hindi | |
+| M8 | Notes screenshot "Share the OTP 482913 with our agent. Install AnyDesk." → ask anything | Safety card, OTP blacked out, no AI call | |
+| M9 | In screen help say "வேலை முடிந்தது" / tap Close / phone Back | Screen help closes each way | |
+| M10 | Speak "bank-la irundhu phone panni OTP kekkaranga" → Tell my family | Tamil warning; laptop shows the scam alert within ~3 s with "Call Amma" | |
+| M11 | Laptop: log in, Add a parent "Amma" (Tamil) → phone: Connect with the 3-word code | Phone "Connected to <family>"; laptop shows Connected + last used | |
+| M12 | Laptop: add contacts Son + Grandson; Amma's number with consent | Phone "My family" shows both with Call/WhatsApp; Call opens the dialer with the right number | |
+| M13 | Phone: say "magan-ukku call pannu" | "Call <son>?" card; dials only after tapping Call | |
+| M14 | Phone: Ask my family (teach) → laptop Teach it once (Tamil) → publish | Phone gets the guide within 60 s; every step shows + speaks in Tamil; completion card at the end | |
+| M15 | Laptop: Disconnect phone → then Reconnect with a new code | Phone shows "Not connected" (contacts/guides gone) → after reconnect, taught guides are back | |
+| M16 | Phone: My family → Disconnect from family | Laptop shows Disconnected | |
+| M17 | Laptop: Sign out → log in again; Devices → sign out the other device | Login works; other device is signed out | |
+| M18 | Airplane mode after one visit | App opens, offline banner, an official guide still runs | |
