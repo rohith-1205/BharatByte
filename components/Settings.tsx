@@ -122,7 +122,7 @@ export function Settings({
             <div className={GROUP_CLASS}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="type-body font-bold">{MESSAGES.myFamilyTitle[lang]}</p>
-                <span className="rounded-full border border-success/30 bg-success-soft px-3 py-0.5 text-[15px] font-bold text-success-ink">
+                <span className="rounded-full border border-success/30 bg-success-soft px-3 py-0.5 text-[18px] font-bold text-success-ink">
                   {MESSAGES.familyManagesContactsNote[lang]}
                 </span>
               </div>
@@ -140,7 +140,7 @@ export function Settings({
                         {contact.name}
                         {contact.relation ? ` (${contact.relation})` : ""}
                       </p>
-                      <p className="flex items-center gap-2 text-[17px] text-muted">
+                      <p className="flex items-center gap-2 text-[20px] text-muted">
                         <Phone className="h-4 w-4" aria-hidden="true" />
                         <span className="tabular-nums">{formatPhoneForDisplay(contact.phone)}</span>
                       </p>
@@ -154,7 +154,7 @@ export function Settings({
               <p className="type-body font-bold">{MESSAGES.settingsContactTitle[lang]}</p>
 
               <div className="space-y-1">
-                <label htmlFor="settings-contact-name" className="block text-[18px] font-bold">
+                <label htmlFor="settings-contact-name" className="block text-[20px] font-bold">
                   {MESSAGES.settingsContactName[lang]}
                 </label>
                 <input
@@ -167,7 +167,7 @@ export function Settings({
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="settings-contact-phone" className="block text-[18px] font-bold">
+                <label htmlFor="settings-contact-phone" className="block text-[20px] font-bold">
                   {MESSAGES.settingsContactPhone[lang]}
                 </label>
                 <input
@@ -243,7 +243,7 @@ export function Settings({
           </div>
 
           {/* Which voice BharatByte is using right now */}
-          <p role="status" className="text-[17px] text-muted">
+          <p role="status" className="text-[20px] text-muted">
             {sarvamConnected ? MESSAGES.settingsVoiceSarvam[lang] : MESSAGES.settingsVoiceBrowser[lang]}
           </p>
 

@@ -210,7 +210,7 @@ describe("Elder runtime family guides + offline cache", () => {
     });
     expect(
       within(successCard).getByText(
-        "முடிந்தது! YouTube-இல் 'பாடல் தேடுவது' செய்து முடித்தீர்கள்."
+        "முடிந்தது. YouTube-இல் 'பாடல் தேடுவது' செய்து முடித்தீர்கள்."
       )
     ).toBeInTheDocument();
     expect(

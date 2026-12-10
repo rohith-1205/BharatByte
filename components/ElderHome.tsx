@@ -20,7 +20,7 @@ import {
   RotateCcw,
   Send,
   Users,
-  Wand2,
+  Lightbulb,
   X,
 } from "lucide-react";
 import { AvailableGuideChips } from "@/components/AvailableGuideChips";
@@ -420,7 +420,7 @@ export function ElderHome({
                   {MESSAGES.repeatBtn[lang]}
                 </Button>
                 {showBackButton && onSimplify && (
-                  <Button variant="secondary" className="flex-col gap-1" size="elder" icon={Wand2} aria-label="Say it simpler" onClick={onSimplify}>
+                  <Button variant="secondary" className="flex-col gap-1" size="elder" icon={Lightbulb} aria-label="Say it simpler" onClick={onSimplify}>
                     {MESSAGES.simplerBtn[lang]}
                   </Button>
                 )}

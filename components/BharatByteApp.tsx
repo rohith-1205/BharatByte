@@ -1442,7 +1442,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             {/* Practice page heading */}
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <div className="space-y-1">
-                <h1 className="text-[calc(30px*var(--text-scale))] font-bold tracking-tight text-primary">
+                <h1 className="text-[calc(30px*var(--text-scale))] font-bold text-primary">
                   Practice screens
                 </h1>
                 <p className="type-body font-medium text-muted">
@@ -1452,7 +1452,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
               </div>
               <Link
                 href="/"
-                className="inline-flex min-h-[60px] items-center gap-2 rounded-control border border-primary bg-surface px-4 py-2 text-[18px] font-bold text-primary hover:bg-page"
+                className="inline-flex min-h-[60px] items-center gap-2 rounded-control border border-primary bg-surface px-4 py-2 text-[20px] font-bold text-primary hover:bg-page"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 <span>Back to home</span>
@@ -1633,7 +1633,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                         className="mt-1 h-7 w-7 shrink-0 text-primary"
                         aria-hidden="true"
                       />
-                      <div className="space-y-1 text-[18px]">
+                      <div className="space-y-1 text-[20px]">
                         <p className="font-bold text-primary">
                           Microphone access is turned off
                         </p>
@@ -1662,7 +1662,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 {missingVoiceNote && !sheetOpen && (
                   <div
                     role="status"
-                    className="rounded-control border border-primary/25 bg-surface px-4 py-3 text-[18px] font-medium text-primary"
+                    className="rounded-control border border-primary/25 bg-surface px-4 py-3 text-[20px] font-medium text-primary"
                   >
                     {missingVoiceNote}
                   </div>

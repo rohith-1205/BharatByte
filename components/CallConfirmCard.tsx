@@ -35,7 +35,7 @@ export function CallConfirmCard({
       className="space-y-4 rounded-card border border-success bg-surface p-6 text-ink shadow-soft"
     >
       <div className="space-y-1 text-center">
-        <p className="text-[26px] leading-snug font-bold text-primary">
+        <p className="text-[28px] leading-snug font-bold text-primary">
           {title}
         </p>
         <p className="text-[20px] font-bold text-muted">
@@ -48,7 +48,7 @@ export function CallConfirmCard({
           href={href}
           aria-label={title}
           onClick={onCancel}
-          className="inline-flex min-h-[64px] items-center justify-center gap-2.5 rounded-control bg-primary px-5 py-3 text-[22px] font-bold text-white shadow-soft hover:bg-primary-hover"
+          className="inline-flex min-h-[64px] items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[22px] font-bold text-white shadow-soft hover:bg-primary-hover"
         >
           <Phone className="h-7 w-7 shrink-0" aria-hidden="true" />
           <span>{MESSAGES.callBtn[lang]}</span>

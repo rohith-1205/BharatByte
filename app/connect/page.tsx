@@ -124,7 +124,7 @@ function ConnectPageContent() {
           <Link
             href="/"
             aria-label="Back to BharatByte"
-            className="inline-flex min-h-[60px] items-center gap-2 rounded-control px-3 py-2 text-[18px] font-bold text-primary transition-colors duration-150 ease-calm hover:bg-primary-soft"
+            className="inline-flex min-h-[60px] items-center gap-2 rounded-control px-3 py-2 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:bg-primary-soft"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             <span>BharatByte</span>
@@ -150,7 +150,7 @@ function ConnectPageContent() {
                 : MESSAGES.connectedToFamily[connectedState.language]}
             </h1>
             {connectedState.language !== "en" && (
-              <p className="text-[18px] font-medium text-muted">
+              <p className="text-[20px] font-medium text-muted">
                 {connectedState.familyName
                   ? formatConnectedToFamily("en", connectedState.familyName)
                   : MESSAGES.connectedToFamily.en}
@@ -168,7 +168,7 @@ function ConnectPageContent() {
                       {contact.name}
                       {contact.relation ? ` (${contact.relation})` : ""}
                     </p>
-                    <p className="text-[18px] tabular-nums text-muted">
+                    <p className="text-[20px] tabular-nums text-muted">
                       {formatPhoneForDisplay(contact.phone)}
                     </p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -230,10 +230,10 @@ function ConnectPageContent() {
             <form onSubmit={handleConnectSubmit} className="space-y-5">
               {urlCode ? (
                 <div className="rounded-card border border-line bg-page p-5 text-center">
-                  <p className="text-[16px] font-bold text-muted">
+                  <p className="text-[18px] font-bold text-muted">
                     Code / குறியீடு / कोड
                   </p>
-                  <p className="mt-1 text-[30px] font-bold text-primary">
+                  <p className="mt-1 text-[28px] font-bold text-primary">
                     {wordCode}
                   </p>
                 </div>
@@ -241,7 +241,7 @@ function ConnectPageContent() {
                 <div>
                   <label
                     htmlFor="connect-word-code"
-                    className="mb-2 block text-[18px] font-bold text-ink"
+                    className="mb-2 block text-[20px] font-bold text-ink"
                   >
                     Three words / மூன்று வார்த்தைகள் / तीन शब्द
                   </label>
@@ -261,7 +261,7 @@ function ConnectPageContent() {
               {errorKey && (
                 <div
                   role="alert"
-                  className="space-y-1.5 rounded-control border border-warning/30 bg-warning-soft p-4 text-[18px] font-bold text-warning-ink"
+                  className="space-y-2 rounded-control border border-warning/30 bg-warning-soft p-4 text-[20px] font-bold text-warning-ink"
                 >
                   <p>{TRILINGUAL_ERRORS[errorKey].en}</p>
                   <p>{TRILINGUAL_ERRORS[errorKey].ta}</p>

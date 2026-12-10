@@ -18,7 +18,7 @@ import {
   RotateCcw,
   Send,
   ShieldAlert,
-  Wand2,
+  Lightbulb,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -189,7 +189,7 @@ export function BottomSheet({
           initial={{ y: "100%" }}
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
-          transition={{ type: "spring", damping: 26, stiffness: 260 }}
+          transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
           className={`absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-card border-t-4 px-4 py-3 shadow-soft ${showGuideChips
             ? "max-h-[76%]"
             : showTextFallback ||
@@ -206,8 +206,8 @@ export function BottomSheet({
             }`}
         >
           {/* Compact header row: status/step badge + optional switch task + hide button */}
-          <div className="flex items-center justify-between gap-2 pb-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center justify-between gap-2 pb-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`type-chip rounded-full px-3 py-0.5 font-bold ${isSafety
                   ? "bg-white text-danger-ink"
@@ -248,7 +248,7 @@ export function BottomSheet({
           {/* Current instruction (>= 24px) + smaller English subtitle */}
           <div role={isSafety ? "alert" : undefined} className="py-0.5">
             {isSafety && (
-              <div className="type-chip mb-1 flex items-center gap-1.5 font-bold">
+              <div className="type-chip mb-1 flex items-center gap-2 font-bold">
                 <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>Safety Warning</span>
               </div>
@@ -289,7 +289,7 @@ export function BottomSheet({
 
           {/* On-device screenshot helper available on every guide step */}
           {showScreenshotOption && (
-            <div className="my-1.5 space-y-1.5 rounded-control border border-success bg-page p-2.5">
+            <div className="my-2 space-y-2 rounded-control border border-success bg-page p-3">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -342,22 +342,6 @@ export function BottomSheet({
                 aria-label={
                   isListening ? "Listening, tap to stop" : "Tap to speak"
                 }
-                animate={
-                  isListening
-                    ? {
-                      scale: [1, 1.06, 1],
-                      boxShadow: [
-                        "0 0 0 0 rgba(14, 159, 142, 0.55)",
-                        "0 0 0 12px rgba(14, 159, 142, 0)",
-                      ],
-                    }
-                    : { scale: 1, boxShadow: "0 4px 12px rgba(0, 0, 0, 0.14)" }
-                }
-                transition={
-                  isListening
-                    ? { duration: 1.1, repeat: Infinity }
-                    : { duration: 0.2 }
-                }
                 className={`inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-white px-2 py-1.5 font-bold shadow-soft ${isListening
                   ? "bg-primary text-white"
                   : "bg-primary text-white"
@@ -390,7 +374,7 @@ export function BottomSheet({
               <button
                 type="button"
                 onClick={onHelp}
-                className="inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control bg-accent px-2 py-1.5 text-[15px] font-bold text-ink"
+                className="inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-warning/40 bg-warning-soft px-2 py-1.5 text-[16px] font-bold text-warning-ink"
               >
                 <HelpCircle className="h-5 w-5" aria-hidden="true" />
                 <span>Help</span>
@@ -406,7 +390,7 @@ export function BottomSheet({
                 aria-label="Say it simpler"
                 className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control border border-line bg-page px-3 py-1.5 text-[16px] font-bold text-primary"
               >
-                <Wand2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <Lightbulb className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>Say it simpler</span>
               </button>
             </div>
@@ -419,7 +403,7 @@ export function BottomSheet({
             className={hasCaptionArea ? "mt-2" : "sr-only"}
           >
             {isListening && (
-              <div className="space-y-1.5 rounded-control border border-line bg-page p-3 text-ink">
+              <div className="space-y-2 rounded-control border border-line bg-page p-3 text-ink">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug text-muted">
                     {interimCaption ||
@@ -471,7 +455,7 @@ export function BottomSheet({
                   <button
                     type="submit"
                     aria-label="Send edited text"
-                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-1.5 rounded-control bg-primary px-3 py-2 font-bold text-white"
+                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-3 py-2 font-bold text-white"
                   >
                     <Send className="h-5 w-5" aria-hidden="true" />
                     <span>Send</span>
@@ -480,7 +464,7 @@ export function BottomSheet({
                     type="button"
                     onClick={() => setEditingHeard(false)}
                     aria-label="Cancel edit"
-                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-3 py-2 font-bold text-ink"
+                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 py-2 font-bold text-ink"
                   >
                     <X className="h-5 w-5" aria-hidden="true" />
                     <span>Cancel</span>
@@ -490,7 +474,7 @@ export function BottomSheet({
             )}
 
             {!isListening && !editingHeard && pendingConfirm && (
-              <div className="space-y-2 rounded-control border border-accent bg-page p-3 text-ink">
+              <div className="space-y-2 rounded-control border border-line bg-page p-3 text-ink">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug text-ink">
                     Did you say: &apos;{pendingConfirm.text}&apos;?
@@ -504,7 +488,7 @@ export function BottomSheet({
                     type="button"
                     onClick={onConfirmPending}
                     aria-label="Yes"
-                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-1.5 rounded-control bg-primary px-3 py-2 font-bold text-white hover:bg-primary-hover"
+                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-3 py-2 font-bold text-white hover:bg-primary-hover"
                   >
                     <Check className="h-5 w-5" aria-hidden="true" />
                     <span>Yes</span>
@@ -513,7 +497,7 @@ export function BottomSheet({
                     type="button"
                     onClick={onRetryListen}
                     aria-label="Say again"
-                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-1.5 rounded-control border border-primary bg-surface px-3 py-2 font-bold text-primary"
+                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary bg-surface px-3 py-2 font-bold text-primary"
                   >
                     <RotateCcw className="h-5 w-5" aria-hidden="true" />
                     <span>Say again</span>
@@ -522,7 +506,7 @@ export function BottomSheet({
                     type="button"
                     onClick={() => startEditing(pendingConfirm.text)}
                     aria-label="Edit heard text"
-                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-3 py-2 font-bold text-ink"
+                    className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 py-2 font-bold text-ink"
                   >
                     <Pencil className="h-4 w-4" aria-hidden="true" />
                     <span>Edit</span>
@@ -535,7 +519,7 @@ export function BottomSheet({
               !editingHeard &&
               !pendingConfirm &&
               listenNotice && (
-                <div className="rounded-control border border-accent bg-page px-3 py-2 text-ink">
+                <div className="rounded-control border border-line bg-page px-3 py-2 text-ink">
                   <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug">
                     {listenNotice}
                   </p>

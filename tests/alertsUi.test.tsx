@@ -297,7 +297,7 @@ describe("Elder & Family Alerts UI", () => {
     fireEvent.change(phoneInput, { target: { value: "+91 98765 43210" } });
     fireEvent.click(
       screen.getByRole("checkbox", {
-        name: /Amma agreed to share her number with the family/i,
+        name: /Amma agreed to share their number with the family/i,
       })
     );
     await act(async () => {

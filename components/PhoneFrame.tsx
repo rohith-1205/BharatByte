@@ -53,11 +53,11 @@ export function PhoneFrame({
 
   return (
     <div className="flex w-full flex-col items-center">
-      <div className="mb-3 flex flex-col items-center gap-1.5 text-center">
+      <div className="mb-3 flex flex-col items-center gap-2 text-center">
         <div
           role="status"
           aria-label="Active guide context"
-          className="inline-flex min-h-[38px] items-center rounded-full border border-primary/25 bg-surface px-4 py-1 text-[16px] font-bold text-primary shadow-soft"
+          className="inline-flex min-h-10 items-center rounded-full border border-primary/25 bg-surface px-4 py-1 text-[16px] font-bold text-primary shadow-soft"
         >
           {contextLabel}
         </div>
@@ -71,7 +71,7 @@ export function PhoneFrame({
         className="relative flex min-h-[680px] w-full flex-col overflow-hidden rounded-[40px] border-[6px] border-ink bg-surface shadow-soft sm:min-h-[780px] sm:max-w-[390px] sm:rounded-[44px]"
       >
         {/* Realistic Android-style phone status bar + camera cutout */}
-        <div className="flex flex-col items-center bg-ink pb-2.5 pt-2 text-white">
+        <div className="flex flex-col items-center bg-ink pb-3 pt-2 text-white">
           <div className="flex w-full items-center justify-between px-6 text-[16px] font-bold">
             <span>9:41</span>
             <span
@@ -80,7 +80,7 @@ export function PhoneFrame({
             />
             <span
               aria-hidden="true"
-              className="flex items-center gap-1.5 text-white"
+              className="flex items-center gap-2 text-white"
             >
               <Signal className="h-4 w-4" />
               <Wifi className="h-4 w-4" />
@@ -114,7 +114,7 @@ export function PhoneFrame({
             {screen === "real_app" && (
               <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-card border border-primary/20 bg-surface p-6 text-center shadow-soft">
                 {familyBadge && (
-                  <span className="inline-flex items-center rounded-full bg-success/20 px-3.5 py-1 text-[15px] font-bold text-success-ink">
+                  <span className="inline-flex items-center rounded-full bg-success/20 px-4 py-1 text-[15px] font-bold text-success-ink">
                     {familyBadge}
                   </span>
                 )}

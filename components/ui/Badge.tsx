@@ -29,10 +29,10 @@ export function Badge({
   className?: string;
   children: ReactNode;
 }) {
-  const sizeClass = size === "sm" ? "px-2 py-0.5 text-[13px]" : "px-3 py-1 text-[15px]";
+  const sizeClass = size === "sm" ? "px-2 py-0.5 text-[13px]" : "px-3 py-1 text-[16px]";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-bold ${TONES[tone]} ${sizeClass} ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full border font-bold ${TONES[tone]} ${sizeClass} ${className}`}
     >
       {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
       <span>{children}</span>

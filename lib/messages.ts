@@ -27,9 +27,9 @@ export const MESSAGES = {
     hi: "असली अधिकारी कभी भी फोन पर पैसे नहीं माँगते।",
   },
   successDone: {
-    en: "Well done! You did it yourself.",
-    ta: "அருமை! நீங்களே வெற்றிகரமாக முடித்துவிட்டீர்கள்.",
-    hi: "शाबाश! आपने खुद यह काम पूरा कर लिया।",
+    en: "Well done. You did it yourself.",
+    ta: "அருமை. நீங்களே வெற்றிகரமாக முடித்துவிட்டீர்கள்.",
+    hi: "शाबाश। आपने खुद यह काम पूरा कर लिया।",
   },
   stuckPrompt: {
     en: "What do you see on the screen now? Tell me the words on the buttons.",
@@ -647,12 +647,12 @@ export function formatGenericCompletion(
   appName: string
 ): string {
   if (lang === "ta") {
-    return `முடிந்தது! ${appName}-இல் '${taskTitle}' செய்து முடித்தீர்கள்.`;
+    return `முடிந்தது. ${appName}-இல் '${taskTitle}' செய்து முடித்தீர்கள்.`;
   }
   if (lang === "hi") {
-    return `हो गया! आपने ${appName} पर '${taskTitle}' पूरा किया।`;
+    return `हो गया। आपने ${appName} पर '${taskTitle}' पूरा किया।`;
   }
-  return `Done! You finished '${taskTitle}' on ${appName}.`;
+  return `Done. You finished '${taskTitle}' on ${appName}.`;
 }
 
 /**

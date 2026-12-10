@@ -43,12 +43,12 @@ export function TextFallbackBar({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Type what you want to say"
-          className="min-h-[60px] flex-1 rounded-control border border-primary/30 bg-surface px-3 text-[18px] text-ink"
+          className="min-h-[60px] flex-1 rounded-control border border-primary/30 bg-surface px-3 text-[20px] text-ink"
         />
         <button
           type="submit"
           aria-label="Send typed message"
-          className="inline-flex min-h-[60px] items-center gap-1 rounded-control bg-primary px-4 text-[18px] font-bold text-white"
+          className="inline-flex min-h-[60px] items-center gap-1 rounded-control bg-primary px-4 text-[20px] font-bold text-white"
         >
           <Send className="h-5 w-5" aria-hidden="true" />
           <span>Send</span>
@@ -59,7 +59,7 @@ export function TextFallbackBar({
         <button
           type="button"
           onClick={onDone}
-          className="inline-flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-control bg-primary px-2 py-2 text-[18px] font-bold text-white hover:bg-primary-hover"
+          className="inline-flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-control bg-primary px-2 py-2 text-[20px] font-bold text-white hover:bg-primary-hover"
         >
           <Check className="h-5 w-5" aria-hidden="true" />
           <span>Done</span>
@@ -68,7 +68,7 @@ export function TextFallbackBar({
         <button
           type="button"
           onClick={onRepeat}
-          className="inline-flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-control border border-primary/25 bg-surface px-2 py-2 text-[18px] font-bold text-ink"
+          className="inline-flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-control border border-primary/25 bg-surface px-2 py-2 text-[20px] font-bold text-ink"
         >
           <RotateCcw className="h-5 w-5 text-primary" aria-hidden="true" />
           <span>Repeat</span>
@@ -77,7 +77,7 @@ export function TextFallbackBar({
         <button
           type="button"
           onClick={onHelp}
-          className="inline-flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-control bg-primary px-2 py-2 text-[18px] font-bold text-white hover:bg-primary-hover"
+          className="inline-flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-control bg-primary px-2 py-2 text-[20px] font-bold text-white hover:bg-primary-hover"
         >
           <HelpCircle className="h-5 w-5" aria-hidden="true" />
           <span>Help</span>

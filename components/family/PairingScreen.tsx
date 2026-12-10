@@ -171,14 +171,14 @@ export function PairingScreen({
     >
       <div className="mx-auto max-w-lg space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[26px] font-bold text-primary">
+          <h2 className="text-[24px] font-bold text-primary">
             Connect {elder.displayName}&apos;s phone
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close pairing screen"
-            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-control border border-primary/25 bg-surface px-4 py-2 text-[18px] font-bold text-primary"
+            className="inline-flex min-h-[56px] items-center gap-2 rounded-control border border-primary/25 bg-surface px-4 py-2 text-[18px] font-bold text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
             <span>Close</span>
@@ -216,8 +216,8 @@ export function PairingScreen({
 
         {phase === "active" && pairData && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
             className="space-y-5 rounded-card border border-primary/20 bg-surface p-6 text-center shadow-soft"
           >
             <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-[18px] font-bold text-primary">
@@ -284,8 +284,8 @@ export function PairingScreen({
 
         {phase === "connected" && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
             className="space-y-5 rounded-card border border-success bg-surface p-7 text-center shadow-soft"
           >
             <CheckCircle2

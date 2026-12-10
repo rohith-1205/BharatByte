@@ -61,12 +61,12 @@ export function PilotConsent({
       <div className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-primary bg-page p-6 text-ink shadow-soft">
         <div className="flex items-center gap-3">
           <ShieldCheck className="h-8 w-8 shrink-0 text-primary" aria-hidden="true" />
-          <h2 className="text-[26px] font-bold text-primary">
+          <h2 className="text-[28px] font-bold text-primary">
             {CONSENT_COPY.title[lang]}
           </h2>
         </div>
 
-        <div className="space-y-3 rounded-control border border-primary/15 bg-surface p-4 text-[18px] leading-relaxed">
+        <div className="space-y-3 rounded-control border border-primary/15 bg-surface p-4 text-[20px] leading-relaxed">
           <p className="font-medium">{CONSENT_COPY.measure[lang]}</p>
           <p className="font-bold text-primary">{CONSENT_COPY.privacy[lang]}</p>
           <p className="font-medium text-success-ink">
@@ -78,7 +78,7 @@ export function PilotConsent({
           <button
             type="button"
             onClick={onAgree}
-            className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft hover:bg-primary-hover"
+            className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft hover:bg-primary-hover"
           >
             <Check className="h-6 w-6" aria-hidden="true" />
             <span>I agree</span>
@@ -87,7 +87,7 @@ export function PilotConsent({
           <button
             type="button"
             onClick={onDecline}
-            className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary/30 bg-surface px-5 py-3 text-[18px] font-bold text-ink"
+            className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary/30 bg-surface px-5 py-3 text-[20px] font-bold text-ink"
           >
             <X className="h-6 w-6" aria-hidden="true" />
             <span>No thanks</span>

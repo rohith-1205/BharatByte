@@ -34,7 +34,7 @@ export function UberRides({
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           <span>Back</span>
         </button>
-        <h3 className="text-[22px] font-extrabold text-[#1A1F36]">
+        <h3 className="text-[22px] font-bold text-[#1A1F36]">
           Choose a ride
         </h3>
       </div>
@@ -55,7 +55,7 @@ export function UberRides({
             <span className="flex items-center gap-3">
               <Car className="h-6 w-6 text-indigo" aria-hidden="true" />
               <span>
-                <span className="block text-[18px] font-extrabold text-[#1A1F36]">
+                <span className="block text-[18px] font-bold text-[#1A1F36]">
                   Uber Auto
                 </span>
                 <span className="block text-[18px] text-[#1A1F36]/75">
@@ -63,7 +63,7 @@ export function UberRides({
                 </span>
               </span>
             </span>
-            <span className="text-[18px] font-extrabold text-[#1A1F36]">
+            <span className="text-[18px] font-bold text-[#1A1F36]">
               Rs 110
             </span>
           </button>
@@ -82,7 +82,7 @@ export function UberRides({
           <span className="flex items-center gap-3">
             <Car className="h-6 w-6 text-[#1A1F36]" aria-hidden="true" />
             <span>
-              <span className="block text-[18px] font-extrabold text-[#1A1F36]">
+              <span className="block text-[18px] font-bold text-[#1A1F36]">
                 Uber Go
               </span>
               <span className="block text-[18px] text-[#1A1F36]/75">
@@ -90,7 +90,7 @@ export function UberRides({
               </span>
             </span>
           </span>
-          <span className="text-[18px] font-extrabold text-[#1A1F36]">
+          <span className="text-[18px] font-bold text-[#1A1F36]">
             Rs 185
           </span>
         </button>
@@ -101,7 +101,7 @@ export function UberRides({
           id="confirm_btn"
           type="button"
           onClick={onConfirmRide}
-          className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1A1F36] px-5 py-3 text-[18px] font-extrabold text-white shadow"
+          className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1A1F36] px-5 py-3 text-[18px] font-bold text-white shadow"
         >
           <Check className="h-6 w-6" aria-hidden="true" />
           <span>Confirm</span>

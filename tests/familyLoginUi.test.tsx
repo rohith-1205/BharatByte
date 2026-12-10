@@ -141,7 +141,7 @@ describe("Family login UI", () => {
     ).toBeInTheDocument();
 
     fireEvent.click(within(card).getByRole("button", { name: "Copy recovery code" }));
-    expect(await within(card).findByText("Copied!")).toBeInTheDocument();
+    expect(await within(card).findByText("Copied")).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith("lotus-river-lamp-tiger-42");
 
     const continueButton = within(card).getByRole("button", { name: "Continue to family dashboard" });

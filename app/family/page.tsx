@@ -950,7 +950,7 @@ export default function FamilyPage() {
             <div>
               <label
                 htmlFor="confirm-remove-elder-name"
-                className="mb-1.5 block text-[17px] font-bold text-ink"
+                className="mb-2 block text-[18px] font-bold text-ink"
               >
                 Type &quot;{deleteTarget.displayName}&quot; to confirm
               </label>

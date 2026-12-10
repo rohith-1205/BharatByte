@@ -67,7 +67,7 @@ function Sheet({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title.toLowerCase()}`}
-            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-control border border-primary/20 px-3 text-[16px] font-bold text-primary"
+            className="inline-flex min-h-[56px] items-center gap-2 rounded-control border border-primary/20 px-3 text-[16px] font-bold text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
             <span>Close</span>

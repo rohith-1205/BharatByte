@@ -71,9 +71,9 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
       >
         <div>
           <h2 className="text-[28px] font-bold text-primary">
-            Welcome to BharatByte
+            Set up BharatByte
           </h2>
-          <p className="mt-1 text-[18px] font-medium text-ink/85">
+          <p className="mt-1 text-[20px] font-medium text-ink/85">
             Choose your preferred language to start.
           </p>
         </div>
@@ -100,7 +100,7 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
           })}
         </div>
 
-        <label className="flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-control border border-primary/15 bg-surface px-4 py-3 text-[18px] font-bold">
+        <label className="flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-control border border-primary/15 bg-surface px-4 py-3 text-[20px] font-bold">
           <span>Larger text (1.25x scale)</span>
           <input
             type="checkbox"
@@ -112,14 +112,14 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
         </label>
 
         <div className="space-y-3 rounded-control border border-primary/15 bg-surface p-4">
-          <p className="text-[18px] font-bold text-primary">
+          <p className="text-[20px] font-bold text-primary">
             Optional: Family contact for WhatsApp help
           </p>
 
           <div>
             <label
               htmlFor="onboarding-contact-name"
-              className="mb-1 block text-[18px] font-bold"
+              className="mb-1 block text-[20px] font-bold"
             >
               Family member name
             </label>
@@ -129,14 +129,14 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
               placeholder="e.g. Meena (daughter)"
-              className="min-h-[60px] w-full rounded-control border border-primary/25 bg-page px-4 text-[18px]"
+              className="min-h-[60px] w-full rounded-control border border-primary/25 bg-page px-4 text-[20px]"
             />
           </div>
 
           <div>
             <label
               htmlFor="onboarding-contact-phone"
-              className="mb-1 block text-[18px] font-bold"
+              className="mb-1 block text-[20px] font-bold"
             >
               WhatsApp number (with country code)
             </label>
@@ -146,11 +146,11 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
               value={contactPhone}
               onChange={(e) => setContactPhone(e.target.value)}
               placeholder="e.g. 919876543210"
-              className="min-h-[60px] w-full rounded-control border border-primary/25 bg-page px-4 text-[18px]"
+              className="min-h-[60px] w-full rounded-control border border-primary/25 bg-page px-4 text-[20px]"
             />
           </div>
 
-          <label className="flex cursor-pointer items-start gap-3 pt-1 text-[18px] font-medium">
+          <label className="flex cursor-pointer items-start gap-3 pt-1 text-[20px] font-medium">
             <input
               type="checkbox"
               checked={contactConsent}
@@ -168,7 +168,7 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
           <button
             type="button"
             onClick={handleSkip}
-            className="inline-flex min-h-[60px] w-full items-center justify-center rounded-control border border-primary/25 bg-surface px-5 py-3 text-[18px] font-bold text-primary"
+            className="inline-flex min-h-[60px] w-full items-center justify-center rounded-control border border-primary/25 bg-surface px-5 py-3 text-[20px] font-bold text-primary"
           >
             Skip for now
           </button>

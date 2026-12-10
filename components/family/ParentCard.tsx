@@ -65,11 +65,11 @@ export function ParentCard({
               {status.label}
             </Badge>
           </div>
-          <p className="flex items-center gap-1.5 text-[16px] text-muted">
+          <p className="flex items-center gap-2 text-[16px] text-muted">
             <Globe className="h-4 w-4" aria-hidden="true" />
             <span>{languageLabel}</span>
           </p>
-          {detailLine && <p className="text-[15px] text-muted">{detailLine}</p>}
+          {detailLine && <p className="text-[16px] text-muted">{detailLine}</p>}
         </div>
         <Menu triggerAriaLabel={`More actions for ${elder.displayName}`} items={menuItems} />
       </div>

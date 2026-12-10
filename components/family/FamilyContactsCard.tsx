@@ -168,7 +168,7 @@ export function FamilyContactsCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 className="text-[20px] font-bold text-ink">Your family contacts</h2>
-          <p className="text-[15px] text-muted">
+          <p className="text-[16px] text-muted">
             Only {elderLabel}&apos;s paired phone can see these numbers.
           </p>
         </div>
@@ -196,7 +196,7 @@ export function FamilyContactsCard({
             <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[17px] font-bold text-ink">{contact.name}</span>
+                  <span className="text-[18px] font-bold text-ink">{contact.name}</span>
                   {contact.relation && (
                     <Badge tone="primary" size="sm">
                       {contact.relation}
@@ -208,7 +208,7 @@ export function FamilyContactsCard({
                     </Badge>
                   )}
                 </div>
-                <p className="flex items-center gap-1.5 text-[16px] tabular-nums text-muted">
+                <p className="flex items-center gap-2 text-[16px] tabular-nums text-muted">
                   <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{formatPhoneForDisplay(contact.phone)}</span>
                 </p>
@@ -274,7 +274,7 @@ export function FamilyContactsCard({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Rajan"
-                className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-3.5 text-[18px]"
+                className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-4 text-[18px]"
               />
             </div>
 
@@ -292,7 +292,7 @@ export function FamilyContactsCard({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="e.g. 98765 43210"
-                className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-3.5 text-[18px]"
+                className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-4 text-[18px]"
               />
             </div>
           </div>
@@ -304,13 +304,13 @@ export function FamilyContactsCard({
             >
               Relation (optional)
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {RELATION_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setRelation(preset)}
-                  className={`min-h-[44px] rounded-full border px-3.5 text-[15px] font-bold ${
+                  className={`min-h-[44px] rounded-full border px-4 text-[16px] font-bold ${
                     relation === preset
                       ? "border-primary bg-primary text-white"
                       : "border-primary/25 bg-white text-primary"
@@ -327,7 +327,7 @@ export function FamilyContactsCard({
               value={relation}
               onChange={(e) => setRelation(e.target.value)}
               placeholder="Son, Daughter, Grandson..."
-              className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-3.5 text-[18px]"
+              className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-4 text-[18px]"
             />
           </div>
 
@@ -344,7 +344,7 @@ export function FamilyContactsCard({
           {formError && (
             <p
               role="alert"
-              className="rounded-control border border-warning/30 bg-surface px-3.5 py-2 text-[16px] font-bold text-warning-ink"
+              className="rounded-control border border-warning/30 bg-surface px-4 py-2 text-[16px] font-bold text-warning-ink"
             >
               {formError}
             </p>

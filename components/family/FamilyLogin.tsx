@@ -15,7 +15,7 @@ type Mode = "login" | "signup" | "recover";
 
 const INPUT_CLASS =
   "min-h-12 w-full rounded-control border border-line bg-surface px-4 text-[16px] text-ink hover:border-muted disabled:opacity-50";
-const LABEL_CLASS = "mb-1.5 block text-[15px] font-bold text-ink";
+const LABEL_CLASS = "mb-2 block text-[16px] font-bold text-ink";
 const SUBMIT_CLASS =
   "flex min-h-12 w-full items-center justify-center gap-2 rounded-control border border-primary px-6 py-3 text-[16px] font-bold transition-colors duration-150 ease-calm disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -82,7 +82,7 @@ export function FamilyLogin({
   }
 
   const tabClass = (active: boolean) =>
-    `flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[8px] px-3 text-[15px] font-bold transition-colors duration-150 ease-calm ${
+    `flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[6px] px-3 text-[16px] font-bold transition-colors duration-150 ease-calm ${
       active ? "bg-surface text-primary shadow-soft ring-1 ring-line" : "text-muted hover:text-ink"
     }`;
 
@@ -90,7 +90,7 @@ export function FamilyLogin({
     <section className="rounded-card border border-line bg-surface p-6 shadow-soft sm:p-8">
       <div className="space-y-5">
         <div className="space-y-2 text-center">
-          <p className="text-[15px] font-bold text-primary">BharatByte for families</p>
+          <p className="text-[16px] font-bold text-primary">BharatByte for families</p>
           <h1 className="text-[22px] font-bold text-ink">
             {mode === "recover" ? "Get back in" : "Your family space"}
           </h1>
@@ -99,7 +99,7 @@ export function FamilyLogin({
               ? "Use the recovery code you saved when you made your account."
               : "Only your family can open this dashboard."}
           </p>
-          <p className="inline-flex items-center gap-1.5 text-[14px] font-medium text-success-ink">
+          <p className="inline-flex items-center gap-2 text-[14px] font-medium text-success-ink">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>Your parent&apos;s screens never leave their phone.</span>
           </p>
@@ -233,7 +233,7 @@ export function FamilyLogin({
             type="button"
             onClick={() => switchMode("login")}
             aria-label="Back to log in"
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-[15px] font-bold text-primary underline-offset-4 hover:underline"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-[16px] font-bold text-primary underline-offset-4 hover:underline"
           >
             <LogIn className="h-5 w-5" aria-hidden="true" />
             <span>Back to log in</span>
@@ -243,7 +243,7 @@ export function FamilyLogin({
             type="button"
             onClick={() => switchMode("recover")}
             aria-label="Forgot password? Use your recovery code"
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-[15px] font-bold text-primary underline-offset-4 hover:underline"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-[16px] font-bold text-primary underline-offset-4 hover:underline"
           >
             <KeyRound className="h-5 w-5" aria-hidden="true" />
             <span>Forgot password? Use your recovery code</span>

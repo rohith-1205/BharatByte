@@ -54,6 +54,10 @@ import { speak } from "@/lib/speech";
 import { stopAllAudio } from "@/lib/stopAll";
 import type { Guide, Lang } from "@/lib/types";
 
+// Canvas colours for the signature ring (canvas cannot read CSS tokens): saffron accent on an ink outline.
+const RING_SAFFRON = "#F28C28";
+const RING_OUTLINE = "#1F2333";
+
 export interface ScreenHelpProps {
   imageBlob: Blob;
   activeGuide: Guide | null;
@@ -149,7 +153,7 @@ function drawTargetHighlight(
 
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  ctx.strokeStyle = "#1A1F36";
+  ctx.strokeStyle = RING_OUTLINE;
   ctx.lineWidth = strokeWidth + 4;
   ctx.beginPath();
   if (typeof ctx.roundRect === "function") {
@@ -159,7 +163,7 @@ function drawTargetHighlight(
   }
   ctx.stroke();
 
-  ctx.strokeStyle = "#F28C28";
+  ctx.strokeStyle = RING_SAFFRON;
   ctx.lineWidth = strokeWidth;
   ctx.beginPath();
   if (typeof ctx.roundRect === "function") {
@@ -215,8 +219,8 @@ function drawTargetHighlight(
     ctx.stroke();
   };
 
-  drawArrow("#1A1F36", strokeWidth + 4);
-  drawArrow("#F28C28", strokeWidth);
+  drawArrow(RING_OUTLINE, strokeWidth + 4);
+  drawArrow(RING_SAFFRON, strokeWidth);
   ctx.restore();
 }
 
@@ -760,7 +764,7 @@ export function ScreenHelp({
             />
           </div>
 
-          <p className="text-[16px] font-bold text-primary">
+          <p className="text-[18px] font-bold text-primary">
             Read in {(ocrMeta.ms / 1000).toFixed(1)}s •{" "}
             {ocrMeta.blackedOutCount} sensitive{" "}
             {ocrMeta.blackedOutCount === 1 ? "number" : "numbers"} hidden
@@ -854,7 +858,7 @@ export function ScreenHelp({
                       .catch(() => {});
                   }
                 }}
-                className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control px-4 py-2 text-[18px] font-bold text-primary underline-offset-4 hover:bg-primary-soft hover:underline"
+                className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control px-4 py-2 text-[20px] font-bold text-primary underline-offset-4 hover:bg-primary-soft hover:underline"
               >
                 <ChevronDown
                   className={`h-5 w-5 shrink-0 transition-transform ${
@@ -902,14 +906,14 @@ export function ScreenHelp({
               open
               className="rounded-control border border-primary/15 bg-surface p-4 shadow-soft"
             >
-              <summary className="cursor-pointer text-[18px] font-bold text-primary">
+              <summary className="cursor-pointer text-[20px] font-bold text-primary">
                 Detected words debug ({detectedWords.length}) — {ocrMeta.ms}ms
               </summary>
               <div className="mt-3 flex flex-wrap gap-2">
                 {detectedWords.map((word, index) => (
                   <span
                     key={`${word.text}-${index}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-page px-2.5 py-1 text-sm text-ink"
+                    className="inline-flex items-center gap-2 rounded-control border border-line bg-page px-2.5 py-1 text-sm text-ink"
                   >
                     <span className="font-medium">{word.text}</span>
                     <span className="text-xs font-bold text-primary">
@@ -933,7 +937,7 @@ export function ScreenHelp({
             {MESSAGES.readingYourScreen[lang]}
           </p>
           {lang !== "en" && (
-            <p className="text-[18px] font-medium text-muted">
+            <p className="text-[20px] font-medium text-muted">
               {MESSAGES.readingYourScreen.en}
             </p>
           )}
@@ -951,7 +955,7 @@ export function ScreenHelp({
             />
           </div>
           {statusNote && (
-            <p className="text-[18px] font-medium text-muted">
+            <p className="text-[20px] font-medium text-muted">
               {statusNote}
             </p>
           )}
@@ -968,14 +972,14 @@ export function ScreenHelp({
             {MESSAGES.screenNotSureButton[lang]}
           </p>
           {errorMsg && (
-            <p className="text-[18px] text-muted">{errorMsg}</p>
+            <p className="text-[20px] text-muted">{errorMsg}</p>
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
               aria-label="Tell me what you see"
-              className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[18px] font-bold text-white hover:bg-primary-hover"
+              className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white hover:bg-primary-hover"
             >
               <MessageSquare className="h-5 w-5" aria-hidden="true" />
               <span>Tell me what you see</span>
@@ -984,7 +988,7 @@ export function ScreenHelp({
               type="button"
               onClick={() => onBackToGuide?.(syncedStepIndex)}
               aria-label="Back to the guide"
-              className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary bg-surface px-4 py-3 text-[18px] font-bold text-primary"
+              className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary bg-surface px-4 py-3 text-[20px] font-bold text-primary"
             >
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               <span>Back to the guide</span>
@@ -1012,11 +1016,11 @@ export function ScreenHelp({
               </p>
             )}
             {englishText && (
-              <p className="mt-1 text-[18px] font-medium text-muted">
+              <p className="mt-1 text-[20px] font-medium text-muted">
                 {englishText}
               </p>
             )}
-            <p className="mt-2 text-[16px] font-bold text-primary">
+            <p className="mt-2 text-[18px] font-bold text-primary">
               Read in {(matchResult.ms / 1000).toFixed(1)}s •{" "}
               {matchResult.blackedOutCount} sensitive{" "}
               {matchResult.blackedOutCount === 1 ? "number" : "numbers"} hidden
@@ -1073,7 +1077,7 @@ export function ScreenHelp({
                 type="button"
                 onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
                 aria-label="Tell me what you see"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[19px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
               >
                 <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Tell me what you see</span>
@@ -1086,7 +1090,7 @@ export function ScreenHelp({
                   onGoBackStep?.(prevIdx);
                 }}
                 aria-label="Go back one step"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[19px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
               >
                 <RotateCcw className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Go back one step</span>
@@ -1096,7 +1100,7 @@ export function ScreenHelp({
                 type="button"
                 onClick={() => onBackToGuide?.(syncedStepIndex)}
                 aria-label="Back to the guide"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary bg-surface px-4 py-3 text-[19px] font-bold text-primary shadow-soft transition-colors hover:bg-primary-soft"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary bg-surface px-4 py-3 text-[20px] font-bold text-primary shadow-soft transition-colors hover:bg-primary-soft"
               >
                 <ArrowLeft className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Back to the guide</span>
@@ -1128,7 +1132,7 @@ export function ScreenHelp({
                 type="button"
                 onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
                 aria-label="Tell me what you see"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[19px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
               >
                 <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Tell me what you see</span>
@@ -1138,7 +1142,7 @@ export function ScreenHelp({
                 type="button"
                 onClick={() => onBackToGuide?.(syncedStepIndex)}
                 aria-label="Back to the guide"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary bg-surface px-4 py-3 text-[19px] font-bold text-primary shadow-soft transition-colors hover:bg-primary-soft"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary bg-surface px-4 py-3 text-[20px] font-bold text-primary shadow-soft transition-colors hover:bg-primary-soft"
               >
                 <ArrowLeft className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Back to the guide</span>
@@ -1151,7 +1155,7 @@ export function ScreenHelp({
               open
               className="rounded-control border border-primary/15 bg-surface p-4 shadow-soft"
             >
-              <summary className="cursor-pointer text-[18px] font-bold text-primary">
+              <summary className="cursor-pointer text-[20px] font-bold text-primary">
                 Detected words debug ({detectedWords.length}) — {matchResult.ms}
                 ms
               </summary>
@@ -1159,7 +1163,7 @@ export function ScreenHelp({
                 {detectedWords.map((word, index) => (
                   <span
                     key={`${word.text}-${index}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-page px-2.5 py-1 text-sm text-ink"
+                    className="inline-flex items-center gap-2 rounded-control border border-line bg-page px-2.5 py-1 text-sm text-ink"
                   >
                     <span className="font-medium">{word.text}</span>
                     <span className="text-xs font-bold text-primary">

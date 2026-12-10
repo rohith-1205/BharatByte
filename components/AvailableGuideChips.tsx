@@ -66,7 +66,7 @@ export function AvailableGuideChips({
               <BookOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>{label}</span>
               {guide.source === "family" && (
-                <span className="rounded-full bg-success/20 px-2.5 py-0.5 text-[13px] font-bold text-success-ink">
+                <span className="rounded-full bg-success/20 px-2.5 py-0.5 text-[16px] font-bold text-success-ink">
                   From your family
                 </span>
               )}

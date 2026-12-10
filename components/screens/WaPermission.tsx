@@ -24,7 +24,7 @@ export function WaPermission({
         <div className="flex items-center gap-3 text-indigo">
           <Camera className="h-7 w-7" aria-hidden="true" />
           <Mic className="h-7 w-7" aria-hidden="true" />
-          <h3 className="text-[20px] font-extrabold">Permission needed</h3>
+          <h3 className="text-[20px] font-bold">Permission needed</h3>
         </div>
 
         <p className="text-[18px] font-medium text-[#1A1F36]">
@@ -37,7 +37,7 @@ export function WaPermission({
             id="allow_btn"
             type="button"
             onClick={onAllow}
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow-sm"
+            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-5 py-3 text-[18px] font-bold text-[#062B27] shadow-sm"
           >
             <Check className="h-6 w-6" aria-hidden="true" />
             <span>Allow</span>

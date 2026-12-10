@@ -67,8 +67,8 @@ export function AskFamilyToTeach({
     return (
       <motion.div
         role="status"
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
         className="bg-surface mt-3 flex items-start gap-3 rounded-card border border-success p-4 shadow-soft"
       >
         <CheckCircle2
@@ -167,7 +167,7 @@ export function AskFamilyToTeach({
               key={contact.id}
               href={telHref(contact.phone)}
               aria-label={formatCallPersonBtn(lang, contact.name)}
-              className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-success bg-surface px-4 py-2 text-[18px] font-bold text-success-ink"
+              className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-success bg-surface px-4 py-2 text-[20px] font-bold text-success-ink"
             >
               <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>{formatCallPersonBtn(lang, contact.name)}</span>

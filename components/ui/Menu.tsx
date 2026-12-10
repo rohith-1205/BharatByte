@@ -52,7 +52,7 @@ export function Menu({
         aria-expanded={open}
         aria-label={triggerAriaLabel}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-[15px] font-bold text-ink transition-colors duration-150 ease-calm hover:border-primary hover:text-primary"
+        className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-[16px] font-bold text-ink transition-colors duration-150 ease-calm hover:border-primary hover:text-primary"
       >
         <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
         <span>{triggerLabel}</span>
@@ -75,7 +75,7 @@ export function Menu({
                   setOpen(false);
                   item.onSelect();
                 }}
-                className={`flex min-h-11 w-full items-center gap-3 rounded-[8px] px-3 text-left text-[15px] font-bold transition-colors hover:bg-page disabled:opacity-50 ${
+                className={`flex min-h-11 w-full items-center gap-3 rounded-[6px] px-3 text-left text-[16px] font-bold transition-colors hover:bg-page disabled:opacity-50 ${
                   item.tone === "danger" ? "text-danger-ink" : "text-ink"
                 }`}
               >

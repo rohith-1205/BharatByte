@@ -475,7 +475,7 @@ export function ScreenAskCard({
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2">
                     {isFamily ? (
                       <GraduationCap
                         className="mt-0.5 h-6 w-6 shrink-0 text-success"
@@ -493,7 +493,7 @@ export function ScreenAskCard({
                         : formatOfficialMatchGuide(lang, cleanedTitle)}
                     </p>
                   </div>
-                  <span className="rounded-full bg-surface px-3 py-0.5 text-[14px] font-bold text-primary">
+                  <span className="rounded-full bg-surface px-3 py-0.5 text-[16px] font-bold text-primary">
                     {getGuideAppDisplayName(questionGuide)}
                   </span>
                 </div>
@@ -634,21 +634,21 @@ function AiPreviewBox({
       </div>
 
       <div className="rounded-control border border-primary/20 bg-surface px-4 py-3">
-        <p className="mb-2 text-[16px] font-bold text-muted">
+        <p className="mb-2 text-[18px] font-bold text-muted">
           {MESSAGES.sendWordsLabel[lang]}
         </p>
         {screenLines.length > 0 ? (
           <ul
             aria-label={MESSAGES.sendWordsLabel[lang]}
-            className="max-h-56 space-y-1.5 overflow-y-auto pr-1"
+            className="max-h-56 space-y-2 overflow-y-auto pr-1"
           >
             {screenLines.map((line, idx) => (
               <li
                 key={`${line.zone}-${idx}-${line.text}`}
-                className="flex items-start gap-2 rounded-control bg-page px-3 py-2 text-[18px] text-ink"
+                className="flex items-start gap-2 rounded-control bg-page px-3 py-2 text-[20px] text-ink"
               >
                 <span
-                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold ${ZONE_BADGE_STYLES[line.zone]}`}
+                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[16px] font-bold ${ZONE_BADGE_STYLES[line.zone]}`}
                 >
                   {getZoneLabel(line.zone, lang)}
                 </span>
@@ -657,7 +657,7 @@ function AiPreviewBox({
             ))}
           </ul>
         ) : (
-          <p className="text-[18px] font-medium text-muted">
+          <p className="text-[20px] font-medium text-muted">
             {MESSAGES.screenWordsNone[lang]}
           </p>
         )}

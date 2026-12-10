@@ -64,7 +64,7 @@ export function RecoveryCodeCard({
           className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control border border-primary bg-surface px-5 text-[20px] font-bold text-primary transition-colors hover:bg-primary-soft"
         >
           <Copy className="h-6 w-6" aria-hidden="true" />
-          <span>{copied ? "Copied!" : "Copy"}</span>
+          <span>{copied ? "Copied" : "Copy"}</span>
         </button>
 
         <label className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-control bg-page px-4 text-[20px] font-bold text-ink">

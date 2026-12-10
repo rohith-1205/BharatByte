@@ -16,7 +16,7 @@ import {
   Plus,
   ShieldAlert,
   ShieldCheck,
-  Wand2,
+  PenLine,
   Trash2,
   Volume2,
   X,
@@ -394,7 +394,7 @@ export function TeachTaskModal({
     >
       <div className="mx-auto max-w-2xl space-y-6 pb-10">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[26px] font-bold text-primary">
+          <h2 className="text-[24px] font-bold text-primary">
             {editingGuide
               ? `Edit '${editingGuide.task}'`
               : `Teach ${elder.displayName} a task`}
@@ -403,7 +403,7 @@ export function TeachTaskModal({
             type="button"
             onClick={onClose}
             aria-label="Close teach modal"
-            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-control border border-primary/25 bg-surface px-4 py-2 text-[18px] font-bold text-primary"
+            className="inline-flex min-h-[56px] items-center gap-2 rounded-control border border-primary/25 bg-surface px-4 py-2 text-[18px] font-bold text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
             <span>Close</span>
@@ -412,8 +412,8 @@ export function TeachTaskModal({
 
         {celebratingTask ? (
           <motion.section
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
             className="space-y-5 rounded-card border border-success bg-surface p-8 text-center shadow-soft"
           >
             <CheckCircle2
@@ -461,7 +461,7 @@ export function TeachTaskModal({
                       markDirty();
                     }}
                     placeholder="e.g. YouTube"
-                    className="mt-1.5 min-h-[56px] w-full rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
+                    className="mt-2 min-h-[56px] w-full rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
                   />
                 </div>
 
@@ -481,7 +481,7 @@ export function TeachTaskModal({
                       markDirty();
                     }}
                     placeholder="e.g. Search for a song"
-                    className="mt-1.5 min-h-[56px] w-full rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
+                    className="mt-2 min-h-[56px] w-full rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -507,7 +507,7 @@ export function TeachTaskModal({
                     type="button"
                     disabled={phrases.length >= 5 || !phraseDraft.trim()}
                     onClick={handleAddPhrase}
-                    className="inline-flex min-h-[56px] items-center gap-1.5 rounded-control bg-primary px-4 text-[18px] font-bold text-white disabled:opacity-50"
+                    className="inline-flex min-h-[56px] items-center gap-2 rounded-control bg-primary px-4 text-[18px] font-bold text-white disabled:opacity-50"
                   >
                     <Plus className="h-5 w-5" aria-hidden="true" />
                     <span>Add</span>
@@ -519,7 +519,7 @@ export function TeachTaskModal({
                     {phrases.map((phrase) => (
                       <span
                         key={phrase}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-page px-3.5 py-1.5 text-[16px] font-bold text-primary"
+                        className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-page px-4 py-1.5 text-[16px] font-bold text-primary"
                       >
                         <span>{phrase}</span>
                         <button
@@ -560,9 +560,9 @@ export function TeachTaskModal({
                   type="button"
                   disabled={aiDrafting || checking}
                   onClick={() => void handleDraftWithAI()}
-                  className="bg-primary inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control px-5 py-3 text-[19px] font-bold text-white shadow-soft transition-colors disabled:opacity-60 hover:bg-primary-hover"
+                  className="bg-primary inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control px-5 py-3 text-[20px] font-bold text-white shadow-soft transition-colors disabled:opacity-60 hover:bg-primary-hover"
                 >
-                  <Wand2 className="h-6 w-6" aria-hidden="true" />
+                  <PenLine className="h-6 w-6" aria-hidden="true" />
                   <span>{aiDrafting ? "Drafting..." : "Draft steps with AI"}</span>
                 </button>
               )}
@@ -572,7 +572,7 @@ export function TeachTaskModal({
                   role="note"
                   className="flex items-start gap-2 rounded-control border border-warning/30 bg-warning-soft px-4 py-3 text-[18px] font-bold text-warning-ink"
                 >
-                  <Wand2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                  <PenLine className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>
                     AI draft - check every step on the real app before approving
                   </span>
@@ -593,7 +593,7 @@ export function TeachTaskModal({
                   value={dictatedBlock}
                   onChange={(e) => setDictatedBlock(e.target.value)}
                   placeholder="e.g. Open YouTube then tap Search apram tap Play"
-                  className="w-full rounded-control border border-primary/20 bg-surface p-3.5 text-[18px] text-ink"
+                  className="w-full rounded-control border border-primary/20 bg-surface p-4 text-[18px] text-ink"
                 />
                 <div className="flex flex-wrap gap-3">
                   <button
@@ -648,7 +648,7 @@ export function TeachTaskModal({
                             type="button"
                             onClick={() => handleRemoveStep(idx)}
                             aria-label={`Remove step ${idx + 1}`}
-                            className="inline-flex min-h-[44px] items-center gap-1 rounded-control px-2.5 text-[15px] font-bold text-danger hover:bg-danger/10"
+                            className="inline-flex min-h-[44px] items-center gap-1 rounded-control px-2.5 text-[16px] font-bold text-danger hover:bg-danger/10"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                             <span>Remove</span>
@@ -671,7 +671,7 @@ export function TeachTaskModal({
                           type="button"
                           onClick={() => void handleDictateInto(idx)}
                           aria-label={`Speak step ${idx + 1}`}
-                          className={`inline-flex min-h-[56px] items-center gap-1.5 rounded-control px-4 font-bold ${
+                          className={`inline-flex min-h-[56px] items-center gap-2 rounded-control px-4 font-bold ${
                             listeningSlot === `step_${idx}`
                               ? "bg-primary text-white"
                               : "bg-primary text-white"
@@ -684,14 +684,14 @@ export function TeachTaskModal({
 
                       {/* Button words on the screen (editable chips) */}
                       <div className="space-y-2">
-                        <p className="text-[15px] font-bold text-muted">
+                        <p className="text-[16px] font-bold text-muted">
                           Button words on the screen
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                           {row.targetWords.map((word, wIdx) => (
                             <span
                               key={`${word}-${wIdx}`}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-surface px-3 py-1 text-[16px] font-bold text-success-ink"
+                              className="inline-flex items-center gap-2 rounded-full border border-success/40 bg-surface px-3 py-1 text-[16px] font-bold text-success-ink"
                             >
                               <span>{word}</span>
                               <button
@@ -707,7 +707,7 @@ export function TeachTaskModal({
                             </span>
                           ))}
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2">
                             <input
                               type="text"
                               aria-label={`Add button word for step ${idx + 1}`}
@@ -727,7 +727,7 @@ export function TeachTaskModal({
                             <button
                               type="button"
                               onClick={() => handleAddTargetWord(idx)}
-                              className="min-h-[44px] rounded-control bg-success/20 px-3 text-[15px] font-bold text-success-ink"
+                              className="min-h-[44px] rounded-control bg-success/20 px-3 text-[16px] font-bold text-success-ink"
                             >
                               Add
                             </button>
@@ -781,7 +781,7 @@ export function TeachTaskModal({
                     }}
                     className="h-5 w-5 accent-primary"
                   />
-                  <Wand2 className="h-5 w-5" aria-hidden="true" />
+                  <PenLine className="h-5 w-5" aria-hidden="true" />
                   <span>Tidy up with AI</span>
                 </label>
               )}

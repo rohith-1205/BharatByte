@@ -100,7 +100,7 @@ export function ElderPhoneControl({
             disabled={saving}
             onClick={() => void saveNumber(legacyLocalPhone, true)}
             aria-label={`Save ${elder.displayName}'s number to account`}
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-[17px] font-bold text-white hover:bg-primary-hover"
+            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-[18px] font-bold text-white hover:bg-primary-hover"
           >
             <Save className="h-5 w-5" aria-hidden="true" />
             <span>Save to account</span>
@@ -129,7 +129,7 @@ export function ElderPhoneControl({
               setSavedNotice(false);
             }}
             placeholder="e.g. +91 98765 43210"
-            className="min-h-[56px] flex-1 rounded-control border border-primary/20 bg-surface px-3.5 text-[18px] font-medium text-ink focus:border-primary focus:outline-none"
+            className="min-h-[56px] flex-1 rounded-control border border-primary/20 bg-surface px-4 text-[18px] font-medium text-ink focus:border-primary focus:outline-none"
           />
 
           <button
@@ -137,14 +137,14 @@ export function ElderPhoneControl({
             disabled={saving}
             onClick={() => void saveNumber(phoneInput, consentChecked)}
             aria-label={`Save ${elder.displayName}'s phone`}
-            className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-control bg-primary px-5 py-2 text-[17px] font-bold text-white disabled:opacity-60"
+            className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-control bg-primary px-5 py-2 text-[18px] font-bold text-white disabled:opacity-60"
           >
             <Check className="h-5 w-5" aria-hidden="true" />
             <span>{saving ? "Saving..." : "Save number"}</span>
           </button>
         </div>
 
-        <label className="flex min-h-[48px] cursor-pointer items-start gap-2.5 pt-1 text-[16px] font-medium text-ink">
+        <label className="flex min-h-[48px] cursor-pointer items-start gap-2 pt-1 text-[16px] font-medium text-ink">
           <input
             type="checkbox"
             checked={consentChecked}
@@ -155,21 +155,21 @@ export function ElderPhoneControl({
             className="mt-1 h-5 w-5 shrink-0 accent-primary"
           />
           <span>
-            {elder.displayName} agreed to share her number with the family
+            {elder.displayName} agreed to share their number with the family
           </span>
         </label>
 
         {errorMsg && (
           <p
             role="alert"
-            className="rounded-control border border-warning/30 bg-surface px-3 py-2 text-[15px] font-bold text-warning-ink"
+            className="rounded-control border border-warning/30 bg-surface px-3 py-2 text-[16px] font-bold text-warning-ink"
           >
             {errorMsg}
           </p>
         )}
 
         {savedNotice && (
-          <p className="text-[15px] font-bold text-success-ink">
+          <p className="text-[16px] font-bold text-success-ink">
             Number saved to your family account.
           </p>
         )}
@@ -180,7 +180,7 @@ export function ElderPhoneControl({
           <a
             href={telHref(elder.phone)}
             aria-label={`Call ${elder.displayName}`}
-            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-5 py-2.5 text-[18px] font-bold text-white shadow-soft hover:bg-primary-hover"
+            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft hover:bg-primary-hover"
           >
             <Phone className="h-5 w-5" aria-hidden="true" />
             <span>Call {elder.displayName}</span>
@@ -191,7 +191,7 @@ export function ElderPhoneControl({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`WhatsApp ${elder.displayName}`}
-            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-control border border-success bg-surface px-5 py-2.5 text-[18px] font-bold text-success-ink shadow-soft"
+            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-control border border-success bg-surface px-5 py-3 text-[18px] font-bold text-success-ink shadow-soft"
           >
             <MessageCircle className="h-5 w-5" aria-hidden="true" />
             <span>WhatsApp</span>
@@ -202,7 +202,7 @@ export function ElderPhoneControl({
             disabled={saving}
             onClick={() => void saveNumber(null, false)}
             aria-label={`Remove ${elder.displayName}'s number`}
-            className="inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-4 py-2 text-[16px] font-bold text-muted"
+            className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-2 text-[16px] font-bold text-muted"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             <span>Clear</span>

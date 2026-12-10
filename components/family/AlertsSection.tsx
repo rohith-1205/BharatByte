@@ -32,9 +32,10 @@ interface AlertsSectionProps {
   onOpenElder?: (elderId: string | null) => void;
 }
 
-// Compact 44px action used on each alert row.
+// Compact 44px action used on each alert row; two per row on phones, natural width on wider screens.
 const COMPACT =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-3 text-[15px] font-bold " +
+  "inline-flex min-h-11 grow basis-[calc(50%-4px)] items-center justify-center gap-2 rounded-control border px-3 " +
+  "text-[16px] font-bold sm:grow-0 sm:basis-auto " +
   "transition-colors duration-150 ease-calm disabled:cursor-not-allowed disabled:opacity-50";
 
 function formatAlertAge(isoDate: string): string {
@@ -83,7 +84,7 @@ export function AlertsSection({
       className="space-y-4 rounded-card border border-line bg-surface p-6 shadow-soft"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Bell className="h-5 w-5 text-primary" aria-hidden="true" />
           <h2 className="text-[20px] font-bold text-ink">Alerts</h2>
           {unseenCount > 0 && (
@@ -161,7 +162,7 @@ export function AlertsSection({
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-bold text-ink">{alert.elderName}</span>
+                        <span className="text-[16px] font-bold text-ink">{alert.elderName}</span>
                         <Badge tone="primary" size="sm">
                           Parent
                         </Badge>

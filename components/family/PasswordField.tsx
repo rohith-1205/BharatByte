@@ -32,7 +32,7 @@ export function PasswordField({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[15px] font-bold text-ink">
+      <label htmlFor={id} className="mb-2 block text-[16px] font-bold text-ink">
         {label}
       </label>
       <div className="flex gap-2">
@@ -49,7 +49,7 @@ export function PasswordField({
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-[15px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
+          className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-3 text-[16px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
         >
           {visible ? (
             <EyeOff className="h-5 w-5" aria-hidden="true" />
@@ -62,7 +62,7 @@ export function PasswordField({
 
       {showStrength && (
         <div className="mt-2" aria-live="polite">
-          <div className="flex gap-1.5" aria-hidden="true">
+          <div className="flex gap-2" aria-hidden="true">
             {[1, 2, 3].map((bar) => (
               <span
                 key={bar}
@@ -72,7 +72,7 @@ export function PasswordField({
               />
             ))}
           </div>
-          <p className={`mt-1 text-[15px] font-bold ${STRENGTH_TEXT[hint.level]}`}>
+          <p className={`mt-1 text-[16px] font-bold ${STRENGTH_TEXT[hint.level]}`}>
             Password strength: {hint.label}
           </p>
         </div>

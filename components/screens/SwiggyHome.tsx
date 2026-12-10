@@ -39,7 +39,7 @@ export function SwiggyHome({
               aria-hidden="true"
             />
             <span>
-              <span className="flex items-center gap-1 text-[18px] font-extrabold text-[#1A1F36]">
+              <span className="flex items-center gap-1 text-[18px] font-bold text-[#1A1F36]">
                 Home - Anna Nagar
                 <ChevronDown className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -70,7 +70,7 @@ export function SwiggyHome({
       </div>
 
       <div className="space-y-3">
-        <p className="text-[18px] font-extrabold text-[#1A1F36]">
+        <p className="text-[18px] font-bold text-[#1A1F36]">
           Restaurants near you
         </p>
         {RESTAURANTS.map((place) => (
@@ -82,7 +82,7 @@ export function SwiggyHome({
               <Utensils className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-[18px] font-extrabold text-[#1A1F36]">
+              <p className="text-[18px] font-bold text-[#1A1F36]">
                 {place.name}
               </p>
               <p className="text-[18px] text-[#1A1F36]/80">{place.details}</p>

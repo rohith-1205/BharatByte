@@ -95,11 +95,11 @@ const DOCK_APPS: AppTile[] = [
 
 export function PhoneHome({ onOpenApp }: PhoneHomeProps) {
   return (
-    <div className="flex h-full min-h-[590px] flex-col justify-between rounded-3xl bg-gradient-to-b from-[#EEF2FF] via-[#FFF8EE] to-[#FFE8CC] p-4 sm:min-h-[670px]">
+    <div className="flex h-full min-h-[590px] flex-col justify-between rounded-3xl bg-page p-4 sm:min-h-[670px]">
       <div className="space-y-6">
         {/* Clean clock / weather header like an Android home screen */}
         <div className="pt-2 text-center">
-          <p className="text-[36px] font-extrabold leading-none text-indigo">
+          <p className="text-[36px] font-bold leading-none text-indigo">
             9:41
           </p>
           <p className="mt-1 text-[16px] font-semibold text-[#1A1F36]/75">
@@ -116,14 +116,14 @@ export function PhoneHome({ onOpenApp }: PhoneHomeProps) {
                 type="button"
                 onClick={() => onOpenApp(screen)}
                 aria-label={`Open ${name}`}
-                className="flex min-h-[72px] flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105"
+                className="flex min-h-[72px] flex-col items-center gap-1.5 rounded-xl p-1 text-center transition-colors hover:bg-surface"
               >
                 <span
                   className={`flex h-14 w-14 items-center justify-center rounded-2xl shadow-md ring-2 ring-white ${badgeBg} ${badgeText}`}
                 >
                   <Icon className="h-7 w-7" aria-hidden="true" />
                 </span>
-                <span className="text-[14px] font-extrabold text-[#1A1F36]">
+                <span className="text-[14px] font-bold text-[#1A1F36]">
                   {name}
                 </span>
               </button>

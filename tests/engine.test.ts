@@ -43,7 +43,7 @@ describe("handleUtterance", () => {
     const done = handleUtterance(s4.state, "done", 0.9);
     expect(done.state.mode).toBe("done");
     expect(done.reply.kind).toBe("success");
-    expect(done.reply.text).toBe("Well done! You did it yourself.");
+    expect(done.reply.text).toBe("Well done. You did it yourself.");
     expect(done.screen).toBe("saved");
     expect(done.highlightTarget).toBeNull();
   });

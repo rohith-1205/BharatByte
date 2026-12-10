@@ -135,7 +135,7 @@ describe("Sections D & E acceptance checks", () => {
 
     expect(
       await screen.findByText(
-        `முடிந்தது! Swiggy-இல் '${swiggyChangeAddressGuide.title.ta}' செய்து முடித்தீர்கள்.`
+        `முடிந்தது. Swiggy-இல் '${swiggyChangeAddressGuide.title.ta}' செய்து முடித்தீர்கள்.`
       )
     ).toBeInTheDocument();
     expect(
@@ -182,7 +182,7 @@ describe("Sections D & E acceptance checks", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Well done! You did it yourself.",
+        name: "Well done. You did it yourself.",
       })
     ).toBeInTheDocument();
     expect(

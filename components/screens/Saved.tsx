@@ -18,7 +18,7 @@ export function Saved({ onBackHome }: SavedProps) {
           className="mx-auto h-14 w-14 text-[#15803D]"
           aria-hidden="true"
         />
-        <h3 className="mt-3 text-[24px] font-extrabold">Address saved</h3>
+        <h3 className="mt-3 text-[24px] font-bold">Address saved</h3>
         <p className="mt-2 text-[18px] font-medium">
           Your delivery address is updated on this simulated screen.
         </p>

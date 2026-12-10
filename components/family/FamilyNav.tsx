@@ -50,7 +50,7 @@ export function FamilyNav({
                 {id === "overview" && unseenAlerts > 0 && (
                   <span
                     aria-hidden="true"
-                    className="rounded-full bg-danger px-1.5 text-[12px] font-bold leading-5 text-white lg:ml-auto"
+                    className="rounded-full bg-danger px-2 text-[12px] font-bold leading-5 text-white lg:ml-auto"
                   >
                     {unseenAlerts}
                   </span>

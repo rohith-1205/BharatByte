@@ -44,7 +44,7 @@ export function OfflineBanner({ lang }: { lang?: Lang }) {
     <div
       role="status"
       aria-live="polite"
-      className="bg-primary sticky top-0 z-[60] flex w-full items-center justify-center gap-3 px-4 py-3 text-center text-[18px] font-bold text-white shadow-soft"
+      className="bg-primary sticky top-0 z-[60] flex w-full items-center justify-center gap-3 px-4 py-3 text-center text-[20px] font-bold text-white shadow-soft"
     >
       <WifiOff className="h-6 w-6 shrink-0 text-warning" aria-hidden="true" />
       <span>{MESSAGES.offlineBanner[shownLang]}</span>

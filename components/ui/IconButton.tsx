@@ -18,7 +18,7 @@ export function IconButton({
   return (
     <button
       type={type}
-      className={`inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-[15px] font-bold text-ink transition-colors duration-150 ease-calm hover:border-primary hover:text-primary disabled:opacity-50 ${className}`}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-[16px] font-bold text-ink transition-colors duration-150 ease-calm hover:border-primary hover:text-primary disabled:opacity-50 ${className}`}
       {...rest}
     >
       <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />

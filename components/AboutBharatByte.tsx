@@ -78,7 +78,7 @@ export function AboutBharatByte({ lang }: { lang: Lang }) {
         <p className="type-body">{MESSAGES.aboutLanguagesBody[lang]}</p>
       </AboutBlock>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[16px] text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[18px] text-muted">
         <span>Team BharatByte</span>
         <a
           href={REPOSITORY_URL}

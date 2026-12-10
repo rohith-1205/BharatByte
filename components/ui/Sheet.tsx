@@ -52,7 +52,7 @@ export function Sheet({
             type="button"
             onClick={onClose}
             aria-label={closeAriaLabel ?? closeLabel}
-            className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-control px-3 text-[16px] font-bold text-primary transition-colors hover:bg-primary-soft"
+            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-control px-3 text-[16px] font-bold text-primary transition-colors hover:bg-primary-soft"
           >
             <X className="h-5 w-5" aria-hidden="true" />
             <span>{closeLabel}</span>

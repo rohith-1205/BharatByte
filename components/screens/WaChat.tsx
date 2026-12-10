@@ -32,7 +32,7 @@ export function WaChat({
         </button>
 
         <div className="text-center">
-          <h3 className="text-[20px] font-extrabold">Amma</h3>
+          <h3 className="text-[20px] font-bold">Amma</h3>
           <p className="text-[18px] font-medium">Online</p>
         </div>
 
@@ -42,7 +42,7 @@ export function WaChat({
             type="button"
             onClick={onStartVideoCall}
             aria-label="Video call"
-            className="inline-flex min-h-[56px] items-center gap-1 rounded-2xl bg-white px-3 py-2 text-[18px] font-extrabold text-[#062B27] shadow-sm"
+            className="inline-flex min-h-[56px] items-center gap-1 rounded-2xl bg-white px-3 py-2 text-[18px] font-bold text-[#062B27] shadow-sm"
           >
             <Video className="h-6 w-6" aria-hidden="true" />
             <span>Video</span>

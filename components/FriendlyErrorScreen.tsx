@@ -43,7 +43,7 @@ export function FriendlyErrorScreen({
         <div className="bg-primary mx-auto flex h-20 w-20 items-center justify-center rounded-full shadow-soft">
           <Smile className="h-11 w-11 text-white" aria-hidden="true" />
         </div>
-        <h1 className="text-[26px] leading-snug font-bold text-primary">
+        <h1 className="text-[28px] leading-snug font-bold text-primary">
           {message}
         </h1>
         <button

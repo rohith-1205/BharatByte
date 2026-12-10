@@ -33,7 +33,7 @@ export function UberSearch({
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           <span>Back</span>
         </button>
-        <h3 className="text-[22px] font-extrabold text-[#1A1F36]">
+        <h3 className="text-[22px] font-bold text-[#1A1F36]">
           Destination
         </h3>
       </div>
@@ -62,7 +62,7 @@ export function UberSearch({
           >
             <MapPin className="h-6 w-6 shrink-0 text-indigo" aria-hidden="true" />
             <span>
-              <span className="block text-[18px] font-extrabold text-[#1A1F36]">
+              <span className="block text-[18px] font-bold text-[#1A1F36]">
                 Apollo Hospital, Greams Road
               </span>
               <span className="block text-[18px] text-[#1A1F36]/75">

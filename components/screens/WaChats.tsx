@@ -23,7 +23,7 @@ export function WaChats({
       <div className="flex items-center justify-between gap-2 rounded-2xl bg-teal px-4 py-3 text-[#062B27]">
         <div className="flex items-center gap-2">
           <MessageCircle className="h-6 w-6" aria-hidden="true" />
-          <h3 className="text-[22px] font-extrabold">Chats</h3>
+          <h3 className="text-[22px] font-bold">Chats</h3>
         </div>
         <button
           type="button"
@@ -53,7 +53,7 @@ export function WaChats({
               <User className="h-6 w-6" aria-hidden="true" />
             </span>
             <span>
-              <span className="block text-[18px] font-extrabold text-[#1A1F36]">
+              <span className="block text-[18px] font-bold text-[#1A1F36]">
                 Amma
               </span>
               <span className="block text-[18px] text-[#1A1F36]/75">
@@ -68,7 +68,7 @@ export function WaChats({
             <User className="h-6 w-6" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-[18px] font-extrabold text-[#1A1F36]">Ramesh</p>
+            <p className="text-[18px] font-bold text-[#1A1F36]">Ramesh</p>
             <p className="text-[18px] text-[#1A1F36]/75">Reached home safely</p>
           </div>
         </div>

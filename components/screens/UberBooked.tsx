@@ -18,7 +18,7 @@ export function UberBooked({ onBackHome }: UberBookedProps) {
           className="mx-auto h-14 w-14 text-[#15803D]"
           aria-hidden="true"
         />
-        <h3 className="mt-3 text-[24px] font-extrabold">Ride confirmed</h3>
+        <h3 className="mt-3 text-[24px] font-bold">Ride confirmed</h3>
         <p className="mt-2 text-[18px] font-medium">
           Your Uber Auto is on the way (simulated booking).
         </p>

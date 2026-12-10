@@ -136,7 +136,7 @@ export function TranscriptPanel({
               (entry.lang !== "en" || isUser);
 
             const bubbleStyle = isUser
-              ? "border-accent bg-page text-ink"
+              ? "border-line bg-page text-ink"
               : isSafety
                 ? "border-2 border-danger bg-danger-soft text-ink"
                 : isSuccess
@@ -152,9 +152,9 @@ export function TranscriptPanel({
                 className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
               >
                 <div
-                  className={`w-full max-w-[92%] rounded-[16px] border p-4 ${bubbleStyle}`}
+                  className={`w-full max-w-[92%] rounded-card border p-4 ${bubbleStyle}`}
                 >
-                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span className="type-body inline-flex items-center gap-2 font-bold text-primary">
                       {!isUser && <BharatByteMark className="h-6 w-6" />}
                       <span>
@@ -164,7 +164,7 @@ export function TranscriptPanel({
 
                     <div className="flex flex-wrap items-center gap-2">
                       {!isUser && entry.usedAiAssist && (
-                        <span className="type-meta rounded-full bg-accent/30 px-2.5 py-0.5 font-bold text-ink">
+                        <span className="type-meta rounded-full border border-line bg-surface px-2.5 py-0.5 font-bold text-muted">
                           AI assist
                         </span>
                       )}

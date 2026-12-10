@@ -80,7 +80,7 @@ describe("Remaining UI screens", () => {
     render(<SuccessCard onRestart={onRestart} />);
 
     expect(
-      screen.getByRole("heading", { name: "Well done! You did it yourself." })
+      screen.getByRole("heading", { name: "Well done. You did it yourself." })
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Practice Again" }));
     expect(onRestart).toHaveBeenCalledTimes(1);

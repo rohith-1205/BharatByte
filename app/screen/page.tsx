@@ -184,7 +184,7 @@ function ScreenPageContent() {
           <h1 className="text-[28px] leading-tight font-bold text-primary">
             Show me your screen
           </h1>
-          <p className="text-[18px] leading-relaxed text-muted">
+          <p className="text-[20px] leading-relaxed text-muted">
             Pick a screenshot or share it from another app. Numbers like OTPs
             and PINs are blacked out on your phone before anything is shown.
           </p>
@@ -209,7 +209,7 @@ function ScreenPageContent() {
           </button>
 
           {statusNote && (
-            <p className="rounded-control bg-page px-4 py-3 text-[18px] font-medium text-primary">
+            <p className="rounded-control bg-page px-4 py-3 text-[20px] font-medium text-primary">
               {statusNote}
             </p>
           )}

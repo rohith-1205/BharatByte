@@ -64,7 +64,7 @@ export function TaughtGuides({
               return (
                 <li key={guide.id} className="space-y-3 p-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[17px] font-bold text-ink">{guide.task}</span>
+                    <span className="text-[18px] font-bold text-ink">{guide.task}</span>
                     <Badge tone="success" size="sm">
                       Published
                     </Badge>

@@ -17,7 +17,7 @@ interface SuccessCardProps {
 export function SuccessCard({
   onRestart,
   inline = false,
-  message = "Well done! You did it yourself.",
+  message = "Well done. You did it yourself.",
   actionLabel = "Practice Again",
 }: SuccessCardProps) {
   return (

@@ -419,7 +419,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
-    expect(await screen.findByText(/முடிந்தது! Swiggy-இல்/)).toBeInTheDocument();
+    expect(await screen.findByText(/முடிந்தது. Swiggy-இல்/)).toBeInTheDocument();
     expect(screen.queryByText(/Address saved/i)).toBeNull();
     await waitFor(() => {
       expect(loadActiveGuide()).toBeNull();
@@ -627,6 +627,6 @@ describe("Family guide journey Steps B-H & E2E", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(await screen.findByText(/முடிந்தது! Swiggy-இல்/)).toBeInTheDocument();
+    expect(await screen.findByText(/முடிந்தது. Swiggy-இல்/)).toBeInTheDocument();
   });
 });

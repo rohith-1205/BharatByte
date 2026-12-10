@@ -23,7 +23,7 @@ export function UberHome({
       <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#1A1F36] px-4 py-3 text-white">
         <div className="flex items-center gap-2">
           <Car className="h-6 w-6" aria-hidden="true" />
-          <h3 className="text-[22px] font-extrabold">Ride</h3>
+          <h3 className="text-[22px] font-bold">Ride</h3>
         </div>
         <button
           type="button"
@@ -48,7 +48,7 @@ export function UberHome({
           id="where_to"
           type="button"
           onClick={onTapWhereTo}
-          className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border-2 border-[#1A1F36] bg-white px-4 py-3 text-left text-[20px] font-extrabold text-[#1A1F36]"
+          className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border-2 border-[#1A1F36] bg-white px-4 py-3 text-left text-[20px] font-bold text-[#1A1F36]"
         >
           <Search className="h-6 w-6 shrink-0 text-indigo" aria-hidden="true" />
           <span>Where to?</span>

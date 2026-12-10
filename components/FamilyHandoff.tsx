@@ -137,7 +137,7 @@ export function FamilyHandoff({
       initial={{ y: "100%" }}
       animate={{ y: 0 }}
       exit={{ y: "100%" }}
-      transition={{ type: "spring", damping: 26, stiffness: 250 }}
+      transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
       className={`${
         inline
           ? "relative w-full rounded-card border-2 border-success"
@@ -152,16 +152,16 @@ export function FamilyHandoff({
       </div>
 
       <div className="rounded-control border border-success/40 bg-page p-4">
-        <p className="text-[18px] font-bold text-primary">
+        <p className="text-[20px] font-bold text-primary">
           Message preview{previewName ? ` for ${previewName}` : ""}:
         </p>
-        <p className="mt-1 text-[18px] font-medium leading-relaxed text-ink">
+        <p className="mt-1 text-[20px] font-medium leading-relaxed text-ink">
           {previewMessage}
         </p>
       </div>
 
       {!canSendWhatsApp && !showPairedPrimary && (
-        <div className="space-y-3 rounded-control border border-line bg-warning-soft p-4 text-[18px] font-medium text-ink">
+        <div className="space-y-3 rounded-control border border-line bg-warning-soft p-4 text-[20px] font-medium text-ink">
           <p>{MESSAGES.connectHelpUnpaired[lang]}</p>
           <p>
             No saved family contact or consent yet. Open{" "}
@@ -200,7 +200,7 @@ export function FamilyHandoff({
                 key={contact.id}
                 href={telHref(contact.phone)}
                 aria-label={formatCallPersonBtn(lang, contact.name)}
-                className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft"
+                className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft"
               >
                 <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>{formatCallPersonBtn(lang, contact.name)}</span>
@@ -210,7 +210,7 @@ export function FamilyHandoff({
         )}
         {showPairedPrimary &&
           (alertSent ? (
-            <div className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-success/20 px-5 py-3 text-[18px] font-bold text-success-ink">
+            <div className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-success/20 px-5 py-3 text-[20px] font-bold text-success-ink">
               <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
               <span>{MESSAGES.familyHasBeenTold[lang]}</span>
             </div>
@@ -220,7 +220,7 @@ export function FamilyHandoff({
               disabled={sendingAlert}
               onClick={() => void handleSendToFamily()}
               aria-label={MESSAGES.sendToMyFamilyBtn[lang]}
-              className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft disabled:opacity-60 hover:bg-primary-hover"
+              className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft disabled:opacity-60 hover:bg-primary-hover"
             >
               <Send className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>
@@ -234,7 +234,7 @@ export function FamilyHandoff({
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control px-5 py-3 text-[18px] font-bold shadow-soft ${
+            className={`inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control px-5 py-3 text-[20px] font-bold shadow-soft ${
               showPairedPrimary
                 ? "border-2 border-success bg-white text-success-ink"
                 : "bg-primary text-white"
@@ -252,7 +252,7 @@ export function FamilyHandoff({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft hover:bg-primary-hover"
+              className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft hover:bg-primary-hover"
             >
               <SettingsIcon className="h-6 w-6" aria-hidden="true" />
               <span>Open Settings</span>
@@ -263,7 +263,7 @@ export function FamilyHandoff({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control border border-primary/30 bg-surface px-5 py-3 text-[18px] font-bold text-ink"
+          className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control border border-primary/30 bg-surface px-5 py-3 text-[20px] font-bold text-ink"
         >
           <X className="h-6 w-6" aria-hidden="true" />
           <span>Cancel</span>
