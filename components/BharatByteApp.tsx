@@ -140,6 +140,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const isPractice = variant === "practice";
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
   const [sarvamConnected, setSarvamConnected] = useState(false);
+  const [llmConnected, setLlmConnected] = useState(false);
   const [visionAvailable, setVisionAvailable] = useState(false);
   const [paired, setPaired] = useState(false);
   const [connectedFamilyName, setConnectedFamilyName] = useState<string | null>(
@@ -285,6 +286,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       .then((data: { sarvam?: boolean; llm?: boolean; vision?: boolean } | null) => {
         const sarvamOn = Boolean(data?.sarvam);
         setSarvamConnected(sarvamOn);
+        setLlmConnected(Boolean(data?.llm));
         setVisionAvailable(Boolean(data?.llm && data?.vision));
         setDebugInfo((prev) => ({
           ...prev,
@@ -1605,6 +1607,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
               stepIndex={engineState.stepIndex}
               lang={engineState.lang}
               showDebugWords={debugEnabled}
+              llmAvailable={llmConnected}
+              sarvamAvailable={sarvamConnected}
+              paired={paired}
               onSelectGuide={(guideId) => {
                 const selected = getGuideById(guideId);
                 if (!selected) return;

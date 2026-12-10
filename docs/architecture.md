@@ -32,5 +32,6 @@ flowchart TD
 
 - **Deterministic control (`lib/engine.ts`):** Orchestrates `redact` -> retry check -> `checkSafety` -> active-guide command/screen matching -> `detectGuide` -> optional `/api/interpret` fallback.
 - **No dynamic LLM instructions:** `guides/swiggy_change_address.json`, `guides/whatsapp_video_call.json`, and `guides/uber_book_ride.json` hold all user-facing instructions and simplified text in `en`, `ta`, and `hi`.
-- **Optional Vision Aid (`app/api/vision/route.ts`):** Enabled only when `/api/status` reports `llm && vision`; extracts button/title words into the exact same screen-keyword matcher and never persists uploaded images.
+- **On-Device Screen Help (`lib/screen/` + `app/api/screen/ask/route.ts`):** Tesseract.js reads screenshots locally and blacks out 4–8 digit boxes before display. Only when the elder confirms a preview, `POST /api/screen/ask` (protected by same-origin + JSON checks and 8/min IP rate limits) sends the redacted question and sanitized visible words (never the image) to `lib/llm/provider.ts` after `checkSafety` runs on both question and reply.
+- **Optional Vision Aid (`app/api/vision/route.ts`):** Disabled by default (`ALLOW_CLOUD_VISION=true` required); screenshots stay on-device.
 - **Zero Secrets on Client:** API keys (`SARVAM_API_KEY`, `LLM_API_KEY`) are read only inside Next.js Route Handlers under `app/api/`; `/api/status` exposes only booleans `{ sarvam, llm, vision }`.

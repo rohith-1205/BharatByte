@@ -83,9 +83,14 @@ describe("Show my screen flow (on-device)", () => {
           box: { x: 40, y: 420, width: 45, height: 28 },
         },
         {
-          text: "address",
+          text: "New",
+          confidence: 92,
+          box: { x: 92, y: 420, width: 40, height: 28 },
+        },
+        {
+          text: "Address",
           confidence: 91,
-          box: { x: 92, y: 420, width: 85, height: 28 },
+          box: { x: 138, y: 420, width: 85, height: 28 },
         },
       ],
     });
@@ -102,7 +107,7 @@ describe("Show my screen flow (on-device)", () => {
 
     await waitFor(() =>
       expect(
-        screen.getAllByText(/Tap the location name/i).length
+        screen.getAllByText(/Tap your address name at the very top/i).length
       ).toBeGreaterThan(0)
     );
 
@@ -120,7 +125,7 @@ describe("Show my screen flow (on-device)", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          /Well done, that step is finished\. Tap 'Add address' at the bottom\. Tap the circled button\./i
+          /Well done, that step is finished\. Tap 'Add New Address' near the top\. Tap the circled button\./i
         )
       ).toBeInTheDocument()
     );

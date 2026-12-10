@@ -8,7 +8,7 @@ describe("swiggyChangeAddressGuide", () => {
   it("loads metadata and all 4 ordered steps", () => {
     expect(swiggyChangeAddressGuide.app_id).toBe("swiggy");
     expect(swiggyChangeAddressGuide.guide_id).toBe("swiggy_change_address");
-    expect(swiggyChangeAddressGuide.guide_version).toBe("1.0");
+    expect(swiggyChangeAddressGuide.guide_version).toBe("1.1");
     expect(swiggyChangeAddressGuide.steps).toHaveLength(4);
     expect(swiggyChangeAddressGuide.start_phrases.length).toBeGreaterThan(0);
   });
@@ -28,8 +28,8 @@ describe("swiggyChangeAddressGuide", () => {
 
     expect(s2?.screen).toBe("address_list");
     expect(s2?.target).toBe("add_address_btn");
-    expect(s2?.instruction_text.ta).toContain("'Add address'");
-    expect(s2?.instruction_text.hi).toContain("'Add address'");
+    expect(s2?.instruction_text.ta).toContain("'Add New Address'");
+    expect(s2?.instruction_text.hi).toContain("'Add New Address'");
 
     expect(s3?.screen).toBe("address_form");
     expect(s3?.target).toBe("house_input");

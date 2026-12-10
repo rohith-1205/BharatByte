@@ -56,3 +56,4 @@ Other subsystems:
 - Every TypeScript file starts with a concise top comment.
 - Elder UI: instruction text ≥ 24px, body ≥ 18px, buttons ≥ 56px with icon + text + `aria-label`; `#D7263D` rose is reserved for safety alerts.
 - Tests use `@/` alias to repo root; DB tests inject PGlite instead of Postgres.
+- In UI tests, wait for the specific new state before the next action; never wait on a mock that was already called earlier.

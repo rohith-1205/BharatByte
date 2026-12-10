@@ -178,7 +178,7 @@ describe("Full product API journey (PGlite)", () => {
 
     const helpView = alertsList.find((a) => a.id === helpCreated.id)!;
     expect(helpView.summary).toBe(
-      'Amma needs help with "Change Swiggy Delivery Address", step 2 of 4: Tap \'Add address\' at the bottom.'
+      'Amma needs help with "Change Swiggy Delivery Address", step 2 of 4: Tap \'Add New Address\' near the top.'
     );
     expect(helpView.seen).toBe(false);
 

@@ -126,7 +126,7 @@ describe("Live voice captions & confidence flow", () => {
 
     await waitFor(() => {
       expect(
-        screen.getAllByText(/Tap the location name at the very top/i).length
+        screen.getAllByText(/Tap your address name at the very top/i).length
       ).toBeGreaterThan(0);
     });
   });

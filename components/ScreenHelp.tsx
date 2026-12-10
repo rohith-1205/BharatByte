@@ -9,17 +9,32 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   MessageSquare,
+  Play,
   RotateCcw,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { ScreenAskCard, type ScreenAiAnswer } from "@/components/ScreenAskCard";
 import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
+import { getMe } from "@/lib/elderClient";
 import { getAllGuides } from "@/lib/guides";
-import { GUIDE_CHOICE_LABELS, MESSAGES } from "@/lib/messages";
+import {
+  formatScreenGuideSuggestion,
+  GUIDE_CHOICE_LABELS,
+  MESSAGES,
+} from "@/lib/messages";
 import { findBlackoutBoxes } from "@/lib/screen/blackout";
+import {
+  buildSafeScreenWords,
+  detectScreenGuide,
+  getGuideAppDisplayName,
+  isPaymentTargetWord,
+} from "@/lib/screen/detectApp";
+import { findTarget } from "@/lib/screen/findTarget";
 import { matchStepScreen } from "@/lib/screen/matchStepScreen";
 import {
   MAX_SCREENSHOT_SIDE,
@@ -35,6 +50,9 @@ export interface ScreenHelpProps {
   stepIndex: number;
   lang: Lang;
   showDebugWords?: boolean;
+  llmAvailable?: boolean;
+  sarvamAvailable?: boolean;
+  paired?: boolean;
   onSelectGuide?: (guideId: string) => void;
   onStepSynced?: (newStepIndex: number) => void;
   onNotSure?: (syncedStepIndex: number, joinedOcrText: string) => void;
@@ -190,6 +208,9 @@ export function ScreenHelp({
   stepIndex,
   lang,
   showDebugWords = false,
+  llmAvailable: llmAvailableProp,
+  sarvamAvailable: sarvamAvailableProp,
+  paired: pairedProp,
   onSelectGuide,
   onStepSynced,
   onNotSure,
@@ -210,9 +231,7 @@ export function ScreenHelp({
   });
   callbacksRef.current = { onStepSynced, onNotSure };
 
-  const [phase, setPhase] = useState<HelpPhase>(
-    activeGuide ? "reading" : "select_guide"
-  );
+  const [phase, setPhase] = useState<HelpPhase>("reading");
   const [progress, setProgress] = useState(0);
   const [statusNote, setStatusNote] = useState("");
   const [syncedStepIndex, setSyncedStepIndex] = useState(stepIndex);
@@ -221,33 +240,88 @@ export function ScreenHelp({
     "current" | "next" | "neither"
   >("current");
   const [detectedWords, setDetectedWords] = useState<OcrDetectedWord[]>([]);
+  const [safeScreenWords, setSafeScreenWords] = useState<string[]>([]);
+  const [detectedGuide, setDetectedGuide] = useState<Guide | null>(null);
+  const [ocrMeta, setOcrMeta] = useState({ ms: 0, blackedOutCount: 0 });
+  const [aiTargetWord, setAiTargetWord] = useState<string | null>(null);
   const [joinedText, setJoinedText] = useState("");
   const [spokenText, setSpokenText] = useState("");
   const [englishText, setEnglishText] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [canvasRevision, setCanvasRevision] = useState(0);
+  const [llmAvailableState, setLlmAvailableState] = useState(false);
+  const [sarvamAvailableState, setSarvamAvailableState] = useState(false);
+  const [pairedState, setPairedState] = useState(false);
 
-  // Ask which task if there is no active guide yet.
+  const llmAvailable = llmAvailableProp ?? llmAvailableState;
+  const sarvamAvailable = sarvamAvailableProp ?? sarvamAvailableState;
+  const paired = pairedProp ?? pairedState;
+
+  // When props aren't injected (e.g. standalone tests), discover AI + pairing state
+  // only once ScreenHelp reaches a phase that displays the ask-screen options.
+  const shouldCheckAskAvailability =
+    phase === "select_guide" ||
+    (phase === "ready" && matchOutcome === "neither");
+
   useEffect(() => {
-    if (activeGuide) return;
-    setPhase("select_guide");
-    void speak(MESSAGES.whichTaskPrompt[lang], lang).catch(() => {});
-  }, [activeGuide, lang]);
+    if (!shouldCheckAskAvailability) return;
+    if (llmAvailableProp !== undefined && pairedProp !== undefined) return;
 
-  // Run local OCR, paint 4-8 digit blackouts on a canvas copy, sync step, and locate target.
+    let cancelled = false;
+
+    if (llmAvailableProp === undefined || sarvamAvailableProp === undefined) {
+      void fetch("/api/status", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (data: { llm?: boolean; sarvam?: boolean } | null) => {
+            if (cancelled || !data) return;
+            if (llmAvailableProp === undefined) {
+              setLlmAvailableState(Boolean(data.llm));
+            }
+            if (sarvamAvailableProp === undefined) {
+              setSarvamAvailableState(Boolean(data.sarvam));
+            }
+          }
+        )
+        .catch(() => {});
+    }
+
+    if (pairedProp === undefined) {
+      void getMe()
+        .then((res) => {
+          if (!cancelled) {
+            setPairedState(res.ok);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    llmAvailableProp,
+    pairedProp,
+    sarvamAvailableProp,
+    shouldCheckAskAvailability,
+  ]);
+
+  // Run local OCR, paint 4-8 digit blackouts on a canvas copy, then either sync
+  // the active guide step OR auto-detect the screen & open "Ask about this screen".
   useEffect(() => {
-    if (!activeGuide) return;
-
     const runId = ++runIdRef.current;
     setPhase("reading");
     setProgress(5);
     setStatusNote(MESSAGES.readingYourScreen[lang]);
     setMatchResult(null);
     setDetectedWords([]);
+    setSafeScreenWords([]);
+    setDetectedGuide(null);
+    setAiTargetWord(null);
     setErrorMsg(null);
     preparedCanvasRef.current = null;
 
-    async function analyzeScreen(guide: Guide) {
+    async function analyzeScreen(guide: Guide | null) {
       try {
         const [{ words, ms }, offscreenCanvas] = await Promise.all([
           readScreenshot(imageBlob, (pct, note) => {
@@ -284,16 +358,42 @@ export function ScreenHelp({
         }
         preparedCanvasRef.current = canvas;
 
-        // Strict current-or-next check: never jump backwards or skip more than one step.
-        const guideLang: Lang =
-          guide.source === "family" && guide.languages?.[0]
-            ? guide.languages[0]
-            : lang;
-
         const ocrJoined = words
           .map((w) => w.text)
           .join(" ")
           .trim();
+        const safeWords = buildSafeScreenWords(words, blackoutBoxes);
+
+        setDetectedWords(words);
+        setSafeScreenWords(safeWords);
+        setJoinedText(ocrJoined);
+        setOcrMeta({ ms, blackedOutCount: blackoutBoxes.length });
+
+        // Idle mode: show the blacked-out screenshot + guide suggestion + "Ask about this screen".
+        if (!guide) {
+          const suggested = detectScreenGuide(words, getAllGuides());
+          setDetectedGuide(suggested);
+          setMatchResult({
+            status: words.length === 0 ? "no_text" : "not_found",
+            confidence: 0,
+            blackedOutCount: blackoutBoxes.length,
+            ms,
+          });
+          setProgress(100);
+          setStatusNote("");
+          setPhase("select_guide");
+          setCanvasRevision((n) => n + 1);
+          void speak(MESSAGES.askAboutScreenVoicePrompt[lang], lang).catch(
+            () => {}
+          );
+          return;
+        }
+
+        // Active guide: strict current-or-next check (never jump backwards or skip 2+ steps).
+        const guideLang: Lang =
+          guide.source === "family" && guide.languages?.[0]
+            ? guide.languages[0]
+            : lang;
 
         const decision = matchStepScreen(
           words,
@@ -337,8 +437,6 @@ export function ScreenHelp({
 
         setSyncedStepIndex(nextStepIndex);
         setMatchOutcome(decision.outcome);
-        setDetectedWords(words);
-        setJoinedText(ocrJoined);
         setMatchResult(finalMatch);
         setSpokenText(replyLine);
         setEnglishText(replyEn);
@@ -368,7 +466,7 @@ export function ScreenHelp({
 
   // Draw the blacked-out canvas copy and thick saffron ring+arrow onto the visible canvas.
   useEffect(() => {
-    if (phase !== "ready") return;
+    if (phase !== "ready" && phase !== "select_guide") return;
     const baseCanvas = preparedCanvasRef.current;
     const displayCanvas = displayCanvasRef.current;
     if (!baseCanvas || !displayCanvas) return;
@@ -406,7 +504,55 @@ export function ScreenHelp({
     void speak(spokenText, lang).catch(() => {});
   }, [lang, spokenText]);
 
+  const handleAiAnswer = useCallback(
+    (answer: ScreenAiAnswer) => {
+      const replyLang: Lang =
+        activeGuide?.source === "family" && activeGuide.languages?.[0]
+          ? activeGuide.languages[0]
+          : lang;
+
+      setSpokenText(answer.replyText);
+      setEnglishText(null);
+      setAiTargetWord(answer.targetWord);
+
+      if (answer.targetWord) {
+        const aiFind = findTarget(detectedWords, [answer.targetWord]);
+        setMatchResult({
+          status: aiFind.status,
+          box: aiFind.box,
+          confidence: aiFind.confidence,
+          blackedOutCount: ocrMeta.blackedOutCount,
+          ms: ocrMeta.ms,
+        });
+        setCanvasRevision((n) => n + 1);
+      } else {
+        setMatchResult({
+          status: detectedWords.length === 0 ? "no_text" : "not_found",
+          confidence: 0,
+          blackedOutCount: ocrMeta.blackedOutCount,
+          ms: ocrMeta.ms,
+        });
+        setCanvasRevision((n) => n + 1);
+      }
+
+      void speak(answer.replyText, replyLang).catch(() => {});
+    },
+    [activeGuide, detectedWords, lang, ocrMeta.blackedOutCount, ocrMeta.ms]
+  );
+
   const hasRing = matchResult?.status === "found" && Boolean(matchResult.box);
+  const showPaymentWarning = isPaymentTargetWord(aiTargetWord);
+  const allGuides = getAllGuides();
+  const remainingGuides = detectedGuide
+    ? allGuides.filter((g) => g.guide_id !== detectedGuide.guide_id)
+    : allGuides;
+  const activeStep = activeGuide
+    ? activeGuide.steps[syncedStepIndex] ?? activeGuide.steps[0]
+    : null;
+  const activeGuideLang: Lang =
+    activeGuide?.source === "family" && activeGuide.languages?.[0]
+      ? activeGuide.languages[0]
+      : lang;
 
   return (
     <section
@@ -427,43 +573,146 @@ export function ScreenHelp({
         )}
       </div>
 
-      {/* No active guide: ask which task and show the 3 guide buttons */}
+      {/* No active guide (OCR already ran): redacted canvas, auto-detected app, Ask card, and guide chips */}
       {phase === "select_guide" && (
-        <div className="space-y-4 rounded-2xl border-2 border-[#2B3A8F]/15 bg-white p-5 shadow-sm">
-          <h2 className="text-[24px] leading-snug font-extrabold text-[#2B3A8F]">
-            {MESSAGES.whichTaskPrompt[lang]}
-          </h2>
-          {lang !== "en" && (
-            <p className="text-[18px] font-medium text-[#475569]">
-              {MESSAGES.whichTaskPrompt.en}
-            </p>
-          )}
-          <div className="space-y-3">
-            {getAllGuides().map((guide) => {
-              const label =
-                GUIDE_CHOICE_LABELS[guide.guide_id]?.[lang] ?? guide.title[lang];
-              return (
-                <button
-                  key={guide.guide_id}
-                  type="button"
-                  onClick={() => onSelectGuide?.(guide.guide_id)}
-                  aria-label={guide.title[lang]}
-                  className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#2B3A8F] bg-white px-5 py-3 text-left text-[20px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
-                >
-                  <span className="inline-flex items-center gap-3">
-                    <Sparkles
-                      className="h-6 w-6 shrink-0 text-[#F28C28]"
-                      aria-hidden="true"
-                    />
-                    <span>{guide.title[lang]}</span>
-                  </span>
-                  <span className="text-sm font-bold text-[#0E9F8E]">
-                    {label !== guide.title[lang] ? "" : "Start"}
-                  </span>
-                </button>
-              );
-            })}
+        <div className="space-y-4">
+          <div className="rounded-2xl border-2 border-[#2B3A8F]/20 bg-white p-2 shadow-sm">
+            <canvas
+              ref={displayCanvasRef}
+              data-has-ring={hasRing ? "true" : "false"}
+              aria-label="Screenshot with sensitive numbers blacked out"
+              className="h-auto w-full rounded-xl"
+            />
           </div>
+
+          <p className="text-[16px] font-bold text-[#2B3A8F]">
+            Read in {(ocrMeta.ms / 1000).toFixed(1)}s •{" "}
+            {ocrMeta.blackedOutCount} sensitive{" "}
+            {ocrMeta.blackedOutCount === 1 ? "number" : "numbers"} hidden
+          </p>
+
+          {showPaymentWarning && (
+            <div
+              role="note"
+              className="flex items-start gap-3 rounded-2xl border-2 border-[#F28C28] bg-[#FFF2DF] p-4 text-[#1A1F36]"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-6 w-6 shrink-0 text-[#B45309]"
+                aria-hidden="true"
+              />
+              <p className="text-[20px] leading-snug font-bold">
+                {MESSAGES.paymentButtonWarning[lang]}
+              </p>
+            </div>
+          )}
+
+          <ScreenAskCard
+            lang={lang}
+            screenWords={safeScreenWords}
+            appName={
+              detectedGuide ? getGuideAppDisplayName(detectedGuide) : null
+            }
+            llmAvailable={llmAvailable}
+            sarvamAvailable={sarvamAvailable}
+            paired={paired}
+            onAiAnswer={handleAiAnswer}
+            onTellWhatYouSee={() =>
+              onTellWhatYouSee?.(syncedStepIndex, joinedText)
+            }
+          />
+
+          {/* Auto-detected guide suggestion + compact chips for any remaining guides */}
+          <div className="space-y-3 rounded-2xl border-2 border-[#2B3A8F]/15 bg-white p-5 shadow-sm">
+            {detectedGuide ? (
+              <div className="space-y-3 rounded-2xl border-2 border-[#0E9F8E] bg-[#E6FBF7] p-4">
+                <p className="text-[22px] leading-snug font-extrabold text-[#1A1F36]">
+                  {formatScreenGuideSuggestion(
+                    lang,
+                    getGuideAppDisplayName(detectedGuide),
+                    detectedGuide.title[lang]
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onSelectGuide?.(detectedGuide.guide_id)}
+                  aria-label={`${MESSAGES.startGuideBtn[lang]} ${detectedGuide.title[lang]}`}
+                  className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-[#0E9F8E] px-5 py-3 text-[20px] font-extrabold text-[#062B27] shadow-sm transition hover:brightness-95"
+                >
+                  <Play className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  <span>{MESSAGES.startGuideBtn[lang]}</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <h2 className="text-[24px] leading-snug font-extrabold text-[#2B3A8F]">
+                  {MESSAGES.whichTaskPrompt[lang]}
+                </h2>
+                {lang !== "en" && (
+                  <p className="text-[18px] font-medium text-[#475569]">
+                    {MESSAGES.whichTaskPrompt.en}
+                  </p>
+                )}
+              </>
+            )}
+
+            {detectedGuide && remainingGuides.length > 0 && (
+              <p className="text-[20px] font-bold text-[#2B3A8F]">
+                {MESSAGES.orChooseTaskPrompt[lang]}
+              </p>
+            )}
+
+            <div className="space-y-3">
+              {remainingGuides.map((guide) => {
+                const label =
+                  GUIDE_CHOICE_LABELS[guide.guide_id]?.[lang] ??
+                  guide.title[lang];
+                return (
+                  <button
+                    key={guide.guide_id}
+                    type="button"
+                    onClick={() => onSelectGuide?.(guide.guide_id)}
+                    aria-label={guide.title[lang]}
+                    className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#2B3A8F] bg-white px-5 py-3 text-left text-[20px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <Sparkles
+                        className="h-6 w-6 shrink-0 text-[#F28C28]"
+                        aria-hidden="true"
+                      />
+                      <span>{guide.title[lang]}</span>
+                    </span>
+                    <span className="text-sm font-bold text-[#0E9F8E]">
+                      {label !== guide.title[lang] ? "" : MESSAGES.startGuideBtn[lang]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {showDebugWords && (
+            <details
+              open
+              className="rounded-2xl border border-[#2B3A8F]/15 bg-white p-4 shadow-sm"
+            >
+              <summary className="cursor-pointer text-[18px] font-bold text-[#2B3A8F]">
+                Detected words debug ({detectedWords.length}) — {ocrMeta.ms}ms
+              </summary>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {detectedWords.map((word, index) => (
+                  <span
+                    key={`${word.text}-${index}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DAC5] bg-[#FFF8EE] px-2.5 py-1 text-sm text-[#1A1F36]"
+                  >
+                    <span className="font-semibold">{word.text}</span>
+                    <span className="text-xs font-bold text-[#2B3A8F]">
+                      {Math.round(word.confidence)}%
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </details>
+          )}
         </div>
       )}
 
@@ -570,6 +819,38 @@ export function ScreenHelp({
               className="h-auto w-full rounded-xl"
             />
           </div>
+
+          {showPaymentWarning && (
+            <div
+              role="note"
+              className="flex items-start gap-3 rounded-2xl border-2 border-[#F28C28] bg-[#FFF2DF] p-4 text-[#1A1F36]"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-6 w-6 shrink-0 text-[#B45309]"
+                aria-hidden="true"
+              />
+              <p className="text-[20px] leading-snug font-bold">
+                {MESSAGES.paymentButtonWarning[activeGuideLang]}
+              </p>
+            </div>
+          )}
+
+          {matchOutcome === "neither" && activeGuide && activeStep && (
+            <ScreenAskCard
+              compactActiveGuide
+              lang={activeGuideLang}
+              screenWords={safeScreenWords}
+              appName={getGuideAppDisplayName(activeGuide)}
+              llmAvailable={llmAvailable}
+              sarvamAvailable={sarvamAvailable}
+              paired={paired}
+              initialQuestion={activeStep.simple_text[activeGuideLang]}
+              onAiAnswer={handleAiAnswer}
+              onTellWhatYouSee={() =>
+                onTellWhatYouSee?.(syncedStepIndex, joinedText)
+              }
+            />
+          )}
 
           {/* Action buttons (>= 56px tall, icon + text + aria-label) */}
           {matchOutcome === "neither" ? (

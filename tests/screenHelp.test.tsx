@@ -66,9 +66,14 @@ describe("ScreenHelp", () => {
           box: { x: 40, y: 500, width: 50, height: 32 },
         },
         {
-          text: "address",
+          text: "New",
+          confidence: 92,
+          box: { x: 96, y: 500, width: 45, height: 32 },
+        },
+        {
+          text: "Address",
           confidence: 91,
-          box: { x: 96, y: 500, width: 90, height: 32 },
+          box: { x: 146, y: 500, width: 90, height: 32 },
         },
       ],
     });
@@ -122,9 +127,14 @@ describe("ScreenHelp", () => {
           box: { x: 20, y: 100, width: 40, height: 24 },
         },
         {
-          text: "address",
+          text: "New",
           confidence: 90,
-          box: { x: 66, y: 100, width: 80, height: 24 },
+          box: { x: 64, y: 100, width: 40, height: 24 },
+        },
+        {
+          text: "Address",
+          confidence: 90,
+          box: { x: 108, y: 100, width: 80, height: 24 },
         },
         {
           text: "Add",
@@ -132,9 +142,14 @@ describe("ScreenHelp", () => {
           box: { x: 20, y: 300, width: 40, height: 24 },
         },
         {
-          text: "address",
+          text: "New",
           confidence: 92,
-          box: { x: 66, y: 300, width: 80, height: 24 },
+          box: { x: 64, y: 300, width: 40, height: 24 },
+        },
+        {
+          text: "Address",
+          confidence: 92,
+          box: { x: 108, y: 300, width: 80, height: 24 },
         },
       ],
     ],
@@ -214,9 +229,14 @@ describe("ScreenHelp", () => {
           box: { x: 40, y: 500, width: 50, height: 32 },
         },
         {
-          text: "address",
+          text: "New",
+          confidence: 92,
+          box: { x: 96, y: 500, width: 45, height: 32 },
+        },
+        {
+          text: "Address",
           confidence: 91,
-          box: { x: 96, y: 500, width: 90, height: 32 },
+          box: { x: 146, y: 500, width: 90, height: 32 },
         },
       ],
     });
@@ -239,7 +259,7 @@ describe("ScreenHelp", () => {
     expect(canvas).toHaveAttribute("data-has-ring", "true");
     expect(
       screen.getByText(
-        /Well done, that step is finished\. Tap 'Add address' at the bottom\. Tap the circled button\./i
+        /Well done, that step is finished\. Tap 'Add New Address' near the top\. Tap the circled button\./i
       )
     ).toBeInTheDocument();
   });
@@ -274,12 +294,12 @@ describe("ScreenHelp", () => {
     expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
     firstView.unmount();
 
-    // At step 3 (index 2), OCR has Step 1 button (Deliver to) -> must NOT jump backwards!
+    // At step 3 (index 2), OCR has Step 1 button (Home) -> must NOT jump backwards!
     ocrMocks.readScreenshot.mockResolvedValueOnce({
       ms: 300,
       words: [
-        { text: "Deliver", confidence: 92, box: { x: 24, y: 40, width: 70, height: 26 } },
-        { text: "to", confidence: 91, box: { x: 100, y: 40, width: 30, height: 26 } },
+        { text: "Home", confidence: 92, box: { x: 24, y: 40, width: 70, height: 26 } },
+        { text: "Instamart", confidence: 91, box: { x: 100, y: 40, width: 80, height: 26 } },
       ],
     });
 
@@ -300,16 +320,33 @@ describe("ScreenHelp", () => {
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
   });
 
-  it("asks which task and renders the 3 guide buttons when there is no active guide", async () => {
+  it("runs OCR, renders Ask about this screen, and shows the 3 guide buttons when there is no active guide", async () => {
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "123456", confidence: 90, box: { x: 10, y: 10, width: 60, height: 24 } },
+        { text: "Unknown", confidence: 88, box: { x: 20, y: 80, width: 80, height: 24 } },
+      ],
+      ms: 210,
+    });
+
     render(
       <ScreenHelp
         imageBlob={dummyBlob}
         activeGuide={null}
         stepIndex={0}
         lang="en"
+        llmAvailable={false}
+        paired={false}
       />
     );
 
+    expect(
+      await screen.findByText("Ask about this screen")
+    ).toBeInTheDocument();
+    expect(ocrMocks.readScreenshot).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByText(/1 sensitive number hidden/)
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Which task do you need help with?")
     ).toBeInTheDocument();
@@ -322,6 +359,5 @@ describe("ScreenHelp", () => {
     expect(
       screen.getByRole("button", { name: "Book an Uber Ride" })
     ).toBeInTheDocument();
-    expect(ocrMocks.readScreenshot).not.toHaveBeenCalled();
   });
 });

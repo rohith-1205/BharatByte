@@ -58,6 +58,52 @@ export function matchStepScreen(
     };
   }
 
+  const nextIndex = safeIndex + 1;
+  const ocrNorm = normalize(words.map((w) => w.text).join(" "));
+  const currentKeywords = currentStep.expected_screen_keywords ?? [];
+  const currentKeywordHits = countKeywordHits(ocrNorm, currentKeywords);
+
+  let nextFind: ReturnType<typeof findTarget> = {
+    status: "not_found",
+    confidence: 0,
+  };
+  let nextKeywordHits = 0;
+  let nextScreenMatched = false;
+
+  if (nextIndex < guide.steps.length) {
+    const nextStep = guide.steps[nextIndex];
+    const nextTargets = (nextStep as GuideStepV2).target_words ?? [];
+    nextFind =
+      nextTargets.length > 0
+        ? findTarget(words, nextTargets)
+        : { status: "not_found" as const, confidence: 0 };
+
+    const nextKeywords = nextStep.expected_screen_keywords ?? [];
+    const keywordThreshold = nextKeywords.length === 1 ? 1 : 2;
+    nextKeywordHits = countKeywordHits(ocrNorm, nextKeywords);
+    nextScreenMatched =
+      nextKeywords.length > 0 && nextKeywordHits >= keywordThreshold;
+
+    // If the next screen clearly won on screen keywords (e.g. Uber "Plan your ride" vs
+    // "Where to?" home, or Swiggy saved addresses showing "Home"), advance cleanly.
+    if (
+      nextFind.status !== "multiple" &&
+      nextKeywords.length >= 2 &&
+      nextKeywordHits >= 2 &&
+      nextKeywordHits > currentKeywordHits
+    ) {
+      return {
+        outcome: "next",
+        targetStepIndex: nextIndex,
+        match: {
+          ...nextFind,
+          blackedOutCount,
+          ms,
+        },
+      };
+    }
+  }
+
   // 1. Check the CURRENT step's target_words.
   const currentTargets = (currentStep as GuideStepV2).target_words ?? [];
   const currentFind =
@@ -91,15 +137,7 @@ export function matchStepScreen(
   }
 
   // 2. Check the IMMEDIATE NEXT step ONLY (button target_words OR screen keywords).
-  const nextIndex = safeIndex + 1;
   if (nextIndex < guide.steps.length) {
-    const nextStep = guide.steps[nextIndex];
-    const nextTargets = (nextStep as GuideStepV2).target_words ?? [];
-    const nextFind =
-      nextTargets.length > 0
-        ? findTarget(words, nextTargets)
-        : { status: "not_found" as const, confidence: 0 };
-
     if (nextFind.status === "multiple") {
       return {
         outcome: "neither",
@@ -112,13 +150,6 @@ export function matchStepScreen(
         },
       };
     }
-
-    const ocrNorm = normalize(words.map((w) => w.text).join(" "));
-    const nextKeywords = nextStep.expected_screen_keywords ?? [];
-    const keywordThreshold = nextKeywords.length === 1 ? 1 : 2;
-    const keywordHits = countKeywordHits(ocrNorm, nextKeywords);
-    const nextScreenMatched =
-      nextKeywords.length > 0 && keywordHits >= keywordThreshold;
 
     if ((nextFind.status === "found" && nextFind.box) || nextScreenMatched) {
       return {

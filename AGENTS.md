@@ -20,7 +20,8 @@
 - `app/api/stt/route.ts`: `POST /api/stt` -> optional Sarvam Saaras transcription + server-side digit redaction (8s timeout).
 - `app/api/tts/route.ts`: `POST /api/tts` -> optional Sarvam Bulbul speech synthesis with in-memory cache (`lib/ttsCache.ts`) (8s timeout).
 - `app/api/interpret/route.ts`: `POST /api/interpret` -> optional Anthropic/Gemini JSON intent classification validated with `zod` (`lib/interpretSchema.ts`) (5s timeout).
-- `app/api/vision/route.ts`: `POST /api/vision` -> optional screenshot button-word extraction (`<= 4 MB`, `png`/`jpg`/`webp`, unstored, digit-redacted, `zod`-validated).
+- `app/api/screen/ask/route.ts`: `POST /api/screen/ask` -> optional text-only screen helper (`lib/llm/provider.ts`, 8s timeout, rate-limited 8/min per IP, same-origin + JSON CSRF checks, zero image input, `checkSafety` short-circuit, `target_word` grounded in redacted screen words).
+- `app/api/vision/route.ts`: `POST /api/vision` -> disabled by default (`ALLOW_CLOUD_VISION=true` required); screenshots are read on-device instead.
 
 ### `lib/` (Pure Engine, Voice, Privacy, Evaluation Helpers)
 - `lib/engine.ts`: Deterministic state machine (`handleUtterance`, `handleUtteranceWithAssist`) and sanitized guide summaries (`buildGuideSummaries`).
@@ -33,6 +34,8 @@
 - `lib/messages.ts`: Localized `en`/`ta`/`hi` prompts, confirmations, clarify questions, and safety messages.
 - `lib/speech.ts`, `lib/recorder.ts`, `lib/ttsCache.ts`: MediaRecorder silence-gated audio capture (`1.5s` silence / `15s` max), PCM/WAV conversion, browser Web Speech fallback, and in-memory TTS cache.
 - `lib/interpretSchema.ts` & `lib/interpretClient.ts`: Shared Zod schema for `/api/interpret` and client fallback caller.
+- `lib/llm/provider.ts`: Shared Anthropic (`claude-haiku-5-5`) / Gemini (`gemini-2.5-flash-lite`) text-only JSON helper used by `/api/screen/ask`.
+- `lib/screen/`: On-device OCR (`ocr.ts`), blackout (`blackout.ts`), target matching (`findTarget.ts`), step sync (`matchStepScreen.ts`), app/payment helpers (`detectApp.ts`), and text-only ask client (`askClient.ts`).
 - `lib/prefs.ts`: Safe `try/catch` `localStorage` preferences helper (`UserPrefs`).
 - `lib/pilot.ts`: Anonymous Pilot mode session creator, turn counter (`recordPilotTurn`), summary calculator, and CSV serializer (`bharatbyte_pilot_sessions_v1`).
 - `lib/types.ts`: Shared `Lang`, `LocalText`, `ScreenName`, `Guide`, and `GuideStep` types.

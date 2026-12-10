@@ -21,12 +21,19 @@ interface AskFamilyToTeachProps {
   lang: Lang;
   /** Cleaned request text (see lib/teachRequest.ts). */
   requestText: string;
+  /** Optional custom label (defaults to "Ask my family to teach me"). */
+  buttonLabel?: string;
 }
 
 /** Where the elder is in the ask-to-teach flow. */
 type Phase = "offer" | "preview" | "sending" | "sent" | "failed";
 
-export function AskFamilyToTeach({ lang, requestText }: AskFamilyToTeachProps) {
+export function AskFamilyToTeach({
+  lang,
+  requestText,
+  buttonLabel,
+}: AskFamilyToTeachProps) {
+  const label = buttonLabel ?? MESSAGES.askFamilyToTeachBtn[lang];
   const [phase, setPhase] = useState<Phase>("offer");
 
   async function handleSend() {
@@ -61,14 +68,14 @@ export function AskFamilyToTeach({ lang, requestText }: AskFamilyToTeachProps) {
       <button
         type="button"
         onClick={() => setPhase("preview")}
-        aria-label={MESSAGES.askFamilyToTeachBtn[lang]}
+        aria-label={label}
         className="mt-3 inline-flex min-h-[64px] w-full items-center justify-center gap-3 rounded-3xl bg-gradient-to-r from-indigo via-[#5B3FA8] to-teal px-5 py-3 text-[22px] font-extrabold text-white shadow-lg transition hover:brightness-110"
       >
         <GraduationCap
           className="h-7 w-7 shrink-0 text-[#FFD27A]"
           aria-hidden="true"
         />
-        <span>{MESSAGES.askFamilyToTeachBtn[lang]}</span>
+        <span>{label}</span>
       </button>
     );
   }

@@ -85,7 +85,7 @@ describe("handleUtterance", () => {
 
     const recovered = handleUtterance(
       stuck.state,
-      "I see Saved addresses, Home, Work and Add address",
+      "I see Select your location, Saved addresses and Add New Address",
       0.9
     );
     expect(recovered.state.mode).toBe("guiding");

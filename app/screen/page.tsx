@@ -17,6 +17,7 @@ import {
   saveActiveGuide,
 } from "@/lib/activeGuide";
 import { getGuideById } from "@/lib/guides";
+import { getMe } from "@/lib/elderClient";
 import { loadPrefs } from "@/lib/prefs";
 import {
   SHARED_SCREENSHOT_CACHE,
@@ -37,6 +38,9 @@ function ScreenPageContent() {
   const [activeGuide, setActiveGuide] = useState<Guide | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [lang, setLang] = useState<Lang>("en");
+  const [llmAvailable, setLlmAvailable] = useState(false);
+  const [sarvamAvailable, setSarvamAvailable] = useState(false);
+  const [paired, setPaired] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
   // Restore saved active guide (or saved user language if idle).
@@ -52,6 +56,29 @@ function ScreenPageContent() {
 
     const prefs = loadPrefs();
     setLang(prefs.lang);
+  }, []);
+
+  // Check whether AI screen help, Sarvam voice, and family pairing are available.
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { llm?: boolean; sarvam?: boolean } | null) => {
+        if (cancelled || !data) return;
+        setLlmAvailable(Boolean(data.llm));
+        setSarvamAvailable(Boolean(data.sarvam));
+      })
+      .catch(() => {});
+
+    void getMe()
+      .then((res) => {
+        if (!cancelled) setPaired(res.ok);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Load shared image from Cache Storage when opened via /share-target -> /screen?shared=1.
@@ -171,6 +198,9 @@ function ScreenPageContent() {
             stepIndex={stepIndex}
             lang={lang}
             showDebugWords={isDebug}
+            llmAvailable={llmAvailable}
+            sarvamAvailable={sarvamAvailable}
+            paired={paired}
             onSelectGuide={(guideId) => {
               const selected = getGuideById(guideId) ?? null;
               setActiveGuide(selected);

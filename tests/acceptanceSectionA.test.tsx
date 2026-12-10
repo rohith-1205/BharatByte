@@ -190,7 +190,8 @@ describe("Section A acceptance checks", () => {
       ms: 150,
       words: [
         { text: "Add", confidence: 95, box: { x: 10, y: 10, width: 40, height: 20 } },
-        { text: "address", confidence: 92, box: { x: 55, y: 10, width: 70, height: 20 } },
+        { text: "New", confidence: 94, box: { x: 55, y: 10, width: 40, height: 20 } },
+        { text: "Address", confidence: 92, box: { x: 100, y: 10, width: 70, height: 20 } },
       ],
     });
     const blob = new Blob(["img"], { type: "image/png" });

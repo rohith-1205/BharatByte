@@ -578,9 +578,16 @@ export function handleUtterance(
   // 4. Multilingual command detection.
   const command = detectCommand(text);
 
-  // If the user said "stuck" (e.g. "illa") while also naming >= 2 buttons on the screen,
-  // jump straight to matching that screen instead of asking "What do you see?" again.
-  if (command === "stuck" && baseState.mode !== "idle") {
+  // If the user is answering "What do you see?" (awaiting_screen) or said "stuck" while
+  // naming >= 2 screen keywords, match the screen first so words like "Select" in
+  // "Select your location" are not misread as the "done" command ("selected").
+  if (
+    baseState.mode !== "idle" &&
+    (command === "stuck" ||
+      (baseState.mode === "awaiting_screen" &&
+        command !== "exit" &&
+        command !== "help"))
+  ) {
     const describedScreen = findBestScreenMatch(text, activeGuide);
     if (describedScreen && describedScreen.hits >= 2) {
       const matchedStep = getStepAt(activeGuide, describedScreen.stepIndex);

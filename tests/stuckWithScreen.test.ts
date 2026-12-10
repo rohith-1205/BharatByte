@@ -19,7 +19,7 @@ describe("Stuck with screen keywords and script language switching", () => {
 
     const recovered = handleUtterance(
       step2.state,
-      "Add address இல்ல, Home Work தான் இருக்கு",
+      "Add New Address இல்ல, Select your location Saved addresses தான் இருக்கு",
       0.95
     );
     expect(recovered.reply.kind).toBe("confirm");
@@ -37,7 +37,7 @@ describe("Stuck with screen keywords and script language switching", () => {
     );
     const step2 = handleUtterance(step1.state, "ஆச்சு", 0.95);
 
-    const stuckOnly = handleUtterance(step2.state, "Add address illa", 0.95);
+    const stuckOnly = handleUtterance(step2.state, "Add New Address illa", 0.95);
     expect(stuckOnly.reply.kind).not.toBe("confirm");
     expect(stuckOnly.state.mode).toBe("awaiting_screen");
   });

@@ -78,7 +78,7 @@ describe("HomePage voice experience", () => {
 
     await waitFor(() => {
       expect(speechMocks.speak).toHaveBeenCalledWith(
-        expect.stringContaining("Tap the location name"),
+        expect.stringContaining("Tap your address name at the very top"),
         "en",
         expect.objectContaining({ onMissingVoice: expect.any(Function) })
       );
@@ -219,7 +219,7 @@ describe("HomePage voice experience", () => {
     expect(
       within(sheet).getByText(/Tap 'Where to\?' on the screen/)
     ).toBeInTheDocument();
-    expect(within(sheet).queryByText(/Tap the location name/)).toBeNull();
+    expect(within(sheet).queryByText(/Tap your address name/)).toBeNull();
 
     // Tapping "All apps" returns to the common generic Voice Helper state
     fireEvent.click(screen.getByRole("button", { name: "Back to all apps" }));

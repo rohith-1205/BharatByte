@@ -1,7 +1,7 @@
 {
   "app_id": "uber",
   "guide_id": "uber_book_ride",
-  "guide_version": "1.0",
+  "guide_version": "1.1",
   "title": {
     "en": "Book an Uber Ride",
     "ta": "Uber வண்டி புக் செய்வது எப்படி",
@@ -42,9 +42,12 @@
       },
       "expected_screen_keywords": [
         "Where to?",
-        "Uber",
-        "Ride",
-        "Recent"
+        "Later",
+        "Reserve",
+        "Parcel",
+        "Services",
+        "Activity",
+        "Account"
       ],
       "completion_signal": "user_says_done",
       "next_step": "step_02"
@@ -53,22 +56,24 @@
       "step_id": "step_02",
       "screen": "uber_search",
       "target": "destination_result",
-      "target_words": ["Destination"],
+      "target_words": ["Where to?"],
       "instruction_text": {
-        "en": "Say or type where you want to go and tap the right place in the list. Tell me when it's done, or tell me what you see.",
-        "ta": "நீங்கள் போக வேண்டிய இடத்தைத் தட்டச்சு செய்து, பட்டியலில் சரியான இடத்தைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
-        "hi": "जहाँ जाना है वह लिखें या बोलें और लिस्ट में सही जगह पर टैप करें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+        "en": "Type where you want to go in the 'Where to?' box, then tap the right place in the list. Tell me when it's done, or tell me what you see.",
+        "ta": "'Where to?' பெட்டியில் போக வேண்டிய இடத்தை எழுதி, பட்டியலில் சரியான இடத்தைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "'Where to?' बॉक्स में जहाँ जाना है वह लिखें, फिर लिस्ट में सही जगह पर टैप करें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
       },
       "simple_text": {
-        "en": "Type your destination and tap it in the list.",
-        "ta": "போக வேண்டிய இடத்தை எழுதி பட்டியலில் தட்டுங்கள்.",
-        "hi": "अपनी मंज़िल लिखकर लिस्ट में उस पर टैप करें।"
+        "en": "Type your place in 'Where to?' and tap it in the list.",
+        "ta": "'Where to?' இல் இடத்தை எழுதி பட்டியலில் தட்டுங்கள்.",
+        "hi": "'Where to?' में जगह लिखकर लिस्ट में उस पर टैप करें।"
       },
       "expected_screen_keywords": [
-        "Destination",
-        "Search",
-        "Apollo Hospital",
-        "Anna Nagar"
+        "Plan your ride",
+        "Pickup now",
+        "For me",
+        "Add Home",
+        "Add Work",
+        "Saved places"
       ],
       "completion_signal": "user_says_done",
       "next_step": "step_03"

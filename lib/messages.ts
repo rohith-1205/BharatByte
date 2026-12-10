@@ -203,6 +203,101 @@ export const MESSAGES = {
     ta: "இவற்றில் நான் உதவ முடியும்:",
     hi: "मैं इन कामों में मदद कर सकता हूँ:",
   },
+  askAboutScreenTitle: {
+    en: "Ask about this screen",
+    ta: "இந்தத் திரையைப் பற்றிக் கேளுங்கள்",
+    hi: "इस स्क्रीन के बारे में पूछें",
+  },
+  askAboutScreenVoicePrompt: {
+    en: "What are you trying to do on this screen? Tap the mic and tell me.",
+    ta: "இந்தத் திரையில் என்ன செய்ய விரும்புகிறீர்கள்? மைக்கைத் தட்டிச் சொல்லுங்கள்.",
+    hi: "आप इस स्क्रीन पर क्या करना चाहते हैं? माइक दबाकर मुझे बताइए।",
+  },
+  askAboutScreenMicLabel: {
+    en: "Tap the mic to ask",
+    ta: "கேட்க மைக்கைத் தட்டவும்",
+    hi: "पूछने के लिए माइक दबाएँ",
+  },
+  listeningSpeakNow: {
+    en: "Listening... speak now",
+    ta: "கேட்கிறேன்... இப்போது பேசுங்கள்",
+    hi: "सुन रहा हूँ... अब बोलिए",
+  },
+  typeInsteadBtn: {
+    en: "Type instead",
+    ta: "பதிலாக தட்டச்சு செய்க",
+    hi: "बोलने के बजाय लिखें",
+  },
+  typeInsteadPlaceholder: {
+    en: "Type what you want to do here",
+    ta: "நீங்கள் செய்ய விரும்புவதை இங்கே தட்டச்சு செய்க",
+    hi: "आप यहाँ क्या करना चाहते हैं लिखें",
+  },
+  useQuestionBtn: {
+    en: "OK",
+    ta: "சரி",
+    hi: "ठीक है",
+  },
+  askAiBtn: {
+    en: "Ask BharatByte AI",
+    ta: "BharatByte AI-இடம் கேளுங்கள்",
+    hi: "BharatByte AI से पूछें",
+  },
+  askFamilyBtn: {
+    en: "Ask my family",
+    ta: "குடும்பத்தாரிடம் கேள்",
+    hi: "परिवार से पूछें",
+  },
+  askAiPreviewIntro: {
+    en: "I'll send your question and the words on your screen. Not the picture.",
+    ta: "உங்கள் கேள்வியையும் திரையில் உள்ள சொற்களையும் மட்டுமே அனுப்புவேன். படத்தை அனுப்ப மாட்டேன்.",
+    hi: "मैं आपका सवाल और स्क्रीन के शब्द भेजूँगा। तस्वीर नहीं भेजूँगा।",
+  },
+  sendWordsLabel: {
+    en: "Words on screen",
+    ta: "திரையில் உள்ள சொற்கள்",
+    hi: "स्क्रीन पर शब्द",
+  },
+  aiHelpUnavailable: {
+    en: "AI help is not available right now.",
+    ta: "AI உதவி இப்போது கிடைக்கவில்லை.",
+    hi: "AI मदद अभी उपलब्ध नहीं है।",
+  },
+  connectFamilyFirst: {
+    en: "Connect your family first",
+    ta: "முதலில் உங்கள் குடும்பத்தை இணையுங்கள்",
+    hi: "पहले अपने परिवार को जोड़ें",
+  },
+  paymentButtonWarning: {
+    en: "This is a payment button. Check the amount first. Ask your family if you are not sure.",
+    ta: "இது பணம் செலுத்தும் பொத்தான். முதலில் தொகையைச் சரிபாருங்கள். சந்தேகம் இருந்தால் குடும்பத்தாரிடம் கேளுங்கள்.",
+    hi: "यह पेमेंट बटन है। पहले रकम जाँच लें। पक्का न हो तो अपने परिवार से पूछें।",
+  },
+  orChooseTaskPrompt: {
+    en: "Or pick a guide:",
+    ta: "அல்லது ஒரு வழிகாட்டியைத் தேர்ந்தெடுக்கவும்:",
+    hi: "या कोई गाइड चुनें:",
+  },
+  startGuideBtn: {
+    en: "Start",
+    ta: "தொடங்கு",
+    hi: "शुरू करें",
+  },
+  screenWordsNone: {
+    en: "(no words read)",
+    ta: "(சொற்கள் எதுவும் கிடைக்கவில்லை)",
+    hi: "(कोई शब्द नहीं पढ़े गए)",
+  },
+  cannotHearMic: {
+    en: "I didn't hear anything. Please tap the mic and speak clearly.",
+    ta: "எதுவும் கேட்கவில்லை. மைக்கைத் தட்டி தெளிவாகப் பேசுங்கள்.",
+    hi: "कुछ सुनाई नहीं दिया। कृपया माइक दबाकर साफ़ बोलिए।",
+  },
+  tellWhatYouSeeBtn: {
+    en: "Tell me what you see",
+    ta: "திரையில் என்ன தெரிகிறது என்று சொல்",
+    hi: "स्क्रीन पर क्या दिख रहा है बताओ",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {
@@ -370,4 +465,22 @@ export function formatScreenConfirmReply(
     return `समझ गया, आप अभी ${screenName} पर हैं। ${stepInstruction}`;
   }
   return `Got it, you are on the ${screenName}. ${stepInstruction}`;
+}
+
+/**
+ * Formats the auto-detected app suggestion shown on /screen when OCR words
+ * clearly match one of the available guides.
+ */
+export function formatScreenGuideSuggestion(
+  lang: Lang,
+  appName: string,
+  taskTitle: string
+): string {
+  if (lang === "ta") {
+    return `இது ${appName} போலத் தெரிகிறது. ${taskTitle}?`;
+  }
+  if (lang === "hi") {
+    return `यह ${appName} जैसा लग रहा है। ${taskTitle}?`;
+  }
+  return `This looks like ${appName}. ${taskTitle}?`;
 }

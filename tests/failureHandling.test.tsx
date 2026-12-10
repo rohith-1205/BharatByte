@@ -64,13 +64,13 @@ describe("Failure handling", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send typed message" }));
 
     expect(
-      await screen.findByText(/Tap the location name at the very top/i)
+      await screen.findByText(/Tap your address name at the very top/i)
     ).toBeInTheDocument();
 
     // Tap Done button from text fallback bar -> advances step
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(
-      await screen.findByText(/Tap 'Add address' below the saved addresses/i)
+      await screen.findByText(/Tap 'Add New Address' near the top/i)
     ).toBeInTheDocument();
   });
 

@@ -1,7 +1,7 @@
 {
   "app_id": "whatsapp",
   "guide_id": "whatsapp_video_call",
-  "guide_version": "1.0",
+  "guide_version": "1.1",
   "title": {
     "en": "Make a WhatsApp Video Call",
     "ta": "WhatsApp வீடியோ கால் செய்வது எப்படி",
@@ -23,7 +23,7 @@
       "step_id": "step_01",
       "screen": "wa_chats",
       "target": "chat_row_amma",
-      "target_words": ["Amma"],
+      "target_words": [],
       "instruction_text": {
         "en": "Open the chat of the person you want to call, such as 'Amma'. Tell me when it's done, or tell me what you see.",
         "ta": "நீங்கள் பேச விரும்பும் நபரின் 'Amma' சேட்டைத் தட்டித் திறக்கவும். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
@@ -36,9 +36,9 @@
       },
       "expected_screen_keywords": [
         "Chats",
-        "Amma",
-        "Ramesh",
-        "WhatsApp",
+        "Calls",
+        "Updates",
+        "Communities",
         "Search"
       ],
       "completion_signal": "user_says_done",
@@ -60,11 +60,12 @@
         "hi": "ऊपर दाईं तरफ वीडियो कैमरा आइकन दबाएँ।"
       },
       "expected_screen_keywords": [
-        "Amma",
-        "Video",
-        "Call",
         "Type a message",
-        "Online"
+        "Message",
+        "online",
+        "last seen",
+        "Video",
+        "Call"
       ],
       "completion_signal": "user_says_done",
       "next_step": "step_03"
@@ -113,8 +114,7 @@
         "Calling",
         "Ringing",
         "End",
-        "Mute",
-        "Amma"
+        "Mute"
       ],
       "completion_signal": "user_says_done",
       "next_step": null
