@@ -5,6 +5,10 @@
  */
 import { detectCommand, type Command } from "@/lib/commands";
 import {
+  isPlausibleGuideStart,
+  MIN_LLM_START_CONFIDENCE,
+} from "@/lib/guideGuard";
+import {
   getAllGuides,
   getGuideById,
   getStep,
@@ -508,7 +512,8 @@ function executeCommand(
 export function buildGuideSummaries(lang: Lang): GuideSummary[] {
   return getAllGuides().map((guide) => ({
     guide_id: guide.guide_id,
-    title: guide.title[lang],
+    title: guide.title[lang] ?? guide.title.en ?? "",
+    start_phrases: guide.start_phrases,
     steps: guide.steps.map((step) => ({
       step_id: step.step_id,
       screen: step.screen,
@@ -828,11 +833,13 @@ export function handleUtterance(
 
 /**
  * Applies a validated LLM classification result strictly onto fixed JSON guides and commands.
- * Returns null if confidence < 0.6, validation fails, or referenced guide/step does not exist.
+ * Requires confidence >= 0.75 and an utterance anchor match (isPlausibleGuideStart)
+ * before starting any guide from start_task; rejects low-confidence or ungrounded matches.
  */
 export function applyLlmInterpretation(
   stateAfterRules: EngineState,
-  rawOutput: unknown
+  rawOutput: unknown,
+  rawText = ""
 ): EngineResult | null {
   const parsed = InterpretOutputSchema.safeParse(rawOutput);
   if (!parsed.success) return null;
@@ -845,8 +852,10 @@ export function applyLlmInterpretation(
   const { lang } = stateAfterRules;
 
   if (data.intent === "start_task" && data.guide_id) {
+    if (data.confidence < MIN_LLM_START_CONFIDENCE) return null;
     const guide = getGuideById(data.guide_id);
     if (!guide) return null;
+    if (!isPlausibleGuideStart(rawText, guide)) return null;
 
     const guideLang = effectiveGuideLang(guide, lang);
     const firstStep = getStepAt(guide, 0);
@@ -954,7 +963,11 @@ export async function handleUtteranceWithAssist(
     });
 
     if (llmOutput) {
-      const applied = applyLlmInterpretation(ruleResult.state, llmOutput);
+      const applied = applyLlmInterpretation(
+        ruleResult.state,
+        llmOutput,
+        safeText
+      );
       if (applied) {
         return applied;
       }

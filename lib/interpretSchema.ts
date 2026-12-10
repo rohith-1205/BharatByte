@@ -25,6 +25,7 @@ export interface GuideStepSummary {
 export interface GuideSummary {
   guide_id: string;
   title: string;
+  start_phrases?: string[];
   steps: GuideStepSummary[];
 }
 

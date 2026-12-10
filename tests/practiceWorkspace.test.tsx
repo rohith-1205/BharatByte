@@ -109,7 +109,7 @@ describe("Practice screens workspace", () => {
       screen.getByRole("button", { name: "Open BharatByte voice helper" })
     );
     speechMocks.listenOnce.mockResolvedValueOnce({
-      text: "I need to reach Apollo hospital",
+      text: "I need a ride to reach Apollo hospital",
       confidence: 0.95,
     });
     fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));

@@ -151,11 +151,11 @@ describe("Optional LLM interpretation", () => {
     expect(longRes.status).toBe(413);
   });
 
-  it("uses valid LLM result (>=0.6), ignores invalid/unknown/low-confidence, and runs safety before LLM", async () => {
-    // 1. Valid start_task (>= 0.6) used and marked usedAiAssist: true
+  it("uses valid LLM result (>=0.75 + anchor), rejects unanchored/low-confidence start_task, and runs safety before LLM", async () => {
+    // 1. Valid anchored start_task (>= 0.75 + 'ride' anchor) used and marked usedAiAssist: true
     const validRes = await handleUtteranceWithAssist(
       createInitialState("en"),
-      "I need to reach Apollo hospital",
+      "I need a ride to reach Apollo hospital",
       0.95,
       null,
       async () => ({
@@ -169,6 +169,24 @@ describe("Optional LLM interpretation", () => {
     expect(validRes.usedAiAssist).toBe(true);
     expect(validRes.state.guideId).toBe("uber_book_ride");
     expect(validRes.screen).toBe("uber_home");
+
+    // 1b. Unanchored LLM start_task is rejected even with high confidence
+    const unanchored = await handleUtteranceWithAssist(
+      createInitialState("en"),
+      "I need to reach Apollo hospital",
+      0.95,
+      null,
+      async () => ({
+        intent: "start_task",
+        guide_id: "uber_book_ride",
+        command: null,
+        matched_step_id: null,
+        confidence: 0.9,
+      })
+    );
+    expect(unanchored.usedAiAssist).toBe(false);
+    expect(unanchored.state.mode).toBe("idle");
+    expect(unanchored.state.guideId).toBeNull();
 
     // 2. Low confidence (< 0.6) ignored -> keeps rule-based clarify reply
     const lowConfRes = await handleUtteranceWithAssist(
