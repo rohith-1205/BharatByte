@@ -2,14 +2,14 @@
  * "My family" sheet for the elder's phone.
  * Displays the connected family name, "Connected since <date>", and up to 5
  * server-backed contacts (stored in React memory only, cleared immediately on revoke),
- * each with large one-tap "Call" (tel:) and "WhatsApp" (wa.me) buttons.
+ * each with large one-tap "Call" (tel:) and "WhatsApp" (wa.me) buttons, plus a
+ * "Tell my family" shortcut and a confirmed "Disconnect from family".
  */
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Link2, MessageCircle, Phone, Unlink, Users, X } from "lucide-react";
-import { motion } from "framer-motion";
+import { Badge, Button, Sheet } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { unpairElder } from "@/lib/elderClient";
 import { MESSAGES } from "@/lib/messages";
@@ -25,6 +25,8 @@ interface MyFamilySheetProps {
   contacts: FamilyContactView[];
   onClose: () => void;
   onDisconnected?: () => void;
+  /** Optional "Tell my family" shortcut (closes the sheet first). */
+  onTellFamily?: () => void;
 }
 
 function formatConnectedDate(iso: string | null): string | null {
@@ -49,6 +51,7 @@ export function MyFamilySheet({
   contacts,
   onClose,
   onDisconnected,
+  onTellFamily,
 }: MyFamilySheetProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
@@ -81,127 +84,101 @@ export function MyFamilySheet({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={MESSAGES.myFamilyTitle[lang]}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#FFF8EE]/95 px-4 py-6"
+    <Sheet
+      title={MESSAGES.myFamilyTitle[lang]}
+      closeLabel={MESSAGES.closeBtn[lang]}
+      onClose={onClose}
     >
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mx-auto w-full max-w-xl space-y-5 rounded-3xl border-4 border-[#2B3A8F] bg-white p-6 text-[#1A1F36] shadow-2xl"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Users className="h-8 w-8 text-[#2B3A8F]" aria-hidden="true" />
-            <h2 className="text-[28px] font-extrabold text-[#2B3A8F]">
-              {MESSAGES.myFamilyTitle[lang]}
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={MESSAGES.closeBtn[lang]}
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-[#2B3A8F]/25 bg-[#FFF8EE] px-4 py-2 text-[20px] font-extrabold text-[#2B3A8F]"
-          >
-            <X className="h-6 w-6 shrink-0" aria-hidden="true" />
-            <span>{MESSAGES.closeBtn[lang]}</span>
-          </button>
-        </div>
-
+      <div className="space-y-5 text-ink">
         {!paired ? (
-          <div className="space-y-4 rounded-2xl border-2 border-[#F28C28] bg-[#FFF8EE] p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex rounded-full bg-[#E2E8F0] px-3.5 py-1 text-[15px] font-extrabold text-[#334155]">
-                {MESSAGES.notConnectedStatusPill[lang]}
-              </span>
-            </div>
-            <p className="text-[22px] font-extrabold text-[#1A1F36]">
-              {MESSAGES.notConnectedTitle[lang]}
-            </p>
-            <p className="text-[18px] font-medium text-[#3B4256]">
-              {MESSAGES.notConnectedBody[lang]}
-            </p>
-            <Link
+          <div className="space-y-4">
+            <Badge tone="neutral" icon={Unlink}>
+              {MESSAGES.notConnectedStatusPill[lang]}
+            </Badge>
+            <p className="type-section font-bold">{MESSAGES.notConnectedTitle[lang]}</p>
+            <p className="type-body text-muted">{MESSAGES.notConnectedBody[lang]}</p>
+            <Button
               href="/connect"
               aria-label={MESSAGES.connectBtn[lang]}
-              className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[20px] font-extrabold text-white"
+              variant="primary"
+              size="elder"
+              icon={Link2}
+              fullWidth
             >
-              <Link2 className="h-6 w-6" aria-hidden="true" />
-              <span>{MESSAGES.connectBtn[lang]}</span>
-            </Link>
+              {MESSAGES.connectBtn[lang]}
+            </Button>
           </div>
         ) : (
           <>
-            <div className="rounded-2xl border-2 border-[#0E9F8E]/30 bg-[#E6FBF7] px-4 py-3">
+            {/* Who this phone is connected to */}
+            <div className="space-y-1 rounded-card border border-line bg-page p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[22px] font-extrabold text-[#065E53]">
+                <p className="type-section font-bold">
                   {familyName || MESSAGES.myFamilyTitle[lang]}
                 </p>
-                <span className="inline-flex rounded-full bg-[#0E9F8E] px-3 py-0.5 text-[14px] font-extrabold text-white">
-                  {MESSAGES.connectedStatusPill[lang]}
-                </span>
+                <Badge tone="success">{MESSAGES.connectedStatusPill[lang]}</Badge>
               </div>
               {formattedDate && (
-                <p className="mt-0.5 text-[18px] font-semibold text-[#065E53]">
+                <p className="type-body text-muted">
                   {MESSAGES.connectedSincePrefix[lang]} {formattedDate}
                 </p>
               )}
             </div>
 
+            {onTellFamily && (
+              <Button
+                variant="primary"
+                size="elder"
+                icon={Users}
+                aria-label="Tell my family"
+                fullWidth
+                onClick={() => {
+                  onClose();
+                  onTellFamily();
+                }}
+              >
+                {MESSAGES.tellMyFamilyBtn[lang]}
+              </Button>
+            )}
+
             {contacts.length === 0 ? (
-              <p className="rounded-2xl border border-[#E5DAC5] bg-[#FFF8EE] p-5 text-[20px] font-semibold text-[#3B4256]">
+              <p className="type-body rounded-card border border-line bg-page p-4 text-muted">
                 {MESSAGES.noFamilyContactsYet[lang]}
               </p>
             ) : (
-              <ul className="space-y-4">
+              <ul className="space-y-3">
                 {contacts.map((contact) => (
-                  <li
-                    key={contact.id}
-                    className="space-y-3 rounded-3xl border-2 border-[#2B3A8F]/20 bg-[#FFF8EE] p-5 shadow-sm"
-                  >
-                    <div>
+                  <li key={contact.id} className="space-y-3 rounded-card border border-line bg-surface p-4">
+                    <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-[24px] font-extrabold text-[#1A1F36]">
-                          {contact.name}
-                        </p>
-                        {contact.relation && (
-                          <span className="rounded-full bg-[#2B3A8F] px-3.5 py-0.5 text-[16px] font-extrabold text-white">
-                            {contact.relation}
-                          </span>
-                        )}
+                        <p className="type-section font-bold">{contact.name}</p>
+                        {contact.relation && <Badge tone="primary">{contact.relation}</Badge>}
                       </div>
-                      <p className="mt-1 text-[18px] font-bold text-[#2B3A8F]">
+                      <p className="type-body tabular-nums text-muted">
                         {formatPhoneForDisplay(contact.phone)}
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <a
+                      <Button
                         href={telHref(contact.phone)}
                         aria-label={`${MESSAGES.callBtn[lang]} ${contact.name}`}
-                        className="inline-flex min-h-[60px] items-center justify-center gap-2.5 rounded-2xl bg-[#0E9F8E] px-5 py-3 text-[20px] font-extrabold text-[#062B27] shadow-sm"
+                        variant="secondary"
+                        size="elder"
+                        icon={Phone}
                       >
-                        <Phone className="h-6 w-6 shrink-0" aria-hidden="true" />
-                        <span>{MESSAGES.callBtn[lang]}</span>
-                      </a>
-
+                        {MESSAGES.callBtn[lang]}
+                      </Button>
                       {contact.whatsapp && (
-                        <a
+                        <Button
                           href={waHref(contact.phone)}
-                          target="_blank"
-                          rel="noopener noreferrer"
                           aria-label={`${MESSAGES.whatsappBtn[lang]} ${contact.name}`}
-                          className="inline-flex min-h-[60px] items-center justify-center gap-2.5 rounded-2xl border-2 border-[#0E9F8E] bg-white px-5 py-3 text-[20px] font-extrabold text-[#065E53] shadow-sm"
+                          variant="secondary"
+                          size="elder"
+                          icon={MessageCircle}
                         >
-                          <MessageCircle
-                            className="h-6 w-6 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>{MESSAGES.whatsappBtn[lang]}</span>
-                        </a>
+                          {MESSAGES.whatsappBtn[lang]}
+                        </Button>
                       )}
                     </div>
                   </li>
@@ -209,57 +186,59 @@ export function MyFamilySheet({
               </ul>
             )}
 
-            <div className="border-t-2 border-[#E5DAC5] pt-4">
+            {/* Disconnecting is rare, so it sits last and asks first */}
+            <div className="border-t border-line pt-4">
               {!confirmOpen ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmOpen(true)}
+                <Button
+                  variant="ghost"
+                  size="elder"
+                  icon={Unlink}
                   aria-label={MESSAGES.disconnectFromFamilyBtn[lang]}
-                  className="inline-flex min-h-[60px] w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D7263D] bg-white px-5 py-3 text-[20px] font-extrabold text-[#D7263D] transition hover:bg-[#D7263D]/5"
+                  fullWidth
+                  onClick={() => setConfirmOpen(true)}
+                  className="text-danger-ink hover:bg-danger-soft"
                 >
-                  <Unlink className="h-6 w-6 shrink-0" aria-hidden="true" />
-                  <span>{MESSAGES.disconnectFromFamilyBtn[lang]}</span>
-                </button>
+                  {MESSAGES.disconnectFromFamilyBtn[lang]}
+                </Button>
               ) : (
                 <div
                   role="alertdialog"
                   aria-label={MESSAGES.disconnectConfirmTitle[lang]}
-                  className="space-y-4 rounded-2xl border-2 border-[#D7263D] bg-[#FFF8EE] p-5"
+                  className="space-y-4 rounded-card border border-danger/40 bg-danger-soft p-4"
                 >
-                  <p className="text-[22px] font-extrabold text-[#D7263D]">
+                  <p className="type-section font-bold text-danger-ink">
                     {MESSAGES.disconnectConfirmTitle[lang]}
                   </p>
-                  <p className="text-[18px] font-semibold text-[#1A1F36]">
-                    {MESSAGES.disconnectConfirmBody[lang]}
-                  </p>
+                  <p className="type-body">{MESSAGES.disconnectConfirmBody[lang]}</p>
                   {disconnectError && (
-                    <p
-                      role="alert"
-                      className="text-[17px] font-bold text-[#D7263D]"
-                    >
+                    <p role="alert" className="type-body font-bold text-danger-ink">
                       {disconnectError}
                     </p>
                   )}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="elder"
+                      icon={X}
                       disabled={disconnecting}
-                      onClick={() => setConfirmOpen(false)}
                       aria-label={MESSAGES.cancelBtn[lang]}
-                      className="inline-flex min-h-[60px] items-center justify-center rounded-2xl border-2 border-[#2B3A8F]/25 bg-white px-4 py-3 text-[19px] font-bold text-[#1A1F36]"
+                      onClick={() => setConfirmOpen(false)}
                     >
                       {MESSAGES.cancelBtn[lang]}
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       disabled={disconnecting}
                       onClick={() => void handleConfirmDisconnect()}
                       aria-label={MESSAGES.disconnectConfirmBtn[lang]}
-                      className="inline-flex min-h-[60px] items-center justify-center rounded-2xl bg-[#D7263D] px-4 py-3 text-[19px] font-extrabold text-white"
+                      className="inline-flex min-h-16 items-center justify-center gap-2 rounded-control border border-danger bg-danger px-4 py-3 text-[calc(20px*var(--text-scale))] font-bold text-white transition-colors duration-150 ease-calm hover:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {disconnecting
-                        ? MESSAGES.disconnectingBtn[lang]
-                        : MESSAGES.disconnectConfirmBtn[lang]}
+                      <Unlink className="h-6 w-6 shrink-0" aria-hidden="true" />
+                      <span>
+                        {disconnecting
+                          ? MESSAGES.disconnectingBtn[lang]
+                          : MESSAGES.disconnectConfirmBtn[lang]}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -267,7 +246,7 @@ export function MyFamilySheet({
             </div>
           </>
         )}
-      </motion.div>
-    </div>
+      </div>
+    </Sheet>
   );
 }

@@ -56,20 +56,20 @@ export function PilotConsent({
       role="dialog"
       aria-modal="true"
       aria-label={CONSENT_COPY.title[lang]}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1F36]/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
     >
-      <div className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl border-4 border-indigo bg-cream p-6 text-[#1A1F36] shadow-2xl">
+      <div className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-primary bg-page p-6 text-ink shadow-soft">
         <div className="flex items-center gap-3">
-          <ShieldCheck className="h-8 w-8 shrink-0 text-indigo" aria-hidden="true" />
-          <h2 className="text-[26px] font-extrabold text-indigo">
+          <ShieldCheck className="h-8 w-8 shrink-0 text-primary" aria-hidden="true" />
+          <h2 className="text-[26px] font-bold text-primary">
             {CONSENT_COPY.title[lang]}
           </h2>
         </div>
 
-        <div className="space-y-3 rounded-2xl border-2 border-indigo/15 bg-white p-4 text-[18px] leading-relaxed">
+        <div className="space-y-3 rounded-control border border-primary/15 bg-surface p-4 text-[18px] leading-relaxed">
           <p className="font-medium">{CONSENT_COPY.measure[lang]}</p>
-          <p className="font-bold text-indigo">{CONSENT_COPY.privacy[lang]}</p>
-          <p className="font-semibold text-[#0A6E62]">
+          <p className="font-bold text-primary">{CONSENT_COPY.privacy[lang]}</p>
+          <p className="font-medium text-success-ink">
             {CONSENT_COPY.noRealMoney[lang]}
           </p>
         </div>
@@ -78,7 +78,7 @@ export function PilotConsent({
           <button
             type="button"
             onClick={onAgree}
-            className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-teal px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow"
+            className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft hover:bg-primary-hover"
           >
             <Check className="h-6 w-6" aria-hidden="true" />
             <span>I agree</span>
@@ -87,7 +87,7 @@ export function PilotConsent({
           <button
             type="button"
             onClick={onDecline}
-            className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-indigo/30 bg-white px-5 py-3 text-[18px] font-bold text-[#1A1F36]"
+            className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary/30 bg-surface px-5 py-3 text-[18px] font-bold text-ink"
           >
             <X className="h-6 w-6" aria-hidden="true" />
             <span>No thanks</span>

@@ -355,9 +355,11 @@ describe("One-tap Family Calling & Contacts UI", () => {
     );
 
     render(<FamilyPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Contacts" }));
     expect(
       await screen.findByText(/Only Amma's paired phone can see these numbers./)
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Parents" }));
 
     // One-tap Save to account migrates legacy browser phone and removes localStorage copy
     fireEvent.click(
@@ -372,6 +374,7 @@ describe("One-tap Family Calling & Contacts UI", () => {
     );
 
     // Add family contact via form
+    fireEvent.click(screen.getByRole("button", { name: "Contacts" }));
     fireEvent.click(screen.getByRole("button", { name: "Add family contact" }));
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Rajan" },

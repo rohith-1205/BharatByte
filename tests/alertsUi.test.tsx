@@ -3,7 +3,7 @@
  * and Family /family live Alerts polling, vibration, page title, "Got it", visibility pause, and local Call links.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -292,6 +292,7 @@ describe("Elder & Family Alerts UI", () => {
     expect(document.title).toBe("(1) BharatByte Family");
 
     // Server-backed elder phone with consent enables Call Amma tel: links on card and alert row
+    fireEvent.click(screen.getByRole("button", { name: "Parents" }));
     const phoneInput = screen.getByLabelText("Amma's phone number");
     fireEvent.change(phoneInput, { target: { value: "+91 98765 43210" } });
     fireEvent.click(
@@ -304,9 +305,18 @@ describe("Elder & Family Alerts UI", () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    const callLinks = screen.getAllByRole("link", { name: "Call Amma" });
-    expect(callLinks.length).toBeGreaterThanOrEqual(2);
-    for (const link of callLinks) {
+    // Parent card (Parents section)
+    expect(screen.getByRole("link", { name: "Call Amma" })).toHaveAttribute(
+      "href",
+      "tel:+919876543210"
+    );
+    // Alert row (Overview section)
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    const alertCallLinks = within(
+      screen.getByRole("region", { name: "Family alerts" })
+    ).getAllByRole("link", { name: "Call Amma" });
+    expect(alertCallLinks.length).toBeGreaterThanOrEqual(1);
+    for (const link of alertCallLinks) {
       expect(link).toHaveAttribute("href", "tel:+919876543210");
     }
 

@@ -80,10 +80,10 @@ export function TranscriptPanel({
       aria-label="Conversation transcript"
       className="bb-card flex w-full flex-col"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DAC5] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex items-center gap-3">
-          <MessageSquare className="h-7 w-7 text-indigo" aria-hidden="true" />
-          <h2 className="type-section text-indigo">Live Conversation</h2>
+          <MessageSquare className="h-7 w-7 text-primary" aria-hidden="true" />
+          <h2 className="type-section text-primary">Live Conversation</h2>
         </div>
 
         <button
@@ -91,9 +91,9 @@ export function TranscriptPanel({
           onClick={() => setShowUnderHood((prev) => !prev)}
           aria-pressed={showUnderHood}
           aria-label="Toggle under the hood trace"
-          className={`type-chip inline-flex min-h-[48px] items-center gap-2 rounded-2xl border px-4 py-2 font-extrabold transition ${showUnderHood
-              ? "border-indigo bg-indigo text-white shadow-sm"
-              : "border-[#E5DAC5] bg-cream text-indigo hover:border-indigo"
+          className={`type-chip inline-flex min-h-[48px] items-center gap-2 rounded-control border px-4 py-2 font-bold transition-colors ${showUnderHood
+              ? "border-primary bg-primary text-white shadow-soft"
+              : "border-line bg-page text-primary hover:border-primary"
             }`}
         >
           <Cpu className="h-5 w-5" aria-hidden="true" />
@@ -103,7 +103,7 @@ export function TranscriptPanel({
 
       {entries.length === 0 ? (
         <div className="mt-6 space-y-4">
-          <p className="type-body font-medium text-[#1A1F36]/85">
+          <p className="type-body font-medium text-ink/85">
             Tap the orange bubble on the phone, or try one of these phrases:
           </p>
           <div className="flex flex-wrap gap-2">
@@ -113,7 +113,7 @@ export function TranscriptPanel({
                 type="button"
                 onClick={() => onExampleClick?.(phrase)}
                 aria-label={`Try phrase: ${phrase}`}
-                className="type-body inline-flex min-h-[56px] items-center rounded-2xl border border-[#E5DAC5] bg-cream px-4 py-2 font-bold text-indigo transition hover:border-indigo hover:bg-indigo hover:text-white"
+                className="type-body inline-flex min-h-[60px] items-center rounded-control border border-line bg-page px-4 py-2 font-bold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-white"
               >
                 {phrase}
               </button>
@@ -136,12 +136,12 @@ export function TranscriptPanel({
               (entry.lang !== "en" || isUser);
 
             const bubbleStyle = isUser
-              ? "border-[#E8B878] bg-cream text-[#1A1F36]"
+              ? "border-accent bg-page text-ink"
               : isSafety
-                ? "border-2 border-rose bg-[#FFF1F3] text-[#1A1F36]"
+                ? "border-2 border-danger bg-danger-soft text-ink"
                 : isSuccess
-                  ? "border-teal bg-teal/15 text-[#062B27]"
-                  : "border-[#DCE2FA] bg-[#F4F6FF] text-[#1A1F36]";
+                  ? "border-success bg-success/15 text-success-ink"
+                  : "border-primary-soft bg-primary-soft text-ink";
 
             return (
               <motion.li
@@ -155,7 +155,7 @@ export function TranscriptPanel({
                   className={`w-full max-w-[92%] rounded-[16px] border p-4 ${bubbleStyle}`}
                 >
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <span className="type-body inline-flex items-center gap-2 font-extrabold text-indigo">
+                    <span className="type-body inline-flex items-center gap-2 font-bold text-primary">
                       {!isUser && <BharatByteMark className="h-6 w-6" />}
                       <span>
                         {isUser ? "You said" : "BharatByte"}
@@ -164,11 +164,11 @@ export function TranscriptPanel({
 
                     <div className="flex flex-wrap items-center gap-2">
                       {!isUser && entry.usedAiAssist && (
-                        <span className="type-meta rounded-full bg-saffron/30 px-2.5 py-0.5 font-extrabold text-[#1A1F36]">
+                        <span className="type-meta rounded-full bg-accent/30 px-2.5 py-0.5 font-bold text-ink">
                           AI assist
                         </span>
                       )}
-                      <span className="type-chip rounded-full border border-[#E5DAC5] bg-white px-3 py-0.5 font-bold text-[#1A1F36]">
+                      <span className="type-chip rounded-full border border-line bg-surface px-3 py-0.5 font-bold text-ink">
                         {LANG_LABEL[entry.lang]}
                       </span>
                     </div>
@@ -179,7 +179,7 @@ export function TranscriptPanel({
                   </p>
 
                   {showSubtitle && (
-                    <p className="type-meta mt-1 font-medium text-[#475569]">
+                    <p className="type-meta mt-1 font-medium text-muted">
                       {entry.englishSubtitle}
                     </p>
                   )}
@@ -187,15 +187,15 @@ export function TranscriptPanel({
                   {showUnderHood && !isUser && entry.trace && (
                     <div
                       aria-label="Turn decision pipeline"
-                      className="type-meta mt-3 rounded-xl border border-[#E5DAC5] bg-white/95 px-3 py-2 font-semibold text-[#1A1F36]"
+                      className="type-meta mt-3 rounded-control border border-line bg-white/95 px-3 py-2 font-medium text-ink"
                     >
-                      <span className="text-indigo">Heard (redacted):</span>{" "}
+                      <span className="text-primary">Heard (redacted):</span>{" "}
                       {entry.trace.heardRedacted} {" -> "}
-                      <span className="text-indigo">Safety check:</span>{" "}
+                      <span className="text-primary">Safety check:</span>{" "}
                       {entry.trace.safetyStatus} {" -> "}
-                      <span className="text-indigo">Matched:</span>{" "}
+                      <span className="text-primary">Matched:</span>{" "}
                       {entry.trace.matchedLabel} {" -> "}
-                      <span className="text-indigo">Source:</span>{" "}
+                      <span className="text-primary">Source:</span>{" "}
                       {entry.trace.source}
                     </div>
                   )}

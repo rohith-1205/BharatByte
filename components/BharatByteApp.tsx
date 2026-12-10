@@ -15,10 +15,10 @@ import { AnimatePresence, MotionConfig } from "framer-motion";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomSheet } from "@/components/BottomSheet";
 import { CallConfirmCard } from "@/components/CallConfirmCard";
+import { ElderBottomNav } from "@/components/ElderBottomNav";
 import { ElderHome } from "@/components/ElderHome";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
 import { HelperBubble } from "@/components/HelperBubble";
-import { HomeSidePanel } from "@/components/HomeSidePanel";
 import { MyFamilySheet } from "@/components/MyFamilySheet";
 import { Onboarding } from "@/components/Onboarding";
 import { PhoneFrame } from "@/components/PhoneFrame";
@@ -28,7 +28,6 @@ import { ObserverNotesForm } from "@/components/ObserverNotesForm";
 import { SafetyCard } from "@/components/SafetyCard";
 import { ScreenHelp } from "@/components/ScreenHelp";
 import { Settings } from "@/components/Settings";
-import { SiteFooter } from "@/components/SiteFooter";
 import { SpeechDebugPanel } from "@/components/SpeechDebugPanel";
 import { SuccessCard } from "@/components/SuccessCard";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
@@ -1358,7 +1357,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-cream text-[#1A1F36]">
+      <div className="min-h-screen bg-page text-ink">
         {onboardingOpen && (
           <Onboarding
             initialPrefs={prefs}
@@ -1434,28 +1433,26 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
         <AppHeader
           lang={engineState.lang}
-          paired={paired}
-          onOpenMyFamily={handleOpenMyFamily}
+          connectedFamilyName={paired ? connectedFamilyName : null}
           onSelectLang={applyLanguage}
-          onOpenSettings={() => setSettingsOpen(true)}
         />
 
         {isPractice ? (
-          <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6">
+          <main className="pb-bottom-nav mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6">
             {/* Practice page heading */}
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <div className="space-y-1">
-                <h1 className="text-[calc(30px*var(--text-scale))] font-extrabold tracking-tight text-indigo">
+                <h1 className="text-[calc(30px*var(--text-scale))] font-bold tracking-tight text-primary">
                   Practice screens
                 </h1>
-                <p className="type-body font-medium text-[#334155]">
+                <p className="type-body font-medium text-muted">
                   Simulated app screens for trying BharatByte safely. No real
                   accounts are used.
                 </p>
               </div>
               <Link
                 href="/"
-                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo bg-white px-4 py-2 text-[18px] font-bold text-indigo hover:bg-cream"
+                className="inline-flex min-h-[60px] items-center gap-2 rounded-control border border-primary bg-surface px-4 py-2 text-[18px] font-bold text-primary hover:bg-page"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 <span>Back to home</span>
@@ -1601,14 +1598,14 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 {!speechSupported && (
                   <section
                     aria-label="Browser voice notice"
-                    className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+                    className="space-y-3 rounded-card border border-line bg-surface p-5 shadow-soft"
                   >
                     <div className="flex items-start gap-3">
                       <Info
-                        className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                        className="mt-1 h-7 w-7 shrink-0 text-primary"
                         aria-hidden="true"
                       />
-                      <p className="text-[20px] font-bold text-[#1A1F36]">
+                      <p className="text-[20px] font-bold text-ink">
                         Voice works best in Google Chrome. You can still type below.
                       </p>
                     </div>
@@ -1629,18 +1626,18 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 {micDenied && (
                   <section
                     aria-label="Microphone permission help"
-                    className="space-y-3 rounded-3xl border-2 border-saffron bg-white p-5 shadow"
+                    className="space-y-3 rounded-card border border-line bg-surface p-5 shadow-soft"
                   >
                     <div className="flex items-start gap-3">
                       <MicOff
-                        className="mt-1 h-7 w-7 shrink-0 text-indigo"
+                        className="mt-1 h-7 w-7 shrink-0 text-primary"
                         aria-hidden="true"
                       />
                       <div className="space-y-1 text-[18px]">
-                        <p className="font-extrabold text-indigo">
+                        <p className="font-bold text-primary">
                           Microphone access is turned off
                         </p>
-                        <p className="font-medium text-[#1A1F36]">
+                        <p className="font-medium text-ink">
                           To turn it on, tap the lock or microphone icon next to the
                           website address at the top of your browser, choose{" "}
                           <strong>Allow</strong> for Microphone, and try again — or
@@ -1665,7 +1662,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 {missingVoiceNote && !sheetOpen && (
                   <div
                     role="status"
-                    className="rounded-2xl border-2 border-indigo/25 bg-white px-4 py-3 text-[18px] font-semibold text-indigo"
+                    className="rounded-control border border-primary/25 bg-surface px-4 py-3 text-[18px] font-medium text-primary"
                   >
                     {missingVoiceNote}
                   </div>
@@ -1691,10 +1688,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             </div>
           </main>
         ) : (
-          <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+          <main className="pb-bottom-nav mx-auto w-full max-w-[560px] px-4 py-6">
             <h1 className="sr-only">BharatByte</h1>
 
-            <div className="mx-auto w-full max-w-3xl space-y-6">
+            <div className="w-full space-y-6">
               {pilotSession && (
                 <PilotStatusBar
                   participantCode={pilotSession.participantCode}
@@ -1704,7 +1701,6 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
               <ElderHome
                 lang={engineState.lang}
-                connectedFamilyName={connectedFamilyName}
                 mode={engineState.mode}
                 stepIndex={engineState.stepIndex}
                 totalSteps={activeGuide ? activeGuide.steps.length : 0}
@@ -1731,7 +1727,6 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 contacts={paired ? familyContacts : []}
                 pendingCallTarget={pendingCallTarget}
                 onDismissCallConfirm={() => setPendingCallTarget(null)}
-                onOpenMyFamily={handleOpenMyFamily}
                 activeAppName={activeAppName}
                 stepName={activeHandoffStepName}
                 completionMessage={familyCompletionMessage}
@@ -1756,7 +1751,6 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 onEditSubmit={(edited) => void handleEditHeardSubmit(edited)}
                 onSelectGuide={handleSelectGuideChip}
                 onTellFamily={() => void processUtterance("help me", 1.0)}
-                onShowMyScreen={() => screenPickerRef.current?.click()}
                 onWhatCanYouHelpWith={handleWhatCanYouHelpWith}
                 onContinueFromCard={returnToCurrentGuideStep}
                 onFallbackToHandoff={handleSafetyFallbackToHandoff}
@@ -1767,11 +1761,18 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
               {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
             </div>
 
-            <HomeSidePanel />
           </main>
         )}
 
-        <SiteFooter />
+        {/* Practice has its own "Show my screen" inside the helper sheet */}
+        <ElderBottomNav
+          lang={engineState.lang}
+          onShowMyScreen={
+            isPractice ? undefined : () => screenPickerRef.current?.click()
+          }
+          onOpenMyFamily={handleOpenMyFamily}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
 
         <input
           ref={screenPickerRef}
@@ -1793,8 +1794,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             role="dialog"
             aria-modal="true"
             aria-label="On-device screen help dialog"
-            className="fixed inset-0 z-50 overflow-y-auto bg-[#FFF8EE]/95 px-4 py-6"
+            className="fixed inset-0 z-50 overflow-y-auto bg-page px-4 pb-6"
           >
+            {/* Spacer instead of top padding, so the sticky header sits flush at the top. */}
+            <div className="h-6" aria-hidden="true" />
             <ScreenHelp
               imageBlob={screenHelpBlob}
               activeGuide={activeGuide ?? null}
@@ -1993,6 +1996,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           connectedSince={connectedSince}
           contacts={paired ? familyContacts : []}
           onDisconnected={() => clearPairedConnectionState(false)}
+          onTellFamily={() => void processUtterance("help me", 1.0)}
           onClose={() => {
             stopAllAudio();
             setMyFamilyOpen(false);

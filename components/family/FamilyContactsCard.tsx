@@ -14,7 +14,6 @@ import {
   Phone,
   Plus,
   Trash2,
-  Users,
   X,
 } from "lucide-react";
 import {
@@ -26,6 +25,7 @@ import {
   deleteFamilyContact,
   updateFamilyContact,
 } from "@/lib/familyClient";
+import { Badge, Button, EmptyState, Menu } from "@/components/ui";
 import { formatPhoneForDisplay, normalizeIndianPhone } from "@/lib/phone";
 
 interface FamilyContactsCardProps {
@@ -163,92 +163,77 @@ export function FamilyContactsCard({
   return (
     <section
       aria-label="Your family contacts"
-      className="space-y-4 rounded-3xl border-2 border-[#2B3A8F]/20 bg-white p-6 shadow-sm"
+      className="space-y-4 rounded-card border border-line bg-surface p-6 shadow-soft"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <Users className="h-6 w-6 text-[#2B3A8F]" aria-hidden="true" />
-            <h2 className="text-[24px] font-extrabold text-[#2B3A8F]">
-              Your family contacts
-            </h2>
-          </div>
-          <p className="mt-1 text-[16px] font-semibold text-[#065E53]">
+        <div className="space-y-1">
+          <h2 className="text-[20px] font-bold text-ink">Your family contacts</h2>
+          <p className="text-[15px] text-muted">
             Only {elderLabel}&apos;s paired phone can see these numbers.
           </p>
         </div>
 
         {!formOpen && (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            icon={Plus}
             disabled={!canAddMore}
             onClick={openAddForm}
             aria-label="Add family contact"
-            className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-2.5 text-[18px] font-extrabold text-white shadow-sm disabled:opacity-50"
           >
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            <span>{canAddMore ? "Add contact" : "Max 5 saved"}</span>
-          </button>
+            {canAddMore ? "Add contact" : "Max 5 saved"}
+          </Button>
         )}
       </div>
 
       {contacts.length === 0 && !formOpen ? (
-        <p className="rounded-2xl border border-[#E5DAC5] bg-[#FFF8EE] p-4 text-[18px] font-medium text-[#3B4256]">
-          Add up to 5 family phone numbers so {elderLabel} can call or message you
-          in one tap.
-        </p>
+        <EmptyState
+          text={`Add up to 5 family phone numbers so ${elderLabel} can call or message you in one tap.`}
+        />
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line rounded-control border border-line">
           {contacts.map((contact) => (
-            <li
-              key={contact.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2B3A8F]/15 bg-[#FFF8EE]/70 p-4"
-            >
-              <div className="space-y-1">
+            <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[20px] font-extrabold text-[#1A1F36]">
-                    {contact.name}
-                  </span>
+                  <span className="text-[17px] font-bold text-ink">{contact.name}</span>
                   {contact.relation && (
-                    <span className="rounded-full bg-[#2B3A8F]/10 px-3 py-0.5 text-[14px] font-extrabold text-[#2B3A8F]">
+                    <Badge tone="primary" size="sm">
                       {contact.relation}
-                    </span>
+                    </Badge>
                   )}
                   {contact.whatsapp && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0E9F8E]/15 px-3 py-0.5 text-[14px] font-extrabold text-[#065E53]">
-                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>WhatsApp</span>
-                    </span>
+                    <Badge tone="success" size="sm" icon={MessageCircle}>
+                      WhatsApp
+                    </Badge>
                   )}
                 </div>
-                <p className="flex items-center gap-1.5 text-[18px] font-bold text-[#2B3A8F]">
+                <p className="flex items-center gap-1.5 text-[16px] tabular-nums text-muted">
                   <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{formatPhoneForDisplay(contact.phone)}</span>
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => openEditForm(contact)}
-                  aria-label={`Edit contact ${contact.name}`}
-                  className="inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border-2 border-[#2B3A8F]/25 bg-white px-4 py-2 text-[17px] font-extrabold text-[#2B3A8F]"
-                >
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                  <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleDelete(contact)}
-                  aria-label={`Remove contact ${contact.name}`}
-                  className="inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border-2 border-[#D7263D]/30 bg-white px-4 py-2 text-[17px] font-extrabold text-[#D7263D]"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Remove</span>
-                </button>
-              </div>
+              <Menu
+                triggerAriaLabel={`More actions for ${contact.name}`}
+                items={[
+                  {
+                    label: "Edit",
+                    ariaLabel: `Edit contact ${contact.name}`,
+                    icon: Pencil,
+                    disabled: busy,
+                    onSelect: () => openEditForm(contact),
+                  },
+                  {
+                    label: "Remove",
+                    ariaLabel: `Remove contact ${contact.name}`,
+                    icon: Trash2,
+                    tone: "danger",
+                    disabled: busy,
+                    onSelect: () => void handleDelete(contact),
+                  },
+                ]}
+              />
             </li>
           ))}
         </ul>
@@ -257,17 +242,17 @@ export function FamilyContactsCard({
       {formOpen && (
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border-2 border-[#2B3A8F]/25 bg-[#FFF8EE] p-4"
+          className="space-y-4 rounded-control border border-primary/25 bg-page p-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[20px] font-extrabold text-[#2B3A8F]">
+            <h3 className="text-[20px] font-bold text-primary">
               {editingId ? "Edit family contact" : "Add a family contact"}
             </h3>
             <button
               type="button"
               onClick={closeForm}
               aria-label="Cancel contact form"
-              className="inline-flex min-h-[48px] items-center gap-1 rounded-xl border border-[#2B3A8F]/20 bg-white px-3 text-[16px] font-bold text-[#1A1F36]"
+              className="inline-flex min-h-[48px] items-center gap-1 rounded-control border border-primary/20 bg-surface px-3 text-[16px] font-bold text-ink"
             >
               <X className="h-4 w-4" aria-hidden="true" />
               <span>Cancel</span>
@@ -278,7 +263,7 @@ export function FamilyContactsCard({
             <div>
               <label
                 htmlFor="family-contact-name"
-                className="mb-1 block text-[16px] font-extrabold text-[#1A1F36]"
+                className="mb-1 block text-[16px] font-bold text-ink"
               >
                 Name
               </label>
@@ -289,14 +274,14 @@ export function FamilyContactsCard({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Rajan"
-                className="min-h-[56px] w-full rounded-xl border-2 border-[#2B3A8F]/25 bg-white px-3.5 text-[18px]"
+                className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-3.5 text-[18px]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="family-contact-phone"
-                className="mb-1 block text-[16px] font-extrabold text-[#1A1F36]"
+                className="mb-1 block text-[16px] font-bold text-ink"
               >
                 Phone number
               </label>
@@ -307,7 +292,7 @@ export function FamilyContactsCard({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="e.g. 98765 43210"
-                className="min-h-[56px] w-full rounded-xl border-2 border-[#2B3A8F]/25 bg-white px-3.5 text-[18px]"
+                className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-3.5 text-[18px]"
               />
             </div>
           </div>
@@ -315,7 +300,7 @@ export function FamilyContactsCard({
           <div className="space-y-2">
             <label
               htmlFor="family-contact-relation"
-              className="block text-[16px] font-extrabold text-[#1A1F36]"
+              className="block text-[16px] font-bold text-ink"
             >
               Relation (optional)
             </label>
@@ -327,8 +312,8 @@ export function FamilyContactsCard({
                   onClick={() => setRelation(preset)}
                   className={`min-h-[44px] rounded-full border px-3.5 text-[15px] font-bold ${
                     relation === preset
-                      ? "border-[#2B3A8F] bg-[#2B3A8F] text-white"
-                      : "border-[#2B3A8F]/25 bg-white text-[#2B3A8F]"
+                      ? "border-primary bg-primary text-white"
+                      : "border-primary/25 bg-white text-primary"
                   }`}
                 >
                   {preset}
@@ -342,16 +327,16 @@ export function FamilyContactsCard({
               value={relation}
               onChange={(e) => setRelation(e.target.value)}
               placeholder="Son, Daughter, Grandson..."
-              className="min-h-[56px] w-full rounded-xl border-2 border-[#2B3A8F]/25 bg-white px-3.5 text-[18px]"
+              className="min-h-[56px] w-full rounded-control border border-primary/25 bg-surface px-3.5 text-[18px]"
             />
           </div>
 
-          <label className="flex min-h-[56px] cursor-pointer items-center gap-3 text-[18px] font-bold text-[#1A1F36]">
+          <label className="flex min-h-[56px] cursor-pointer items-center gap-3 text-[18px] font-bold text-ink">
             <input
               type="checkbox"
               checked={whatsapp}
               onChange={(e) => setWhatsapp(e.target.checked)}
-              className="h-6 w-6 accent-[#0E9F8E]"
+              className="h-6 w-6 accent-success"
             />
             <span>Has WhatsApp</span>
           </label>
@@ -359,7 +344,7 @@ export function FamilyContactsCard({
           {formError && (
             <p
               role="alert"
-              className="rounded-xl border border-[#F28C28] bg-white px-3.5 py-2 text-[16px] font-extrabold text-[#9A3412]"
+              className="rounded-control border border-warning/30 bg-surface px-3.5 py-2 text-[16px] font-bold text-warning-ink"
             >
               {formError}
             </p>
@@ -369,7 +354,7 @@ export function FamilyContactsCard({
             type="submit"
             disabled={busy}
             aria-label={editingId ? "Save contact changes" : "Save contact"}
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow-sm disabled:opacity-60"
+            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft disabled:opacity-60 hover:bg-primary-hover"
           >
             <Check className="h-5 w-5" aria-hidden="true" />
             <span>{busy ? "Saving..." : editingId ? "Update contact" : "Save contact"}</span>

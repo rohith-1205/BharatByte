@@ -16,7 +16,7 @@ import {
   Plus,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  Wand2,
   Trash2,
   Volume2,
   X,
@@ -390,11 +390,11 @@ export function TeachTaskModal({
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 18 }}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#FFF8EE] px-4 py-6 text-[#1A1F36]"
+      className="fixed inset-0 z-50 overflow-y-auto bg-page px-4 py-6 text-ink"
     >
       <div className="mx-auto max-w-2xl space-y-6 pb-10">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[26px] font-extrabold text-[#2B3A8F]">
+          <h2 className="text-[26px] font-bold text-primary">
             {editingGuide
               ? `Edit '${editingGuide.task}'`
               : `Teach ${elder.displayName} a task`}
@@ -403,7 +403,7 @@ export function TeachTaskModal({
             type="button"
             onClick={onClose}
             aria-label="Close teach modal"
-            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border-2 border-[#2B3A8F]/25 bg-white px-4 py-2 text-[18px] font-bold text-[#2B3A8F]"
+            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-control border border-primary/25 bg-surface px-4 py-2 text-[18px] font-bold text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
             <span>Close</span>
@@ -414,19 +414,19 @@ export function TeachTaskModal({
           <motion.section
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="space-y-5 rounded-3xl border-2 border-[#0E9F8E] bg-white p-8 text-center shadow-md"
+            className="space-y-5 rounded-card border border-success bg-surface p-8 text-center shadow-soft"
           >
             <CheckCircle2
-              className="mx-auto h-16 w-16 text-[#0E9F8E]"
+              className="mx-auto h-16 w-16 text-success"
               aria-hidden="true"
             />
-            <p className="text-[28px] leading-snug font-extrabold text-[#2B3A8F]">
+            <p className="text-[28px] leading-snug font-bold text-primary">
               {elder.displayName} can now ask for &apos;{celebratingTask}&apos;
             </p>
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-[#0E9F8E] px-6 py-3 text-[20px] font-extrabold text-[#062B27]"
+              className="inline-flex min-h-[56px] w-full items-center justify-center rounded-control bg-primary px-6 py-3 text-[20px] font-bold text-white hover:bg-primary-hover"
             >
               Done
             </button>
@@ -434,12 +434,12 @@ export function TeachTaskModal({
         ) : (
           <>
             {/* Step A: Basics */}
-            <section className="space-y-4 rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-6 shadow-sm">
+            <section className="space-y-4 rounded-card border border-primary/15 bg-surface p-6 shadow-soft">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[22px] font-extrabold text-[#2B3A8F]">
+                <h3 className="text-[22px] font-bold text-primary">
                   Step A: The basics
                 </h3>
-                <span className="rounded-full bg-[#2B3A8F]/10 px-4 py-1 text-[16px] font-extrabold text-[#2B3A8F]">
+                <span className="rounded-full bg-primary/10 px-4 py-1 text-[16px] font-bold text-primary">
                   Language: {LANGUAGE_DISPLAY[lang]}
                 </span>
               </div>
@@ -448,7 +448,7 @@ export function TeachTaskModal({
                 <div>
                   <label
                     htmlFor="teach-app"
-                    className="block text-[18px] font-bold text-[#1A1F36]"
+                    className="block text-[18px] font-bold text-ink"
                   >
                     App name
                   </label>
@@ -461,14 +461,14 @@ export function TeachTaskModal({
                       markDirty();
                     }}
                     placeholder="e.g. YouTube"
-                    className="mt-1.5 min-h-[56px] w-full rounded-2xl border-2 border-[#2B3A8F]/25 bg-[#FFF8EE]/60 px-4 text-[18px] font-semibold focus:border-[#2B3A8F] focus:outline-none"
+                    className="mt-1.5 min-h-[56px] w-full rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="teach-task"
-                    className="block text-[18px] font-bold text-[#1A1F36]"
+                    className="block text-[18px] font-bold text-ink"
                   >
                     Task title
                   </label>
@@ -481,7 +481,7 @@ export function TeachTaskModal({
                       markDirty();
                     }}
                     placeholder="e.g. Search for a song"
-                    className="mt-1.5 min-h-[56px] w-full rounded-2xl border-2 border-[#2B3A8F]/25 bg-[#FFF8EE]/60 px-4 text-[18px] font-semibold focus:border-[#2B3A8F] focus:outline-none"
+                    className="mt-1.5 min-h-[56px] w-full rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -489,7 +489,7 @@ export function TeachTaskModal({
               <div className="space-y-2">
                 <label
                   htmlFor="teach-phrase-input"
-                  className="block text-[18px] font-bold text-[#1A1F36]"
+                  className="block text-[18px] font-bold text-ink"
                 >
                   How might {elder.displayName} ask for this? (optional, up to 5)
                 </label>
@@ -501,13 +501,13 @@ export function TeachTaskModal({
                     onChange={(e) => setPhraseDraft(e.target.value)}
                     disabled={phrases.length >= 5}
                     placeholder="e.g. play Tamil song"
-                    className="min-h-[56px] flex-1 rounded-2xl border-2 border-[#2B3A8F]/20 bg-[#FFF8EE]/60 px-4 text-[18px]"
+                    className="min-h-[56px] flex-1 rounded-control border border-primary/20 bg-page/60 px-4 text-[18px]"
                   />
                   <button
                     type="button"
                     disabled={phrases.length >= 5 || !phraseDraft.trim()}
                     onClick={handleAddPhrase}
-                    className="inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl bg-[#2B3A8F] px-4 text-[18px] font-extrabold text-white disabled:opacity-50"
+                    className="inline-flex min-h-[56px] items-center gap-1.5 rounded-control bg-primary px-4 text-[18px] font-bold text-white disabled:opacity-50"
                   >
                     <Plus className="h-5 w-5" aria-hidden="true" />
                     <span>Add</span>
@@ -519,7 +519,7 @@ export function TeachTaskModal({
                     {phrases.map((phrase) => (
                       <span
                         key={phrase}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#2B3A8F]/25 bg-[#FFF8EE] px-3.5 py-1.5 text-[16px] font-bold text-[#2B3A8F]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-page px-3.5 py-1.5 text-[16px] font-bold text-primary"
                       >
                         <span>{phrase}</span>
                         <button
@@ -531,7 +531,7 @@ export function TeachTaskModal({
                             markDirty();
                           }}
                           aria-label={`Remove phrase ${phrase}`}
-                          className="rounded-full p-0.5 hover:bg-[#2B3A8F]/10"
+                          className="rounded-full p-0.5 hover:bg-primary/10"
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -543,12 +543,12 @@ export function TeachTaskModal({
             </section>
 
             {/* Step B: The steps */}
-            <section className="space-y-5 rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-6 shadow-sm">
+            <section className="space-y-5 rounded-card border border-primary/15 bg-surface p-6 shadow-soft">
               <div className="space-y-1">
-                <h3 className="text-[22px] font-extrabold text-[#2B3A8F]">
+                <h3 className="text-[22px] font-bold text-primary">
                   Step B: The steps
                 </h3>
-                <p className="text-[18px] font-semibold text-[#334155]">
+                <p className="text-[18px] font-medium text-muted">
                   Tap the mic and say the steps, one by one. Say the words on
                   the button, like &apos;Search&apos;.
                 </p>
@@ -560,9 +560,9 @@ export function TeachTaskModal({
                   type="button"
                   disabled={aiDrafting || checking}
                   onClick={() => void handleDraftWithAI()}
-                  className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2B3A8F] via-[#5B3FA8] to-[#0E9F8E] px-5 py-3 text-[19px] font-extrabold text-white shadow-md transition hover:brightness-110 disabled:opacity-60"
+                  className="bg-primary inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control px-5 py-3 text-[19px] font-bold text-white shadow-soft transition-colors disabled:opacity-60 hover:bg-primary-hover"
                 >
-                  <Sparkles className="h-6 w-6 text-[#FFD27A]" aria-hidden="true" />
+                  <Wand2 className="h-6 w-6" aria-hidden="true" />
                   <span>{aiDrafting ? "Drafting..." : "Draft steps with AI"}</span>
                 </button>
               )}
@@ -570,9 +570,9 @@ export function TeachTaskModal({
               {isAiDraft && (
                 <p
                   role="note"
-                  className="flex items-start gap-2 rounded-2xl border-2 border-[#F28C28] bg-[#FFF1DC] px-4 py-3 text-[18px] font-extrabold text-[#7A3E00]"
+                  className="flex items-start gap-2 rounded-control border border-warning/30 bg-warning-soft px-4 py-3 text-[18px] font-bold text-warning-ink"
                 >
-                  <Sparkles className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                  <Wand2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>
                     AI draft - check every step on the real app before approving
                   </span>
@@ -580,10 +580,10 @@ export function TeachTaskModal({
               )}
 
               {/* Bulk dictation box + Split into steps */}
-              <div className="space-y-3 rounded-2xl border-2 border-[#F28C28]/40 bg-[#FFF8EE]/70 p-4">
+              <div className="space-y-3 rounded-control border border-line bg-page/70 p-4">
                 <label
                   htmlFor="teach-dictate-all"
-                  className="block text-[18px] font-extrabold text-[#1A1F36]"
+                  className="block text-[18px] font-bold text-ink"
                 >
                   Say or type all the steps
                 </label>
@@ -593,17 +593,17 @@ export function TeachTaskModal({
                   value={dictatedBlock}
                   onChange={(e) => setDictatedBlock(e.target.value)}
                   placeholder="e.g. Open YouTube then tap Search apram tap Play"
-                  className="w-full rounded-2xl border-2 border-[#2B3A8F]/20 bg-white p-3.5 text-[18px] text-[#1A1F36]"
+                  className="w-full rounded-control border border-primary/20 bg-surface p-3.5 text-[18px] text-ink"
                 />
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={() => void handleDictateInto("all")}
                     aria-label="Speak all steps"
-                    className={`inline-flex min-h-[56px] items-center gap-2 rounded-2xl px-4 text-[18px] font-extrabold ${
+                    className={`inline-flex min-h-[56px] items-center gap-2 rounded-control px-4 text-[18px] font-bold ${
                       listeningSlot === "all"
-                        ? "bg-[#0E9F8E] text-[#062B27]"
-                        : "bg-[#2B3A8F] text-white"
+                        ? "bg-primary text-white"
+                        : "bg-primary text-white"
                     }`}
                   >
                     <Mic className="h-5 w-5" aria-hidden="true" />
@@ -616,7 +616,7 @@ export function TeachTaskModal({
                     type="button"
                     disabled={checking}
                     onClick={() => void runCompile("split")}
-                    className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-[#F28C28] px-5 text-[18px] font-extrabold text-[#1A1F36]"
+                    className="inline-flex min-h-[56px] items-center gap-2 rounded-control bg-primary px-5 text-[18px] font-bold text-white hover:bg-primary-hover"
                   >
                     <span>Split into steps</span>
                   </button>
@@ -630,16 +630,16 @@ export function TeachTaskModal({
                   return (
                     <div
                       key={idx}
-                      className={`space-y-3 rounded-2xl border-2 p-4 ${
+                      className={`space-y-3 rounded-control border p-4 ${
                         rowProblems.length > 0
-                          ? "border-[#D7263D] bg-[#FFF1F3]"
-                          : "border-[#2B3A8F]/15 bg-[#FFF8EE]/50"
+                          ? "border-danger bg-danger-soft"
+                          : "border-primary/15 bg-page/50"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor={`teach-step-${idx}`}
-                          className="text-[18px] font-extrabold text-[#2B3A8F]"
+                          className="text-[18px] font-bold text-primary"
                         >
                           Step {idx + 1}
                         </label>
@@ -648,7 +648,7 @@ export function TeachTaskModal({
                             type="button"
                             onClick={() => handleRemoveStep(idx)}
                             aria-label={`Remove step ${idx + 1}`}
-                            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 text-[15px] font-bold text-[#D7263D] hover:bg-[#D7263D]/10"
+                            className="inline-flex min-h-[44px] items-center gap-1 rounded-control px-2.5 text-[15px] font-bold text-danger hover:bg-danger/10"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                             <span>Remove</span>
@@ -665,16 +665,16 @@ export function TeachTaskModal({
                             handleStepTextChange(idx, e.target.value)
                           }
                           placeholder={`Describe step ${idx + 1} in ${LANGUAGE_DISPLAY[lang]}`}
-                          className="min-h-[56px] flex-1 rounded-2xl border-2 border-[#2B3A8F]/20 bg-white px-4 text-[18px] font-semibold"
+                          className="min-h-[56px] flex-1 rounded-control border border-primary/20 bg-surface px-4 text-[18px] font-medium"
                         />
                         <button
                           type="button"
                           onClick={() => void handleDictateInto(idx)}
                           aria-label={`Speak step ${idx + 1}`}
-                          className={`inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl px-4 font-extrabold ${
+                          className={`inline-flex min-h-[56px] items-center gap-1.5 rounded-control px-4 font-bold ${
                             listeningSlot === `step_${idx}`
-                              ? "bg-[#0E9F8E] text-[#062B27]"
-                              : "bg-[#2B3A8F] text-white"
+                              ? "bg-primary text-white"
+                              : "bg-primary text-white"
                           }`}
                         >
                           <Mic className="h-5 w-5" aria-hidden="true" />
@@ -684,14 +684,14 @@ export function TeachTaskModal({
 
                       {/* Button words on the screen (editable chips) */}
                       <div className="space-y-2">
-                        <p className="text-[15px] font-bold text-[#334155]">
+                        <p className="text-[15px] font-bold text-muted">
                           Button words on the screen
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                           {row.targetWords.map((word, wIdx) => (
                             <span
                               key={`${word}-${wIdx}`}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-[#0E9F8E]/40 bg-white px-3 py-1 text-[16px] font-extrabold text-[#065E53]"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-surface px-3 py-1 text-[16px] font-bold text-success-ink"
                             >
                               <span>{word}</span>
                               <button
@@ -700,7 +700,7 @@ export function TeachTaskModal({
                                   handleRemoveTargetWord(idx, wIdx)
                                 }
                                 aria-label={`Remove button word ${word}`}
-                                className="rounded-full p-0.5 hover:bg-[#0E9F8E]/15"
+                                className="rounded-full p-0.5 hover:bg-success/15"
                               >
                                 <X className="h-4 w-4" aria-hidden="true" />
                               </button>
@@ -722,12 +722,12 @@ export function TeachTaskModal({
                                 )
                               }
                               placeholder="Add button word"
-                              className="min-h-[44px] w-40 rounded-xl border border-[#2B3A8F]/25 bg-white px-3 text-[16px]"
+                              className="min-h-[44px] w-40 rounded-control border border-primary/25 bg-surface px-3 text-[16px]"
                             />
                             <button
                               type="button"
                               onClick={() => handleAddTargetWord(idx)}
-                              className="min-h-[44px] rounded-xl bg-[#0E9F8E]/20 px-3 text-[15px] font-extrabold text-[#065E53]"
+                              className="min-h-[44px] rounded-control bg-success/20 px-3 text-[15px] font-bold text-success-ink"
                             >
                               Add
                             </button>
@@ -738,7 +738,7 @@ export function TeachTaskModal({
                       {rowProblems.length > 0 && (
                         <div
                           role="alert"
-                          className="space-y-1 rounded-xl bg-[#D7263D] px-4 py-3 text-[16px] font-extrabold text-white"
+                          className="space-y-1 rounded-control bg-danger px-4 py-3 text-[16px] font-bold text-white"
                         >
                           {rowProblems.map((reason, pIdx) => (
                             <p
@@ -763,7 +763,7 @@ export function TeachTaskModal({
                 <button
                   type="button"
                   onClick={handleAddStep}
-                  className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#2B3A8F]/35 bg-[#FFF8EE] px-4 text-[18px] font-extrabold text-[#2B3A8F]"
+                  className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control border border-dashed border-primary/35 bg-page px-4 text-[18px] font-bold text-primary"
                 >
                   <Plus className="h-5 w-5" aria-hidden="true" />
                   <span>Add step</span>
@@ -771,7 +771,7 @@ export function TeachTaskModal({
               )}
 
               {llmAvailable && (
-                <label className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border border-[#2B3A8F]/20 bg-[#FFF8EE]/70 px-4 py-2 text-[18px] font-bold text-[#2B3A8F]">
+                <label className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-control border border-primary/20 bg-page/70 px-4 py-2 text-[18px] font-bold text-primary">
                   <input
                     type="checkbox"
                     checked={tidyWithAI}
@@ -779,9 +779,9 @@ export function TeachTaskModal({
                       setTidyWithAI(e.target.checked);
                       markDirty();
                     }}
-                    className="h-5 w-5 accent-[#2B3A8F]"
+                    className="h-5 w-5 accent-primary"
                   />
-                  <Sparkles className="h-5 w-5 text-[#F28C28]" aria-hidden="true" />
+                  <Wand2 className="h-5 w-5" aria-hidden="true" />
                   <span>Tidy up with AI</span>
                 </label>
               )}
@@ -789,7 +789,7 @@ export function TeachTaskModal({
               {generalProblems.length > 0 && (
                 <div
                   role="alert"
-                  className="rounded-2xl bg-[#D7263D] p-4 text-[16px] font-extrabold text-white"
+                  className="rounded-control bg-danger p-4 text-[16px] font-bold text-white"
                 >
                   {generalProblems.map((msg, idx) => (
                     <p key={idx}>{msg}</p>
@@ -800,7 +800,7 @@ export function TeachTaskModal({
               {formError && (
                 <p
                   role="alert"
-                  className="rounded-2xl bg-[#D7263D]/10 px-4 py-3 text-[18px] font-extrabold text-[#D7263D]"
+                  className="rounded-control bg-danger/10 px-4 py-3 text-[18px] font-bold text-danger"
                 >
                   {formError}
                 </p>
@@ -810,7 +810,7 @@ export function TeachTaskModal({
                 type="button"
                 disabled={checking}
                 onClick={() => void runCompile("steps")}
-                className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-6 py-3 text-[20px] font-extrabold text-white shadow"
+                className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-6 py-3 text-[20px] font-bold text-white shadow-soft"
               >
                 <ShieldCheck className="h-6 w-6" aria-hidden="true" />
                 <span>
@@ -820,8 +820,8 @@ export function TeachTaskModal({
             </section>
 
             {/* Step C: Preview & Approve */}
-            <section className="space-y-4 rounded-3xl border-2 border-[#0E9F8E]/30 bg-white p-6 shadow-sm">
-              <h3 className="text-[22px] font-extrabold text-[#2B3A8F]">
+            <section className="space-y-4 rounded-card border border-success/30 bg-surface p-6 shadow-soft">
+              <h3 className="text-[22px] font-bold text-primary">
                 Step C: Preview &amp; send
               </h3>
 
@@ -829,13 +829,13 @@ export function TeachTaskModal({
                 {stepRows.map((row, idx) => (
                   <div
                     key={idx}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5DAC5] bg-[#FFF8EE]/60 p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-page/60 p-4"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-[14px] font-extrabold text-[#2B3A8F] uppercase">
+                      <p className="text-[14px] font-bold text-primary">
                         Step {idx + 1}
                       </p>
-                      <p className="text-[18px] font-bold text-[#1A1F36]">
+                      <p className="text-[18px] font-bold text-ink">
                         {row.text.trim() || "(empty)"}
                       </p>
                     </div>
@@ -845,7 +845,7 @@ export function TeachTaskModal({
                       disabled={!row.text.trim() || playingIdx === idx}
                       onClick={() => void handlePlayStep(idx)}
                       aria-label={`Play step ${idx + 1}`}
-                      className="inline-flex min-h-[56px] shrink-0 items-center gap-2 rounded-2xl bg-[#0E9F8E] px-5 py-2 text-[18px] font-extrabold text-[#062B27] disabled:opacity-50"
+                      className="inline-flex min-h-[56px] shrink-0 items-center gap-2 rounded-control bg-primary px-5 py-2 text-[18px] font-bold text-white disabled:opacity-50 hover:bg-primary-hover"
                     >
                       <Volume2 className="h-5 w-5" aria-hidden="true" />
                       <span>{playingIdx === idx ? "Playing..." : "Play"}</span>
@@ -858,7 +858,7 @@ export function TeachTaskModal({
                 type="button"
                 disabled={!canApprove || saving}
                 onClick={() => void handleApprove()}
-                className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-6 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow-md transition hover:brightness-95 disabled:opacity-50"
+                className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-6 py-3 text-[20px] font-bold text-white shadow-soft transition-colors disabled:opacity-50 hover:bg-primary-hover"
               >
                 <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                 <span>
@@ -871,7 +871,7 @@ export function TeachTaskModal({
               <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[70] mx-auto max-w-md">
                 <SlowActionNotice
                   busy={saving || checking || aiDrafting}
-                  className="shadow-lg"
+                  className="shadow-soft"
                 />
               </div>
             </section>

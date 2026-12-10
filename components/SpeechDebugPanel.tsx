@@ -16,20 +16,20 @@ export function SpeechDebugPanel({ info }: SpeechDebugPanelProps) {
   return (
     <section
       aria-label="Speech debug panel"
-      className="rounded-2xl border border-indigo/30 bg-white p-4 text-[14px] text-[#1A1F36] shadow-sm"
+      className="rounded-control border border-primary/30 bg-surface p-4 text-[14px] text-ink shadow-soft"
     >
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="font-extrabold uppercase tracking-wide text-indigo">
+        <h3 className="font-bold text-primary">
           Speech Debug (?debug=1)
         </h3>
-        <span className="rounded-full bg-cream px-2.5 py-0.5 text-[12px] font-bold text-indigo">
+        <span className="rounded-full bg-page px-2.5 py-0.5 text-[12px] font-bold text-primary">
           {info.speechMode === "sarvam" ? "Sarvam" : "Browser"}
         </span>
       </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4">
         <div>
-          <dt className="text-[12px] font-semibold text-[#475569]">
+          <dt className="text-[12px] font-medium text-muted">
             Speech mode
           </dt>
           <dd className="font-bold">
@@ -37,7 +37,7 @@ export function SpeechDebugPanel({ info }: SpeechDebugPanelProps) {
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] font-semibold text-[#475569]">
+          <dt className="text-[12px] font-medium text-muted">
             Last /api/stt status
           </dt>
           <dd className="font-bold">
@@ -45,7 +45,7 @@ export function SpeechDebugPanel({ info }: SpeechDebugPanelProps) {
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] font-semibold text-[#475569]">
+          <dt className="text-[12px] font-medium text-muted">
             Recording length
           </dt>
           <dd className="font-bold">
@@ -55,7 +55,7 @@ export function SpeechDebugPanel({ info }: SpeechDebugPanelProps) {
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] font-semibold text-[#475569]">
+          <dt className="text-[12px] font-medium text-muted">
             Speech detected
           </dt>
           <dd className="font-bold">
@@ -67,7 +67,7 @@ export function SpeechDebugPanel({ info }: SpeechDebugPanelProps) {
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] font-semibold text-[#475569]">
+          <dt className="text-[12px] font-medium text-muted">
             Noise level
           </dt>
           <dd className="font-bold">
@@ -75,7 +75,7 @@ export function SpeechDebugPanel({ info }: SpeechDebugPanelProps) {
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] font-semibold text-[#475569]">
+          <dt className="text-[12px] font-medium text-muted">
             Threshold
           </dt>
           <dd className="font-bold">
@@ -83,13 +83,13 @@ export function SpeechDebugPanel({ info }: SpeechDebugPanelProps) {
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] font-semibold text-[#475569]">
+          <dt className="text-[12px] font-medium text-muted">
             Transcript length
           </dt>
           <dd className="font-bold">{info.transcriptLength} chars</dd>
         </div>
         <div>
-          <dt className="text-[12px] font-semibold text-[#475569]">
+          <dt className="text-[12px] font-medium text-muted">
             Confidence
           </dt>
           <dd className="font-bold">{info.confidence.toFixed(2)}</dd>

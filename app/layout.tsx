@@ -2,22 +2,19 @@
  * Root App Router layout for BharatByte.
  * Self-hosts Plus Jakarta Sans, Noto Sans Tamil, and Noto Sans Devanagari via @fontsource
  * so builds work cleanly offline / inside Docker with zero Google Fonts network dependency,
- * sets SEO & Open Graph metadata with metadataBase, and enforces the cream background.
+ * sets SEO & Open Graph metadata with metadataBase, and uses the warm off-white page colour.
  * Also renders the calm OfflineBanner on every page while the browser is offline.
  */
 import type { Metadata, Viewport } from "next";
 import "@fontsource/plus-jakarta-sans/400.css";
-import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/700.css";
-import "@fontsource/plus-jakarta-sans/800.css";
 import "@fontsource/noto-sans-tamil/400.css";
-import "@fontsource/noto-sans-tamil/600.css";
+import "@fontsource/noto-sans-tamil/500.css";
 import "@fontsource/noto-sans-tamil/700.css";
-import "@fontsource/noto-sans-tamil/800.css";
 import "@fontsource/noto-sans-devanagari/400.css";
-import "@fontsource/noto-sans-devanagari/600.css";
+import "@fontsource/noto-sans-devanagari/500.css";
 import "@fontsource/noto-sans-devanagari/700.css";
-import "@fontsource/noto-sans-devanagari/800.css";
 import "./globals.css";
 import { OfflineBanner } from "@/components/OfflineBanner";
 
@@ -67,7 +64,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-cream antialiased">
+      <body className="min-h-screen bg-page antialiased">
         <OfflineBanner />
         {children}
       </body>

@@ -118,13 +118,13 @@ function ConnectPageContent() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FFF8EE] px-4 py-6 text-[#1A1F36] sm:py-10">
-      <div className="mx-auto max-w-lg space-y-5">
+    <main className="min-h-screen bg-page px-4 py-6 text-ink sm:py-10">
+      <div className="mx-auto max-w-[560px] space-y-5">
         <header className="flex items-center justify-between">
           <Link
             href="/"
             aria-label="Back to BharatByte"
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-full border-2 border-[#2B3A8F]/20 bg-white px-4 py-2 text-[18px] font-bold text-[#2B3A8F] shadow-sm"
+            className="inline-flex min-h-[60px] items-center gap-2 rounded-control px-3 py-2 text-[18px] font-bold text-primary transition-colors duration-150 ease-calm hover:bg-primary-soft"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             <span>BharatByte</span>
@@ -133,15 +133,15 @@ function ConnectPageContent() {
 
         {connectedState ? (
           <motion.section
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="space-y-6 rounded-3xl border-2 border-[#0E9F8E] bg-white p-7 text-center shadow-md"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="space-y-6 rounded-card border border-line bg-surface p-6 text-center shadow-soft"
           >
             <CheckCircle2
-              className="mx-auto h-16 w-16 text-[#0E9F8E]"
+              className="mx-auto h-16 w-16 text-success"
               aria-hidden="true"
             />
-            <h1 className="text-[28px] leading-snug font-extrabold text-[#2B3A8F]">
+            <h1 className="type-hero text-ink">
               {connectedState.familyName
                 ? formatConnectedToFamily(
                     connectedState.language,
@@ -150,7 +150,7 @@ function ConnectPageContent() {
                 : MESSAGES.connectedToFamily[connectedState.language]}
             </h1>
             {connectedState.language !== "en" && (
-              <p className="text-[18px] font-semibold text-[#475569]">
+              <p className="text-[18px] font-medium text-muted">
                 {connectedState.familyName
                   ? formatConnectedToFamily("en", connectedState.familyName)
                   : MESSAGES.connectedToFamily.en}
@@ -162,20 +162,20 @@ function ConnectPageContent() {
                 {connectedState.contacts.map((contact) => (
                   <li
                     key={contact.id}
-                    className="space-y-2 rounded-2xl border-2 border-[#2B3A8F]/20 bg-[#FFF8EE] p-4"
+                    className="space-y-2 rounded-card border border-line bg-page p-4"
                   >
-                    <p className="text-[20px] font-extrabold text-[#1A1F36]">
+                    <p className="text-[20px] font-bold text-ink">
                       {contact.name}
                       {contact.relation ? ` (${contact.relation})` : ""}
                     </p>
-                    <p className="text-[17px] font-bold text-[#2B3A8F]">
+                    <p className="text-[18px] tabular-nums text-muted">
                       {formatPhoneForDisplay(contact.phone)}
                     </p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <a
                         href={telHref(contact.phone)}
                         aria-label={`${MESSAGES.callBtn[connectedState.language]} ${contact.name}`}
-                        className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-4 py-3 text-[19px] font-extrabold text-[#062B27]"
+                        className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
                       >
                         <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
                         <span>{MESSAGES.callBtn[connectedState.language]}</span>
@@ -186,7 +186,7 @@ function ConnectPageContent() {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`${MESSAGES.whatsappBtn[connectedState.language]} ${contact.name}`}
-                          className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 border-[#0E9F8E] bg-white px-4 py-3 text-[19px] font-extrabold text-[#065E53]"
+                          className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
                         >
                           <MessageCircle
                             className="h-5 w-5 shrink-0"
@@ -205,7 +205,7 @@ function ConnectPageContent() {
             <Link
               href="/"
               aria-label="Open BharatByte"
-              className="flex min-h-[64px] w-full items-center justify-center rounded-2xl bg-[#F28C28] px-6 py-4 text-[22px] font-extrabold text-[#1A1F36] shadow-md transition hover:bg-[#e17e1d]"
+              className="flex min-h-16 w-full items-center justify-center rounded-control border border-primary bg-primary px-6 py-4 text-[22px] font-bold text-white transition-colors duration-150 ease-calm hover:bg-primary-hover"
             >
               {OPEN_HOME_LABELS[connectedState.language]}
             </Link>
@@ -214,14 +214,14 @@ function ConnectPageContent() {
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-6 rounded-3xl border-2 border-[#2B3A8F]/20 bg-white p-6 shadow-md sm:p-8"
+            className="space-y-6 rounded-card border border-line bg-surface p-6 shadow-soft sm:p-8"
           >
             <div className="flex items-start gap-3">
               <HeartHandshake
-                className="mt-1 h-8 w-8 shrink-0 text-[#F28C28]"
+                className="mt-1 h-8 w-8 shrink-0 text-primary"
                 aria-hidden="true"
               />
-              <h1 className="text-[24px] leading-snug font-extrabold text-[#2B3A8F]">
+              <h1 className="type-section text-ink">
                 Connect to your family / உங்கள் குடும்பத்துடன் இணையுங்கள் /
                 अपने परिवार से जुड़ें
               </h1>
@@ -229,11 +229,11 @@ function ConnectPageContent() {
 
             <form onSubmit={handleConnectSubmit} className="space-y-5">
               {urlCode ? (
-                <div className="rounded-2xl border-2 border-[#0E9F8E]/40 bg-[#FFF8EE] p-5 text-center">
-                  <p className="text-[16px] font-bold text-[#065E53]">
+                <div className="rounded-card border border-line bg-page p-5 text-center">
+                  <p className="text-[16px] font-bold text-muted">
                     Code / குறியீடு / कोड
                   </p>
-                  <p className="mt-1 text-[30px] font-extrabold tracking-wide text-[#2B3A8F]">
+                  <p className="mt-1 text-[30px] font-bold text-primary">
                     {wordCode}
                   </p>
                 </div>
@@ -241,7 +241,7 @@ function ConnectPageContent() {
                 <div>
                   <label
                     htmlFor="connect-word-code"
-                    className="mb-2 block text-[18px] font-extrabold text-[#1A1F36]"
+                    className="mb-2 block text-[18px] font-bold text-ink"
                   >
                     Three words / மூன்று வார்த்தைகள் / तीन शब्द
                   </label>
@@ -253,7 +253,7 @@ function ConnectPageContent() {
                     value={wordCode}
                     onChange={(e) => setWordCode(e.target.value)}
                     placeholder="river mango lamp"
-                    className="min-h-[64px] w-full rounded-2xl border-2 border-[#2B3A8F]/30 bg-[#FFF8EE] px-4 text-center text-[24px] font-extrabold tracking-wide text-[#2B3A8F] placeholder:text-[#64748B] focus:border-[#2B3A8F] focus:outline-none"
+                    className="min-h-16 w-full rounded-control border border-line bg-surface px-4 text-center text-[24px] font-bold text-ink placeholder:text-muted hover:border-muted"
                   />
                 </div>
               )}
@@ -261,7 +261,7 @@ function ConnectPageContent() {
               {errorKey && (
                 <div
                   role="alert"
-                  className="space-y-1.5 rounded-2xl border-2 border-[#F28C28] bg-[#FFF8EE] p-4 text-[18px] font-bold text-[#1A1F36]"
+                  className="space-y-1.5 rounded-control border border-warning/30 bg-warning-soft p-4 text-[18px] font-bold text-warning-ink"
                 >
                   <p>{TRILINGUAL_ERRORS[errorKey].en}</p>
                   <p>{TRILINGUAL_ERRORS[errorKey].ta}</p>
@@ -273,7 +273,7 @@ function ConnectPageContent() {
                 type="submit"
                 disabled={submitting}
                 aria-label="Connect"
-                className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-[#F28C28] px-6 py-4 text-[22px] font-extrabold text-[#1A1F36] shadow-md transition hover:bg-[#e17e1d] disabled:opacity-60"
+                className="flex min-h-16 w-full items-center justify-center gap-3 rounded-control border border-primary bg-primary px-6 py-4 text-[22px] font-bold text-white transition-colors duration-150 ease-calm hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>{submitting ? "..." : CONNECT_LABEL_TRILINGUAL}</span>
@@ -291,7 +291,7 @@ export default function ConnectPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#FFF8EE] p-6 text-[22px] font-bold text-[#2B3A8F]">
+        <main className="min-h-screen bg-page p-6 text-[22px] font-bold text-primary">
           Loading...
         </main>
       }

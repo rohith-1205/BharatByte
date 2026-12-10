@@ -1,6 +1,6 @@
 /**
- * Full-width rose (#D7263D) safety warning card rendered over the bottom sheet.
- * Displays a calm shield icon, large safety warning, reason line, 1930 call link,
+ * Safety warning card (the only place the danger red is used), inline on "/" or
+ * over the practice bottom sheet. Shows a shield icon, the warning, a reason line, the 1930 call link,
  * a "Tell my family" button (sending a scam alert if paired, or falling back to
  * FamilyHandoff WhatsApp), and an "I understand, continue" button.
  * If the family cannot be reached at all (offline / timeout), it shows
@@ -9,7 +9,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CheckCircle2, Phone, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Check, CheckCircle2, Phone, ShieldAlert, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import { AlertSendFailed } from "@/components/AlertSendFailed";
 import { buildHandoffMessage } from "@/components/FamilyHandoff";
@@ -91,38 +91,42 @@ export function SafetyCard({
     <motion.section
       role="alert"
       aria-label="Safety warning card"
-      initial={{ y: "100%" }}
-      animate={{ y: 0 }}
-      exit={{ y: "100%" }}
-      transition={{ type: "spring", damping: 26, stiffness: 250 }}
+      initial={inline ? { opacity: 0 } : { y: "100%" }}
+      animate={inline ? { opacity: 1 } : { y: 0 }}
+      exit={inline ? { opacity: 0 } : { y: "100%" }}
+      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
       className={`${
         inline
-          ? "relative w-full rounded-3xl border-2 border-[#9E1629]"
-          : "absolute inset-x-0 bottom-0 z-40 max-h-[88%] rounded-t-3xl border-t-4 border-[#9E1629]"
-      } flex flex-col gap-4 overflow-y-auto bg-rose p-5 text-white shadow-2xl`}
+          ? "relative w-full rounded-card border border-danger/40"
+          : "absolute inset-x-0 bottom-0 z-40 max-h-[88%] rounded-t-card border-t border-danger/40"
+      } flex flex-col gap-4 overflow-y-auto border-l-4 border-l-danger bg-surface p-5 text-ink shadow-soft`}
     >
-      <div className="flex items-start gap-3">
-        <ShieldCheck className="mt-1 h-9 w-9 shrink-0 text-white" aria-hidden="true" />
-        <h2 className="text-[24px] font-extrabold leading-snug">
+      <div className="flex flex-col items-start gap-3 sm:flex-row">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger">
+          <ShieldAlert className="h-7 w-7" aria-hidden="true" />
+        </span>
+        <h2 className="type-body min-w-0 break-words font-bold text-danger-ink">
           {MESSAGES.safetyBase[lang]}
         </h2>
       </div>
 
-      <p className="rounded-2xl bg-black/20 p-3 text-[18px] font-bold leading-relaxed text-white">
+      <p className="type-body rounded-control bg-danger-soft p-3 font-bold text-danger-ink">
         {reasonLine}
       </p>
 
       <div className="flex flex-col gap-3">
+        {/* The one primary action: call the national cyber-fraud helpline */}
         <a
           href="tel:1930"
-          className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-[18px] font-extrabold text-[#9E1629] shadow"
+          className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-danger bg-danger px-5 py-3 text-[calc(20px*var(--text-scale))] font-bold text-white transition-colors duration-150 ease-calm hover:bg-danger-ink"
         >
           <Phone className="h-6 w-6" aria-hidden="true" />
           <span>1930</span>
         </a>
+        <p className="type-meta text-muted">{MESSAGES.helplineLine[lang]} 1930.</p>
 
         {sentToFamily ? (
-          <div className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-white bg-[#0E9F8E] px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow">
+          <div className="type-body flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-success/30 bg-success-soft px-5 py-3 font-bold text-success-ink">
             <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>{MESSAGES.familyHasBeenTold[lang]}</span>
           </div>
@@ -132,9 +136,9 @@ export function SafetyCard({
             disabled={sending}
             onClick={() => void handleTellFamily()}
             aria-label={MESSAGES.tellMyFamilyBtn[lang]}
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-white bg-[#8C1123] px-5 py-3 text-[18px] font-extrabold text-white shadow hover:bg-[#740C1B] disabled:opacity-60"
+            className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-5 py-3 text-[calc(20px*var(--text-scale))] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <ShieldAlert className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <Users className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>{sending ? "..." : MESSAGES.tellMyFamilyBtn[lang]}</span>
           </button>
         )}
@@ -153,10 +157,11 @@ export function SafetyCard({
         <button
           type="button"
           onClick={onContinue}
-          className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-white bg-transparent px-5 py-3 text-[18px] font-bold text-white hover:bg-white/15"
+          aria-label="I understand, continue"
+          className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-transparent px-5 py-3 text-[calc(20px*var(--text-scale))] font-bold text-primary transition-colors duration-150 ease-calm hover:bg-primary-soft"
         >
           <Check className="h-6 w-6" aria-hidden="true" />
-          <span>I understand, continue</span>
+          <span>{MESSAGES.safetyContinueBtn[lang]}</span>
         </button>
       </div>
     </motion.section>

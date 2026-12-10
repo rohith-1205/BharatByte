@@ -101,7 +101,7 @@ describe("Sections D & E acceptance checks", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
 
-    expect(await screen.findByText("Step 1 of 4")).toBeInTheDocument();
+    expect(await screen.findByText("படி 1 / 4")).toBeInTheDocument();
     expect(
       screen.getByText(swiggyChangeAddressGuide.steps[0].instruction_text.ta)
     ).toBeInTheDocument();
@@ -116,11 +116,11 @@ describe("Sections D & E acceptance checks", () => {
 
     // Done advances step 1 -> step 2
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(await screen.findByText("Step 2 of 4")).toBeInTheDocument();
+    expect(await screen.findByText("படி 2 / 4")).toBeInTheDocument();
 
     // Back returns step 2 -> step 1
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByText("Step 1 of 4")).toBeInTheDocument();
+    expect(await screen.findByText("படி 1 / 4")).toBeInTheDocument();
 
     // Advance through all 4 steps to completion on "/" -> generic completion card in Tamil
     for (let i = 0; i < 4; i++) {
@@ -128,7 +128,7 @@ describe("Sections D & E acceptance checks", () => {
       // Wait for this step change before pressing Done again (avoids races on slow CI).
       if (i < 3) {
         expect(
-          await screen.findByText(`Step ${i + 2} of 4`)
+          await screen.findByText(`படி ${i + 2} / 4`)
         ).toBeInTheDocument();
       }
     }

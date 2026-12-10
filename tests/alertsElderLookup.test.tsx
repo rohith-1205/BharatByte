@@ -9,6 +9,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import FamilyPage from "@/app/family/page";
@@ -179,13 +180,15 @@ describe("Alerts elderId lookup, Parent badge, and missing-phone link", () => {
       within(alertsSection).queryByRole("link", { name: /WhatsApp/ })
     ).toBeNull();
 
-    // Clicking scrolls to that exact elder card
+    // Clicking opens the Parents section and scrolls to that exact elder card
+    const scrollSpy = vi.fn();
+    const originalScroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollSpy;
+    fireEvent.click(addNumberLink);
+    await waitFor(() => expect(scrollSpy).toHaveBeenCalledTimes(1));
     const targetCard = document.getElementById(`elder-card-${elderId}`);
     expect(targetCard).not.toBeNull();
-    const scrollSpy = vi.fn();
-    targetCard!.scrollIntoView = scrollSpy;
-
-    fireEvent.click(addNumberLink);
-    expect(scrollSpy).toHaveBeenCalledTimes(1);
+    expect(scrollSpy.mock.contexts[0]).toBe(targetCard);
+    Element.prototype.scrollIntoView = originalScroll;
   });
 });

@@ -222,7 +222,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
       name: famGuide.title.ta!,
     });
     fireEvent.click(chip);
-    expect(await screen.findByText("Step 1 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("படி 1 / 2")).toBeInTheDocument();
     expect(screen.getByText("Taught by Rajan Family")).toBeInTheDocument();
     expect(
       screen.getByText("கீழே உள்ள 'View Cart' பட்டனைத் தட்டவும்.")
@@ -358,7 +358,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
 
-    expect(await screen.findByText("Step 1 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("படி 1 / 2")).toBeInTheDocument();
     const instrEl = screen.getByText(famGuide.steps[0].instruction_text.ta!);
     expect(instrEl.className).toContain("break-words");
     expect(screen.getByText("Taught by Rajan Family")).toBeInTheDocument();
@@ -395,9 +395,11 @@ describe("Family guide journey Steps B-H & E2E", () => {
 
     // Done advances to Step 2 of 2 (activeGuide persisted to localStorage).
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(await screen.findByText("Step 2 of 2")).toBeInTheDocument();
-    expect(loadActiveGuide()?.guideId).toBe(famGuide.guide_id);
-    expect(loadActiveGuide()?.stepIndex).toBe(1);
+    expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(loadActiveGuide()?.guideId).toBe(famGuide.guide_id);
+      expect(loadActiveGuide()?.stepIndex).toBe(1);
+    });
 
     // Unmount stops speech ("leaving stops speech"), and reloading Home resumes Step 2 of 2!
     home1.unmount();
@@ -405,16 +407,16 @@ describe("Family guide journey Steps B-H & E2E", () => {
 
     saveCachedFamilyGuides([famGuide]);
     const home2 = render(<HomePage />);
-    expect(await screen.findByText("Step 2 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
     expect(
       screen.getByText("இப்போது 'Pay' பட்டனைத் தட்டவும்.")
     ).toBeInTheDocument();
 
     // Back goes to Step 1, then Done -> Done finishes with Tamil generic completion & clears activeGuide.
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByText("Step 1 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("படி 1 / 2")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(await screen.findByText("Step 2 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
     expect(await screen.findByText(/முடிந்தது! Swiggy-இல்/)).toBeInTheDocument();
@@ -535,6 +537,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     );
 
     render(<FamilyPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Guides" }));
     const previewBtn = await screen.findByRole("button", {
       name: `Preview ${famGuide.title.ta}`,
     });
@@ -605,7 +608,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
 
-    expect(await screen.findByText("Step 1 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("படி 1 / 2")).toBeInTheDocument();
     expect(screen.getByText("Taught by Rajan Family")).toBeInTheDocument();
     expect(speechMocks.speak).toHaveBeenCalledWith(
       published.steps[0].instruction_text.ta,
@@ -614,7 +617,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(await screen.findByText("Step 2 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
     await waitFor(() => {
       expect(speechMocks.speak).toHaveBeenCalledWith(
         published.steps[1].instruction_text.ta,

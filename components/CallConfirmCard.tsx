@@ -32,13 +32,13 @@ export function CallConfirmCard({
       aria-label={title}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-4 rounded-3xl border-4 border-[#0E9F8E] bg-white p-6 text-[#1A1F36] shadow-2xl"
+      className="space-y-4 rounded-card border border-success bg-surface p-6 text-ink shadow-soft"
     >
       <div className="space-y-1 text-center">
-        <p className="text-[26px] leading-snug font-extrabold text-[#2B3A8F]">
+        <p className="text-[26px] leading-snug font-bold text-primary">
           {title}
         </p>
-        <p className="text-[20px] font-bold text-[#3B4256]">
+        <p className="text-[20px] font-bold text-muted">
           {formatPhoneForDisplay(contact.phone)}
         </p>
       </div>
@@ -48,7 +48,7 @@ export function CallConfirmCard({
           href={href}
           aria-label={title}
           onClick={onCancel}
-          className="inline-flex min-h-[64px] items-center justify-center gap-2.5 rounded-2xl bg-[#0E9F8E] px-5 py-3 text-[22px] font-extrabold text-[#062B27] shadow-md"
+          className="inline-flex min-h-[64px] items-center justify-center gap-2.5 rounded-control bg-primary px-5 py-3 text-[22px] font-bold text-white shadow-soft hover:bg-primary-hover"
         >
           <Phone className="h-7 w-7 shrink-0" aria-hidden="true" />
           <span>{MESSAGES.callBtn[lang]}</span>
@@ -58,7 +58,7 @@ export function CallConfirmCard({
           type="button"
           onClick={onCancel}
           aria-label={MESSAGES.teachCancelBtn[lang]}
-          className="inline-flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F]/30 bg-[#FFF8EE] px-5 py-3 text-[20px] font-extrabold text-[#2B3A8F]"
+          className="inline-flex min-h-[64px] items-center justify-center gap-2 rounded-control border border-primary/30 bg-page px-5 py-3 text-[20px] font-bold text-primary"
         >
           <X className="h-6 w-6 shrink-0" aria-hidden="true" />
           <span>{MESSAGES.teachCancelBtn[lang]}</span>

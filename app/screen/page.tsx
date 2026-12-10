@@ -162,29 +162,29 @@ function ScreenPageContent() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FFF8EE] px-4 py-5 text-[#1A1F36] sm:py-8">
+    <main className="min-h-screen bg-page px-4 py-5 text-ink sm:py-8">
       <div className="mx-auto max-w-xl space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
             aria-label="Back to BharatByte home"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#2B3A8F]/20 bg-white px-4 py-2 text-base font-bold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-primary/20 bg-surface px-4 py-2 text-base font-bold text-primary shadow-soft transition-colors hover:bg-primary-soft"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             <span>BharatByte</span>
           </Link>
 
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#0E9F8E]/15 px-4 py-2 text-sm font-bold text-[#065E53]">
+          <span className="inline-flex items-center gap-2 rounded-full bg-success/15 px-4 py-2 text-sm font-bold text-success-ink">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             <span>On-device screen help</span>
           </span>
         </header>
 
-        <section className="space-y-4 rounded-2xl border-2 border-[#2B3A8F]/15 bg-white p-5 shadow-sm">
-          <h1 className="text-[28px] leading-tight font-extrabold text-[#2B3A8F]">
+        <section className="space-y-4 rounded-control border border-primary/15 bg-surface p-5 shadow-soft">
+          <h1 className="text-[28px] leading-tight font-bold text-primary">
             Show me your screen
           </h1>
-          <p className="text-[18px] leading-relaxed text-[#3B4256]">
+          <p className="text-[18px] leading-relaxed text-muted">
             Pick a screenshot or share it from another app. Numbers like OTPs
             and PINs are blacked out on your phone before anything is shown.
           </p>
@@ -202,14 +202,14 @@ function ScreenPageContent() {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             aria-label="Show my screen"
-            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-[#F28C28] px-6 py-4 text-[22px] font-extrabold text-[#1A1F36] shadow-md transition hover:bg-[#e37d1b] active:scale-[0.99]"
+            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-control bg-primary px-6 py-4 text-[22px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover active:scale-[0.99]"
           >
             <Camera className="h-7 w-7 shrink-0" aria-hidden="true" />
             <span>Show my screen</span>
           </button>
 
           {statusNote && (
-            <p className="rounded-xl bg-[#FFF8EE] px-4 py-3 text-[18px] font-semibold text-[#2B3A8F]">
+            <p className="rounded-control bg-page px-4 py-3 text-[18px] font-medium text-primary">
               {statusNote}
             </p>
           )}
@@ -306,7 +306,7 @@ export default function ScreenPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#FFF8EE] p-6 text-[22px] font-bold text-[#2B3A8F]">
+        <main className="min-h-screen bg-page p-6 text-[22px] font-bold text-primary">
           Loading screen reader...
         </main>
       }

@@ -57,9 +57,9 @@ export function AlertSendFailed({
   return (
     <div
       role="alert"
-      className="space-y-3 rounded-2xl border-2 border-saffron bg-[#FFF1DC] p-4 text-[#1A1F36]"
+      className="space-y-3 rounded-control border border-warning/30 bg-warning-soft p-4 text-ink"
     >
-      <p className="text-[20px] font-extrabold text-[#7A3E00]">
+      <p className="text-[20px] font-bold text-warning-ink">
         {MESSAGES.couldNotReachFamily[lang]}
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -68,7 +68,7 @@ export function AlertSendFailed({
           disabled={retrying}
           onClick={onRetry}
           aria-label={MESSAGES.tryAgainBtn[lang]}
-          className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-saffron px-5 py-3 text-[18px] font-extrabold text-[#1A1F36] shadow disabled:opacity-60"
+          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft disabled:opacity-60 hover:bg-primary-hover"
         >
           <RotateCcw className="h-5 w-5" aria-hidden="true" />
           <span>{MESSAGES.tryAgainBtn[lang]}</span>
@@ -78,7 +78,7 @@ export function AlertSendFailed({
           <a
             href={telHref(firstContact.phone)}
             aria-label={formatCallPersonBtn(lang, firstContact.name)}
-            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[18px] font-extrabold text-white shadow"
+            className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft"
           >
             <Phone className="h-5 w-5" aria-hidden="true" />
             <span>{formatCallPersonBtn(lang, firstContact.name)}</span>
@@ -90,7 +90,7 @@ export function AlertSendFailed({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={MESSAGES.sendOnWhatsAppBtn[lang]}
-          className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-teal px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow"
+          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft hover:bg-primary-hover"
         >
           <MessageCircle className="h-5 w-5" aria-hidden="true" />
           <span>{MESSAGES.sendOnWhatsAppBtn[lang]}</span>
@@ -104,7 +104,7 @@ export function AlertSendFailed({
               key={c.id}
               href={telHref(c.phone)}
               aria-label={formatCallPersonBtn(lang, c.name)}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F]/25 bg-white px-4 py-2 text-[17px] font-extrabold text-[#2B3A8F]"
+              className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary/25 bg-surface px-4 py-2 text-[17px] font-bold text-primary"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
               <span>{formatCallPersonBtn(lang, c.name)}</span>

@@ -4,7 +4,7 @@
  * anywhere, the speech debug panel only appears with ?debug=1, and page titles.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const speechMocks = vi.hoisted(() => ({
   isRecognitionSupported: vi.fn(() => true),
@@ -72,7 +72,7 @@ describe("Site structure", () => {
     window.history.pushState({}, "", "/");
   });
 
-  it("'/' shows the big mic, quick buttons, top bar and side panel, but no simulated phone", async () => {
+  it("'/' shows the big mic, quick buttons, top bar, bottom nav and Settings/About links, but no simulated phone", async () => {
     stubFetch(false);
     render(<HomePage />);
 
@@ -83,29 +83,36 @@ describe("Site structure", () => {
       screen.getByRole("button", { name: "What can you help with?" })
     ).toBeInTheDocument();
 
-    // Slim top bar
+    // Calm top bar: language switch and connection chip only
     expect(screen.getByRole("group", { name: "Choose language" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open settings" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "For families" })).toHaveAttribute(
-      "href",
-      "/family"
-    );
+    expect(screen.getByText("Not connected")).toBeInTheDocument();
 
-    // Calm side panel (shown on large screens)
-    const aside = screen.getByRole("complementary", { name: "About BharatByte" });
-    expect(aside).toHaveTextContent("How it works");
-    expect(aside).toHaveTextContent("Say what you need.");
-    expect(aside).toHaveTextContent("Tamil, Hindi, English and mixed speech.");
-    expect(screen.getByRole("link", { name: "1930" })).toHaveAttribute(
+    // Settings (bottom nav) holds the family link, practice link and 1930 helpline
+    fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
+    const settings = screen.getByRole("dialog", { name: "BharatByte Settings" });
+    expect(
+      within(settings).getByRole("link", { name: "I'm a family member" })
+    ).toHaveAttribute("href", "/family");
+    expect(within(settings).getByRole("link", { name: "1930" })).toHaveAttribute(
       "href",
       "tel:1930"
     );
     expect(
-      screen.getByRole("link", { name: "Try the practice screens" })
+      within(settings).getByRole("link", { name: "Try the practice screens" })
     ).toHaveAttribute("href", "/practice");
 
-    // Footer
-    expect(screen.getByText("Team BharatByte")).toBeInTheDocument();
+    // About BharatByte page inside Settings
+    fireEvent.click(within(settings).getByRole("button", { name: "About BharatByte" }));
+    const aside = screen.getByRole("complementary", { name: "About BharatByte" });
+    expect(aside).toHaveTextContent("How it works");
+    expect(aside).toHaveTextContent("Say what you need.");
+    expect(aside).toHaveTextContent("Tamil, Hindi, English and mixed speech.");
+    expect(within(aside).getByRole("link", { name: "1930" })).toHaveAttribute(
+      "href",
+      "tel:1930"
+    );
+    expect(within(aside).getByText("Team BharatByte")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
 
     // Not paired: no badge. Never the simulated phone or helper bubble.
     await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/elder/me", expect.anything()));

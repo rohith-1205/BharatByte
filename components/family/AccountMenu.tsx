@@ -28,7 +28,7 @@ import type { FamilyDevice } from "@/lib/contracts/account";
 type Panel = "devices" | "password" | null;
 
 const MENU_ITEM =
-  "flex min-h-[56px] w-full items-center gap-3 rounded-2xl px-4 text-left text-[18px] font-bold transition";
+  "flex min-h-[56px] w-full items-center gap-3 rounded-control px-4 text-left text-[18px] font-bold transition-colors";
 
 function formatWhen(iso: string): string {
   try {
@@ -58,16 +58,16 @@ function Sheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-40 flex items-end justify-center bg-[#1A1F36]/50 p-4 sm:items-center"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 p-4 sm:items-center"
     >
-      <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-card bg-surface p-6 shadow-soft">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[24px] font-extrabold text-[#2B3A8F]">{title}</h2>
+          <h2 className="text-[24px] font-bold text-primary">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${title.toLowerCase()}`}
-            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border-2 border-[#2B3A8F]/20 px-3 text-[16px] font-bold text-[#2B3A8F]"
+            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-control border border-primary/20 px-3 text-[16px] font-bold text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
             <span>Close</span>
@@ -152,9 +152,9 @@ export function AccountMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Account"
-        className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-[#2B3A8F] bg-white px-4 text-[18px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+        className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-[16px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
       >
-        <UserCircle className="h-6 w-6" aria-hidden="true" />
+        <UserCircle className="h-5 w-5" aria-hidden="true" />
         <span>Account</span>
         <ChevronDown className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -162,14 +162,14 @@ export function AccountMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-30 mt-2 w-72 space-y-1 rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-2 shadow-xl"
+          className="absolute right-0 z-30 mt-2 w-72 space-y-1 rounded-card border border-primary/15 bg-surface p-2 shadow-soft"
         >
           <button
             type="button"
             role="menuitem"
             aria-label="Devices"
             onClick={() => void openDevices()}
-            className={`${MENU_ITEM} text-[#2B3A8F] hover:bg-[#2B3A8F]/10`}
+            className={`${MENU_ITEM} text-primary hover:bg-primary/10`}
           >
             <MonitorSmartphone className="h-6 w-6" aria-hidden="true" />
             <span>Devices</span>
@@ -185,7 +185,7 @@ export function AccountMenu({
                 setPasswordDone(false);
                 setPanel("password");
               }}
-              className={`${MENU_ITEM} text-[#0B7A6D] hover:bg-[#0E9F8E]/10`}
+              className={`${MENU_ITEM} text-success-ink hover:bg-success/10`}
             >
               <KeyRound className="h-6 w-6" aria-hidden="true" />
               <span>Change password</span>
@@ -197,7 +197,7 @@ export function AccountMenu({
             aria-label="Sign out"
             disabled={busy}
             onClick={() => void handleSignOut(false)}
-            className={`${MENU_ITEM} text-[#1A1F36] hover:bg-[#F28C28]/15`}
+            className={`${MENU_ITEM} text-ink hover:bg-primary-soft`}
           >
             <LogOut className="h-6 w-6" aria-hidden="true" />
             <span>Sign out</span>
@@ -208,7 +208,7 @@ export function AccountMenu({
             aria-label="Sign out of all devices"
             disabled={busy}
             onClick={() => void handleSignOut(true)}
-            className={`${MENU_ITEM} text-[#7A3E06] hover:bg-[#F28C28]/15`}
+            className={`${MENU_ITEM} text-warning-ink hover:bg-primary-soft`}
           >
             <ShieldOff className="h-6 w-6" aria-hidden="true" />
             <span>Sign out of all devices</span>
@@ -218,33 +218,33 @@ export function AccountMenu({
 
       {panel === "devices" && (
         <Sheet title="Devices" onClose={() => setPanel(null)}>
-          <p className="text-[18px] text-[#3B4256]">
+          <p className="text-[18px] text-muted">
             Browsers where your family account is signed in.
           </p>
           <FormMessage message={message} />
           {devices === null && !message && (
-            <p className="text-[18px] font-bold text-[#2B3A8F]">Loading devices...</p>
+            <p className="text-[18px] font-bold text-primary">Loading devices...</p>
           )}
           <ul className="space-y-3">
             {devices?.map((device) => (
               <li
                 key={device.id}
-                className={`space-y-2 rounded-2xl border-2 p-4 ${
+                className={`space-y-2 rounded-control border p-4 ${
                   device.current
-                    ? "border-[#0E9F8E] bg-[#0E9F8E]/10"
-                    : "border-[#2B3A8F]/15 bg-[#FFF8EE]"
+                    ? "border-success bg-success/10"
+                    : "border-primary/15 bg-page"
                 }`}
               >
-                <p className="flex flex-wrap items-center gap-2 text-[20px] font-extrabold text-[#1A1F36]">
-                  <MonitorSmartphone className="h-5 w-5 text-[#2B3A8F]" aria-hidden="true" />
+                <p className="flex flex-wrap items-center gap-2 text-[20px] font-bold text-ink">
+                  <MonitorSmartphone className="h-5 w-5 text-primary" aria-hidden="true" />
                   <span>{device.label}</span>
                   {device.current && (
-                    <span className="rounded-full bg-[#0E9F8E] px-3 py-0.5 text-[14px] font-extrabold text-white">
+                    <span className="rounded-full bg-success px-3 py-0.5 text-[14px] font-bold text-white">
                       This device
                     </span>
                   )}
                 </p>
-                <p className="text-[16px] font-semibold text-[#475569]">
+                <p className="text-[16px] font-medium text-muted">
                   Signed in {formatWhen(device.createdAt)} · Last used{" "}
                   {formatWhen(device.lastUsedAt)}
                 </p>
@@ -253,7 +253,7 @@ export function AccountMenu({
                   disabled={busy}
                   onClick={() => void handleSignOutDevice(device)}
                   aria-label={`Sign out ${device.label}`}
-                  className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-[#2B3A8F] px-4 text-[18px] font-bold text-white transition hover:bg-[#22307a] disabled:opacity-60"
+                  className="inline-flex min-h-[56px] items-center gap-2 rounded-control bg-primary px-4 text-[18px] font-bold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
                 >
                   <LogOut className="h-5 w-5" aria-hidden="true" />
                   <span>Sign out this device</span>
@@ -269,7 +269,7 @@ export function AccountMenu({
           {passwordDone ? (
             <p
               role="status"
-              className="rounded-2xl bg-[#0E9F8E]/15 px-4 py-3 text-[20px] font-extrabold text-[#065E53]"
+              className="rounded-control bg-success/15 px-4 py-3 text-[20px] font-bold text-success-ink"
             >
               Password changed. Other devices were signed out.
             </p>
@@ -294,7 +294,7 @@ export function AccountMenu({
                 type="submit"
                 disabled={busy}
                 aria-label="Save new password"
-                className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-5 text-[20px] font-extrabold text-white transition hover:bg-[#0b8678] disabled:opacity-60"
+                className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 text-[20px] font-bold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
               >
                 <KeyRound className="h-6 w-6" aria-hidden="true" />
                 <span>{busy ? "Saving..." : "Save new password"}</span>

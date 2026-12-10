@@ -422,6 +422,7 @@ describe("Connection lifecycle UI (elder home, /connect, /family)", () => {
     );
 
     render(<FamilyPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Parents" }));
     expect(await screen.findByText("Waiting for phone")).toBeInTheDocument();
     expect(screen.getByText("Connected")).toBeInTheDocument();
     expect(screen.getByText("Disconnected")).toBeInTheDocument();
@@ -439,7 +440,8 @@ describe("Connection lifecycle UI (elder home, /connect, /family)", () => {
     ).toBeInTheDocument();
 
     // Disconnect dialog exact text
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect phone" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Amma" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Disconnect phone" }));
     const discDialog = await screen.findByRole("dialog", {
       name: "Disconnect phone confirmation",
     });
@@ -451,7 +453,8 @@ describe("Connection lifecycle UI (elder home, /connect, /family)", () => {
     fireEvent.click(within(discDialog).getByRole("button", { name: "Cancel" }));
 
     // Delete dialog requires typing Amma's exact name
-    fireEvent.click(screen.getByRole("button", { name: "Remove Amma" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Amma" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove Amma" }));
     const delDialog = await screen.findByRole("dialog", {
       name: "Remove parent confirmation",
     });

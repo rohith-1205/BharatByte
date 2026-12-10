@@ -222,6 +222,7 @@ describe("Family & Connect UI flows", () => {
     render(<FamilyPage />);
 
     expect(await screen.findByText("Patel Family")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Parents" }));
     expect(screen.getByText(/^Connected$/)).toBeInTheDocument();
     expect(screen.getByText("Waiting for phone")).toBeInTheDocument();
     expect(screen.getByText("Disconnected")).toBeInTheDocument();
@@ -309,6 +310,7 @@ describe("Family & Connect UI flows", () => {
       await Promise.resolve();
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "Parents" }));
     const connectBtn = screen.getByRole("button", {
       name: "Show pairing code for Amma",
     });

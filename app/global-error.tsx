@@ -21,7 +21,7 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body className="min-h-screen bg-cream antialiased">
+      <body className="min-h-screen bg-page antialiased">
         <FriendlyErrorScreen kind="error" />
       </body>
     </html>

@@ -57,21 +57,21 @@ export function PhoneFrame({
         <div
           role="status"
           aria-label="Active guide context"
-          className="inline-flex min-h-[38px] items-center rounded-full border-2 border-indigo/25 bg-white px-4 py-1 text-[16px] font-extrabold text-indigo shadow-sm"
+          className="inline-flex min-h-[38px] items-center rounded-full border border-primary/25 bg-surface px-4 py-1 text-[16px] font-bold text-primary shadow-soft"
         >
           {contextLabel}
         </div>
-        <p className="text-[16px] font-semibold text-[#1A1F36]/75">
+        <p className="text-[16px] font-medium text-ink/75">
           {subtitleLabel}
         </p>
       </div>
 
       <div
         aria-label="Simulated phone screen"
-        className="relative flex min-h-[680px] w-full flex-col overflow-hidden rounded-[40px] border-[6px] border-[#1A1F36] bg-white shadow-2xl sm:min-h-[780px] sm:max-w-[390px] sm:rounded-[44px]"
+        className="relative flex min-h-[680px] w-full flex-col overflow-hidden rounded-[40px] border-[6px] border-ink bg-surface shadow-soft sm:min-h-[780px] sm:max-w-[390px] sm:rounded-[44px]"
       >
         {/* Realistic Android-style phone status bar + camera cutout */}
-        <div className="flex flex-col items-center bg-[#1A1F36] pb-2.5 pt-2 text-white">
+        <div className="flex flex-col items-center bg-ink pb-2.5 pt-2 text-white">
           <div className="flex w-full items-center justify-between px-6 text-[16px] font-bold">
             <span>9:41</span>
             <span
@@ -92,7 +92,7 @@ export function PhoneFrame({
         {/* Simulated app viewport (scrollable above bottom sheet) + fixed overlay slot */}
         <div
           ref={viewportRef}
-          className="relative flex-1 overflow-hidden bg-cream"
+          className="relative flex-1 overflow-hidden bg-page"
         >
           <div
             data-phone-scroll="true"
@@ -112,13 +112,13 @@ export function PhoneFrame({
             )}
 
             {screen === "real_app" && (
-              <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-3xl border-2 border-indigo/20 bg-white p-6 text-center shadow-sm">
+              <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-card border border-primary/20 bg-surface p-6 text-center shadow-soft">
                 {familyBadge && (
-                  <span className="inline-flex items-center rounded-full bg-teal/20 px-3.5 py-1 text-[15px] font-extrabold text-[#065E53]">
+                  <span className="inline-flex items-center rounded-full bg-success/20 px-3.5 py-1 text-[15px] font-bold text-success-ink">
                     {familyBadge}
                   </span>
                 )}
-                <p className="break-words text-[22px] font-extrabold leading-snug text-indigo">
+                <p className="break-words text-[22px] font-bold leading-snug text-primary">
                   Open {appName || "your app"} on your phone and follow along.
                 </p>
               </div>

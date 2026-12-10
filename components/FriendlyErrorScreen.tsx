@@ -38,19 +38,19 @@ export function FriendlyErrorScreen({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#FFF8EE] via-[#FFF1DC] to-[#E6FBF7] px-5 py-10 text-[#1A1F36]">
-      <section className="w-full max-w-md space-y-6 rounded-3xl border-2 border-indigo/15 bg-white p-8 text-center shadow-xl">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-saffron to-[#FFB347] shadow-md">
+    <main className="bg-surface flex min-h-screen items-center justify-center px-5 py-10 text-ink">
+      <section className="w-full max-w-md space-y-6 rounded-card border border-primary/15 bg-surface p-8 text-center shadow-soft">
+        <div className="bg-primary mx-auto flex h-20 w-20 items-center justify-center rounded-full shadow-soft">
           <Smile className="h-11 w-11 text-white" aria-hidden="true" />
         </div>
-        <h1 className="text-[26px] leading-snug font-extrabold text-indigo">
+        <h1 className="text-[26px] leading-snug font-bold text-primary">
           {message}
         </h1>
         <button
           type="button"
           onClick={goHome}
           aria-label={MESSAGES.backToHomeBtn[lang]}
-          className="inline-flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-indigo to-teal px-6 py-3 text-[22px] font-extrabold text-white shadow-lg transition hover:brightness-110"
+          className="bg-primary inline-flex min-h-[64px] w-full items-center justify-center gap-3 rounded-control px-6 py-3 text-[22px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
         >
           <Home className="h-7 w-7" aria-hidden="true" />
           <span>{MESSAGES.backToHomeBtn[lang]}</span>

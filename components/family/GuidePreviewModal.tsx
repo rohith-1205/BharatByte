@@ -105,15 +105,15 @@ export function GuidePreviewModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Preview ${guideTitle}`}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#1A1F36]/60 p-4"
+      className="fixed inset-0 z-50 overflow-y-auto bg-ink/60 p-4"
     >
-      <div className="mx-auto my-4 w-full max-w-4xl space-y-5 rounded-3xl border-4 border-[#2B3A8F] bg-[#FFF8EE] p-5 shadow-2xl sm:p-7">
+      <div className="mx-auto my-4 w-full max-w-4xl space-y-5 rounded-card border border-primary bg-page p-5 shadow-soft sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="inline-flex items-center rounded-full bg-[#0E9F8E]/15 px-3 py-1 text-[14px] font-extrabold text-[#065E53]">
+            <span className="inline-flex items-center rounded-full bg-success/15 px-3 py-1 text-[14px] font-bold text-success-ink">
               Taught by {familyName}
             </span>
-            <h2 className="mt-1 text-[24px] font-extrabold text-[#2B3A8F]">
+            <h2 className="mt-1 text-[24px] font-bold text-primary">
               {guideTitle}
             </h2>
           </div>
@@ -122,7 +122,7 @@ export function GuidePreviewModal({
             type="button"
             onClick={handleClose}
             aria-label="Close preview"
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-[#2B3A8F]/25 bg-white px-4 py-2 text-[18px] font-extrabold text-[#2B3A8F]"
+            className="inline-flex min-h-[56px] items-center gap-2 rounded-control border border-primary/25 bg-surface px-4 py-2 text-[18px] font-bold text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
             <span>Close</span>
@@ -141,21 +141,21 @@ export function GuidePreviewModal({
             />
           </div>
 
-          <div className="space-y-4 rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-5 shadow-sm lg:col-span-6">
+          <div className="space-y-4 rounded-card border border-primary/15 bg-surface p-5 shadow-soft lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full bg-[#F28C28] px-3.5 py-1 text-[16px] font-extrabold text-[#1A1F36]">
+              <span className="rounded-full bg-accent px-3.5 py-1 text-[16px] font-bold text-ink">
                 Step {stepIndex + 1} of {steps.length}
               </span>
-              <span className="text-[15px] font-bold text-[#2B3A8F]">
+              <span className="text-[15px] font-bold text-primary">
                 {appName}
               </span>
             </div>
 
-            <p className="break-words text-[24px] font-extrabold leading-snug text-[#1A1F36]">
+            <p className="break-words text-[24px] font-bold leading-snug text-ink">
               {stepText}
             </p>
             {simpleText && simpleText !== stepText && (
-              <p className="break-words text-[18px] font-medium text-[#475569]">
+              <p className="break-words text-[18px] font-medium text-muted">
                 Simpler: {simpleText}
               </p>
             )}
@@ -165,7 +165,7 @@ export function GuidePreviewModal({
                 type="button"
                 onClick={() => void handlePlayStep()}
                 aria-label={`Play step ${stepIndex + 1}`}
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-4 py-3 text-[18px] font-extrabold text-white"
+                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[18px] font-bold text-white"
               >
                 <Volume2 className="h-5 w-5" aria-hidden="true" />
                 <span>Play</span>
@@ -175,7 +175,7 @@ export function GuidePreviewModal({
                 type="button"
                 onClick={() => void handlePlayAll()}
                 aria-label={playingAll ? "Stop playing" : "Play all steps"}
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-4 py-3 text-[18px] font-extrabold text-[#062B27]"
+                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[18px] font-bold text-white hover:bg-primary-hover"
               >
                 {playingAll ? (
                   <>
@@ -198,7 +198,7 @@ export function GuidePreviewModal({
                 }}
                 disabled={stepIndex === 0}
                 aria-label="Previous step"
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-[#FFF8EE] px-4 py-3 text-[18px] font-bold text-[#1A1F36] disabled:opacity-50"
+                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-control border border-line bg-page px-4 py-3 text-[18px] font-bold text-ink disabled:opacity-50"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 <span>Previous</span>
@@ -212,7 +212,7 @@ export function GuidePreviewModal({
                 }}
                 disabled={stepIndex >= steps.length - 1}
                 aria-label="Next step"
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-[#FFF8EE] px-4 py-3 text-[18px] font-bold text-[#1A1F36] disabled:opacity-50"
+                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-control border border-line bg-page px-4 py-3 text-[18px] font-bold text-ink disabled:opacity-50"
               >
                 <span>Next</span>
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />

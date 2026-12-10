@@ -207,6 +207,7 @@ describe("Family login UI", () => {
     expect(await screen.findByText("Secure your family: set an email and password")).toBeInTheDocument();
     // Not blocked: the dashboard is right there.
     expect(screen.getByText("Sharma family")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Parents" }));
     expect(screen.getByRole("button", { name: "Add a parent" })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Set an email and password" }));

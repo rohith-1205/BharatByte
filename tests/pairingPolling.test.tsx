@@ -270,6 +270,7 @@ describe("Pairing & dashboard polling stability", () => {
       await Promise.resolve();
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "Parents" }));
     expect(screen.getByText("Waiting for phone")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
 

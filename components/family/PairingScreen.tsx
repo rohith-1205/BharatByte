@@ -167,18 +167,18 @@ export function PairingScreen({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#FFF8EE] px-4 py-6 text-[#1A1F36]"
+      className="fixed inset-0 z-50 overflow-y-auto bg-page px-4 py-6 text-ink"
     >
       <div className="mx-auto max-w-lg space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[26px] font-extrabold text-[#2B3A8F]">
+          <h2 className="text-[26px] font-bold text-primary">
             Connect {elder.displayName}&apos;s phone
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close pairing screen"
-            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border-2 border-[#2B3A8F]/25 bg-white px-4 py-2 text-[18px] font-bold text-[#2B3A8F]"
+            className="inline-flex min-h-[56px] items-center gap-1.5 rounded-control border border-primary/25 bg-surface px-4 py-2 text-[18px] font-bold text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
             <span>Close</span>
@@ -186,8 +186,8 @@ export function PairingScreen({
         </div>
 
         {phase === "loading" && (
-          <div className="rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-8 text-center shadow-sm">
-            <p className="text-[22px] font-extrabold text-[#2B3A8F]">
+          <div className="rounded-card border border-primary/15 bg-surface p-8 text-center shadow-soft">
+            <p className="text-[22px] font-bold text-primary">
               Making a fresh code...
             </p>
             <SlowActionNotice busy className="mt-4" />
@@ -197,16 +197,16 @@ export function PairingScreen({
         {phase === "error" && (
           <div
             role="alert"
-            className="space-y-4 rounded-3xl border-2 border-[#F28C28] bg-white p-6 shadow-sm"
+            className="space-y-4 rounded-card border border-line bg-surface p-6 shadow-soft"
           >
-            <p className="text-[22px] font-extrabold text-[#1A1F36]">
+            <p className="text-[22px] font-bold text-ink">
               {errorText || "Could not create a pairing code."}
             </p>
             <button
               type="button"
               onClick={() => void issueNewCode()}
               aria-label="Try making code again"
-              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[20px] font-extrabold text-[#1A1F36]"
+              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white hover:bg-primary-hover"
             >
               <RefreshCw className="h-5 w-5" aria-hidden="true" />
               <span>Try again</span>
@@ -218,15 +218,15 @@ export function PairingScreen({
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="space-y-5 rounded-3xl border-2 border-[#2B3A8F]/20 bg-white p-6 text-center shadow-md"
+            className="space-y-5 rounded-card border border-primary/20 bg-surface p-6 text-center shadow-soft"
           >
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#2B3A8F]/10 px-4 py-1.5 text-[18px] font-extrabold text-[#2B3A8F]">
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-[18px] font-bold text-primary">
               <Clock className="h-5 w-5" aria-hidden="true" />
               <span>Expires in {formatCountdown(secondsLeft)}</span>
             </div>
 
             {qrSvgDataUrl && (
-              <div className="mx-auto inline-block rounded-2xl border-2 border-[#2B3A8F]/15 bg-white p-3">
+              <div className="mx-auto inline-block rounded-control border border-primary/15 bg-surface p-3">
                 {/* Generated locally in browser SVG data URL */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -239,24 +239,24 @@ export function PairingScreen({
               </div>
             )}
 
-            <div className="rounded-2xl bg-[#FFF8EE] px-4 py-4">
-              <p className="text-[14px] font-bold tracking-wide text-[#475569] uppercase">
+            <div className="rounded-control bg-page px-4 py-4">
+              <p className="text-[14px] font-bold text-muted">
                 Three-word code
               </p>
               <p
                 aria-label="Three word pairing code"
-                className="mt-1 break-words text-[32px] leading-tight font-extrabold tracking-wide text-[#2B3A8F]"
+                className="mt-1 break-words text-[32px] leading-tight font-bold text-primary"
               >
                 {pairData.wordCode}
               </p>
             </div>
 
-            <div className="flex items-start gap-3 rounded-2xl border border-[#0E9F8E]/30 bg-[#0E9F8E]/10 p-4 text-left">
+            <div className="flex items-start gap-3 rounded-control border border-success/30 bg-success/10 p-4 text-left">
               <Smartphone
-                className="mt-0.5 h-6 w-6 shrink-0 text-[#096E62]"
+                className="mt-0.5 h-6 w-6 shrink-0 text-success-ink"
                 aria-hidden="true"
               />
-              <p className="text-[18px] leading-relaxed font-semibold text-[#1A1F36]">
+              <p className="text-[18px] leading-relaxed font-medium text-ink">
                 On {elder.displayName}&apos;s phone, open the camera and point it
                 at this code. Or open BharatByte on their phone, go to Connect,
                 and enter these three words.
@@ -266,15 +266,15 @@ export function PairingScreen({
         )}
 
         {phase === "expired" && (
-          <div className="space-y-4 rounded-3xl border-2 border-[#F28C28] bg-white p-6 text-center shadow-sm">
-            <p className="text-[24px] font-extrabold text-[#2B3A8F]">
+          <div className="space-y-4 rounded-card border border-line bg-surface p-6 text-center shadow-soft">
+            <p className="text-[24px] font-bold text-primary">
               This code has expired
             </p>
             <button
               type="button"
               onClick={() => void issueNewCode()}
               aria-label="Make a new code"
-              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow"
+              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft hover:bg-primary-hover"
             >
               <RefreshCw className="h-5 w-5" aria-hidden="true" />
               <span>Make a new code</span>
@@ -286,20 +286,20 @@ export function PairingScreen({
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="space-y-5 rounded-3xl border-2 border-[#0E9F8E] bg-white p-7 text-center shadow-md"
+            className="space-y-5 rounded-card border border-success bg-surface p-7 text-center shadow-soft"
           >
             <CheckCircle2
-              className="mx-auto h-16 w-16 text-[#0E9F8E]"
+              className="mx-auto h-16 w-16 text-success"
               aria-hidden="true"
             />
-            <p className="text-[28px] leading-tight font-extrabold text-[#2B3A8F]">
+            <p className="text-[28px] leading-tight font-bold text-primary">
               {elder.displayName}&apos;s phone is connected
             </p>
             <button
               type="button"
               onClick={onClose}
               aria-label="Done"
-              className="flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-[#0E9F8E] px-6 py-3 text-[20px] font-extrabold text-[#062B27]"
+              className="flex min-h-[56px] w-full items-center justify-center rounded-control bg-primary px-6 py-3 text-[20px] font-bold text-white hover:bg-primary-hover"
             >
               Done
             </button>

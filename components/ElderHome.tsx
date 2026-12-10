@@ -1,16 +1,15 @@
 /**
- * Elder home shown at "/": the "Connected to <family>" badge when paired, one very
- * large mic, the conversation (instruction, English subtitle, Repeat / Done / Back / Help)
- * and three quick help buttons. Safety, family hand-off and success cards appear inline.
+ * Elder home shown at "/": a calm "not connected" banner when needed, the saffron
+ * mic card (what was heard, with Edit), and the step card (Step X of Y, the
+ * instruction, one primary Done and quiet secondary actions). Safety, family
+ * hand-off and success cards replace the step card when they apply.
  */
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
-  Camera,
   Check,
   Eye,
   HelpCircle,
@@ -20,27 +19,26 @@ import {
   Pencil,
   RotateCcw,
   Send,
-  Sparkles,
   Users,
+  Wand2,
   X,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { AvailableGuideChips } from "@/components/AvailableGuideChips";
 import { CallConfirmCard } from "@/components/CallConfirmCard";
 import { FamilyHandoff, type HandoffSituation } from "@/components/FamilyHandoff";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SuccessCard } from "@/components/SuccessCard";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
+import { Badge, Button, Card } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { EngineMode } from "@/lib/engine";
-import { MESSAGES } from "@/lib/messages";
+import { formatDidYouSay, formatStepOf, MESSAGES } from "@/lib/messages";
 import { redact } from "@/lib/redact";
 import type { SafetyReason } from "@/lib/safety";
 import type { Lang } from "@/lib/types";
 
 interface ElderHomeProps {
   lang: Lang;
-  connectedFamilyName: string | null;
   mode: EngineMode;
   stepIndex: number;
   totalSteps: number;
@@ -72,7 +70,6 @@ interface ElderHomeProps {
   contacts?: readonly FamilyContactView[];
   pendingCallTarget?: FamilyContactView | null;
   onDismissCallConfirm?: () => void;
-  onOpenMyFamily?: () => void;
   activeAppName: string;
   stepName: string;
   completionMessage?: string;
@@ -95,7 +92,6 @@ interface ElderHomeProps {
   onEditSubmit: (editedText: string) => void;
   onSelectGuide: (guideId: string) => void;
   onTellFamily: () => void;
-  onShowMyScreen: () => void;
   onWhatCanYouHelpWith: () => void;
   onContinueFromCard: () => void;
   onFallbackToHandoff: () => void;
@@ -105,7 +101,6 @@ interface ElderHomeProps {
 
 export function ElderHome({
   lang,
-  connectedFamilyName,
   mode,
   stepIndex,
   totalSteps,
@@ -132,7 +127,6 @@ export function ElderHome({
   contacts = [],
   pendingCallTarget = null,
   onDismissCallConfirm,
-  onOpenMyFamily,
   activeAppName,
   stepName,
   completionMessage,
@@ -155,7 +149,6 @@ export function ElderHome({
   onEditSubmit,
   onSelectGuide,
   onTellFamily,
-  onShowMyScreen,
   onWhatCanYouHelpWith,
   onContinueFromCard,
   onFallbackToHandoff,
@@ -169,10 +162,10 @@ export function ElderHome({
     Boolean(englishSubtitle) &&
     lang !== "en" &&
     englishSubtitle !== instructionText;
-  const progressLabel =
-    mode === "idle" || totalSteps <= 0
-      ? "Voice Helper"
-      : `Step ${Math.min(stepIndex + 1, totalSteps)} of ${totalSteps}`;
+  const inGuide = mode !== "idle" && totalSteps > 0;
+  const progressLabel = inGuide
+    ? formatStepOf(lang, Math.min(stepIndex + 1, totalSteps), totalSteps)
+    : MESSAGES.voiceHelperLabel[lang];
   const showBackButton =
     Boolean(onBack) &&
     totalSteps > 0 &&
@@ -193,61 +186,7 @@ export function ElderHome({
   }
 
   return (
-    <div
-      aria-label="Elder home"
-      className="w-full space-y-6"
-    >
-      {/* Family connection status badge + My family / Connect */}
-      {paired && connectedFamilyName ? (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full border-2 border-teal/50 bg-teal/15 px-5 py-2 text-[18px] font-extrabold text-[#065E53]">
-            <Link2 className="h-5 w-5" aria-hidden="true" />
-            <span>Connected to {connectedFamilyName}</span>
-          </span>
-          {onOpenMyFamily && (
-            <button
-              type="button"
-              onClick={onOpenMyFamily}
-              aria-label={MESSAGES.myFamilyTitle[lang]}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-indigo bg-white px-4 py-1.5 text-[17px] font-extrabold text-indigo shadow-sm hover:bg-cream"
-            >
-              <Users className="h-5 w-5" aria-hidden="true" />
-              <span>{MESSAGES.myFamilyTitle[lang]}</span>
-            </button>
-          )}
-        </div>
-      ) : (
-        <section
-          aria-label={MESSAGES.notConnectedTitle[lang]}
-          className="flex flex-col gap-3 rounded-3xl border-2 border-indigo/20 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex rounded-full bg-[#E2E8F0] px-3 py-0.5 text-[14px] font-extrabold text-[#334155]">
-                {MESSAGES.notConnectedStatusPill[lang]}
-              </span>
-              <p className="text-[20px] font-extrabold text-[#1A1F36]">
-                {MESSAGES.notConnectedTitle[lang]}
-              </p>
-            </div>
-            <p className="text-[18px] font-medium text-[#3B4256]">
-              {disconnectedNotice
-                ? MESSAGES.noLongerConnectedSpoken[lang]
-                : MESSAGES.notConnectedBody[lang]}
-            </p>
-          </div>
-
-          <Link
-            href="/connect"
-            aria-label={MESSAGES.connectBtn[lang]}
-            className="inline-flex min-h-[60px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-indigo px-6 py-3 text-[20px] font-extrabold text-white shadow-sm transition hover:brightness-110"
-          >
-            <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
-            <span>{MESSAGES.connectBtn[lang]}</span>
-          </Link>
-        </section>
-      )}
-
+    <div aria-label="Elder home" className="w-full space-y-6">
       {pendingCallTarget && onDismissCallConfirm && (
         <CallConfirmCard
           lang={lang}
@@ -256,45 +195,40 @@ export function ElderHome({
         />
       )}
 
-      {/* Very large primary microphone button */}
-      <section className="bb-card flex flex-col items-center gap-4 border-2 border-indigo/20 bg-white p-6 text-center">
-        <motion.button
+      {/* The saffron mic: the one bright thing on the screen */}
+      <Card as="section" className="flex flex-col items-center gap-4 text-center">
+        <button
           type="button"
           onClick={onMicTap}
           aria-label={isListening ? "Listening, tap to stop" : "Tap to speak"}
-          animate={
+          className={`flex min-h-[96px] w-full items-center justify-center gap-4 rounded-card border px-6 py-4 text-[calc(24px*var(--text-scale))] font-bold transition-colors duration-150 ease-calm active:translate-y-px ${
             isListening
-              ? {
-                scale: [1, 1.04, 1],
-                boxShadow: [
-                  "0 0 0 0 rgba(14, 159, 142, 0.45)",
-                  "0 0 0 18px rgba(14, 159, 142, 0)",
-                ],
-              }
-              : { scale: 1, boxShadow: "0 8px 20px rgba(43, 58, 143, 0.16)" }
-          }
-          transition={
-            isListening ? { duration: 1.1, repeat: Infinity } : { duration: 0.2 }
-          }
-          className={`flex min-h-[96px] w-full max-w-md items-center justify-center gap-4 rounded-3xl border-4 border-white px-8 py-5 text-[calc(24px*var(--text-scale))] font-extrabold shadow-xl ${isListening ? "bg-teal text-[#062B27]" : "bg-saffron text-[#1A1F36]"
-            }`}
+              ? "border-primary bg-primary-soft text-primary ring-4 ring-accent"
+              : "border-accent bg-gradient-to-b from-accent to-accent-hover text-ink hover:to-accent"
+          }`}
         >
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-indigo text-white">
+          <span
+            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
+              isListening ? "bg-accent text-ink" : "bg-surface text-ink"
+            }`}
+          >
             <Mic className="h-8 w-8" aria-hidden="true" />
           </span>
-          <span>{isListening ? "Listening... Tap to stop" : "Tap to speak"}</span>
-        </motion.button>
+          <span>
+            {isListening ? MESSAGES.listeningTapToStop[lang] : MESSAGES.tapToSpeakBtn[lang]}
+          </span>
+        </button>
 
         {/* Live listening / confirmation caption */}
-        <div aria-live="polite" className="w-full space-y-3">
+        <div aria-live="polite" className="w-full space-y-3 text-left empty:hidden">
           {isListening && (
-            <div className="space-y-2 rounded-2xl border border-[#E5DAC5] bg-cream p-4 text-left">
-              <p className="text-[22px] font-bold text-[#1A1F36]">
+            <div className="space-y-2 rounded-control border border-line bg-page p-4">
+              <p className="type-body font-bold text-ink">
                 {interimCaption ||
                   listenNotice ||
                   (listeningMode === "sarvam"
                     ? "Listening... speak now"
-                    : "Listening...")}
+                    : MESSAGES.listeningShort[lang])}
               </p>
               {!interimCaption && (
                 <div
@@ -303,10 +237,10 @@ export function ElderHome({
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(audioLevel * 100)}
-                  className="h-3 w-full overflow-hidden rounded-full bg-white"
+                  className="h-2 w-full overflow-hidden rounded-full bg-line"
                 >
                   <div
-                    className="h-full rounded-full bg-teal transition-all duration-100"
+                    className="h-full rounded-full bg-primary"
                     style={{
                       width: `${Math.round(Math.max(10, audioLevel * 100))}%`,
                     }}
@@ -319,7 +253,7 @@ export function ElderHome({
           {!isListening && editingHeard && (
             <form
               onSubmit={handleEditSubmit}
-              className="space-y-2 rounded-2xl border border-indigo/30 bg-cream p-4 text-left"
+              className="space-y-3 rounded-control border border-line bg-page p-4"
             >
               <label htmlFor="elder-caption-edit" className="sr-only">
                 Edit heard text
@@ -329,94 +263,79 @@ export function ElderHome({
                 type="text"
                 value={editDraft}
                 onChange={(e) => setEditDraft(e.target.value)}
-                className="min-h-[56px] w-full rounded-2xl border border-indigo/30 bg-white px-4 text-[20px] text-[#1A1F36]"
+                className="min-h-[60px] w-full rounded-control border border-line bg-surface px-4 text-[calc(20px*var(--text-scale))] text-ink hover:border-muted"
               />
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="submit"
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-indigo px-4 font-extrabold text-white"
-                >
-                  <Send className="h-5 w-5" aria-hidden="true" />
-                  <span>Send</span>
-                </button>
-                <button
-                  type="button"
+              <div className="grid grid-cols-2 gap-3">
+                <Button type="submit" variant="primary" size="elder" icon={Send} aria-label="Send">
+                  {MESSAGES.sendBtn[lang]}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="elder"
+                  icon={X}
+                  aria-label="Cancel"
                   onClick={() => setEditingHeard(false)}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[#E5DAC5] bg-white px-4 font-bold text-[#1A1F36]"
                 >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                  <span>Cancel</span>
-                </button>
+                  {MESSAGES.cancelBtn[lang]}
+                </Button>
               </div>
             </form>
           )}
 
           {!isListening && !editingHeard && pendingConfirm && (
-            <div className="space-y-3 rounded-2xl border-2 border-saffron bg-cream p-4 text-left">
-              <p className="text-[22px] font-extrabold text-[#1A1F36]">
-                Did you say: &apos;{pendingConfirm.text}&apos;?
+            <div className="space-y-3 rounded-control border border-line bg-page p-4">
+              <p className="type-body font-bold text-ink">
+                {formatDidYouSay(lang, pendingConfirm.text)}
               </p>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={onConfirmPending}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-2xl bg-teal px-3 font-extrabold text-[#062B27]"
-                >
-                  <Check className="h-5 w-5" aria-hidden="true" />
-                  <span>Yes</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onRetryListen}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-2xl border border-indigo bg-white px-3 font-bold text-indigo"
-                >
-                  <RotateCcw className="h-5 w-5" aria-hidden="true" />
-                  <span>Say again</span>
-                </button>
-                <button
-                  type="button"
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Button variant="primary" size="elder" icon={Check} aria-label="Yes" onClick={onConfirmPending}>
+                  {MESSAGES.yesBtn[lang]}
+                </Button>
+                <Button variant="secondary" size="elder" icon={RotateCcw} aria-label="Say again" onClick={onRetryListen}>
+                  {MESSAGES.sayAgainBtn[lang]}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="elder"
+                  icon={Pencil}
+                  aria-label="Edit"
                   onClick={() => startEditing(pendingConfirm.text)}
-                  className="inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC5] bg-white px-3 font-bold text-[#1A1F36]"
                 >
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                  <span>Edit</span>
-                </button>
+                  {MESSAGES.editBtn[lang]}
+                </Button>
               </div>
             </div>
           )}
 
-          {!isListening &&
-            !editingHeard &&
-            !pendingConfirm &&
-            listenNotice && (
-              <p className="rounded-2xl border border-saffron bg-cream px-4 py-3 text-left text-[20px] font-bold text-[#1A1F36]">
-                {listenNotice}
-              </p>
-            )}
+          {!isListening && !editingHeard && !pendingConfirm && listenNotice && (
+            <p className="type-body rounded-control border border-warning/30 bg-warning-soft px-4 py-3 font-bold text-warning-ink">
+              {listenNotice}
+            </p>
+          )}
 
           {!isListening &&
             !editingHeard &&
             !pendingConfirm &&
             !listenNotice &&
             lastHeardText && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5DAC5] bg-cream px-4 py-2 text-left">
-                <p className="text-[20px] font-bold text-[#1A1F36]">
-                  Heard: {lastHeardText}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-page px-4 py-2">
+                <p className="type-body font-bold text-ink">
+                  {MESSAGES.heardPrefix[lang]} {lastHeardText}
                 </p>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  icon={Pencil}
+                  aria-label="Edit"
                   onClick={() => startEditing(lastHeardText)}
-                  className="inline-flex min-h-[48px] items-center gap-1 rounded-xl border border-indigo/30 bg-white px-3 font-bold text-indigo"
                 >
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                  <span>Edit</span>
-                </button>
+                  {MESSAGES.editBtn[lang]}
+                </Button>
               </div>
             )}
         </div>
-      </section>
+      </Card>
 
-      {/* Full-width conversation panel */}
+      {/* The current reply or step, or the safety / family / success card */}
       {mode === "safety" ? (
         <SafetyCard
           inline
@@ -453,32 +372,19 @@ export function ElderHome({
           onRestart={onRestart}
         />
       ) : (
-        <section
-          aria-label="Conversation"
-          className="bb-card space-y-4 border-2 border-indigo/15 bg-white p-6"
-        >
+        <Card as="section" aria-label="Conversation" className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="type-chip inline-flex rounded-full bg-saffron px-3.5 py-1 font-extrabold text-[#1A1F36]">
-              {progressLabel}
-            </span>
-            {familyBadge && (
-              <span className="inline-flex items-center rounded-full bg-teal/20 px-3.5 py-1 text-[15px] font-extrabold text-[#065E53]">
-                {familyBadge}
-              </span>
-            )}
+            <Badge tone={inGuide ? "accent" : "neutral"}>{progressLabel}</Badge>
+            {familyBadge && <Badge tone="success">{familyBadge}</Badge>}
           </div>
 
-          <div className="space-y-1.5">
-            <p className="type-instruction break-words leading-snug text-[#1A1F36]">
-              {instructionText}
-            </p>
+          <div className="space-y-2">
+            <p className="type-instruction break-words text-ink">{instructionText}</p>
             {showEnglishSub && (
-              <p className="type-body break-words font-medium text-[#475569]">
-                {englishSubtitle}
-              </p>
+              <p className="type-body break-words text-muted">{englishSubtitle}</p>
             )}
             {missingVoiceNote && (
-              <p className="type-meta rounded-xl bg-cream px-3 py-2 font-semibold text-indigo">
+              <p className="type-meta rounded-control bg-page px-3 py-2 text-muted">
                 {missingVoiceNote}
               </p>
             )}
@@ -503,129 +409,115 @@ export function ElderHome({
               onHelp={onHelp}
             />
           ) : (
-            <div
-              className={`grid gap-3 pt-1 ${showBackButton ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3"
-                }`}
-            >
-              <button
-                type="button"
-                onClick={onRepeat}
-                aria-label="Repeat"
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-cream px-3 py-2 text-[18px] font-bold text-[#1A1F36]"
-              >
-                <RotateCcw className="h-5 w-5 text-indigo" aria-hidden="true" />
-                <span>Repeat</span>
-              </button>
+            <div className="space-y-3">
+              {/* One primary action per card */}
+              <Button variant="primary" size="elder" icon={Check} aria-label="Done" fullWidth onClick={onDone}>
+                {MESSAGES.doneBtn[lang]}
+              </Button>
 
-              <button
-                type="button"
-                onClick={onDone}
-                aria-label="Done"
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-teal px-3 py-2 text-[18px] font-extrabold text-[#062B27]"
-              >
-                <Check className="h-5 w-5" aria-hidden="true" />
-                <span>Done</span>
-              </button>
-
-              {showBackButton && onSimplify && (
-                <button
-                  type="button"
-                  onClick={onSimplify}
-                  aria-label="Say it simpler"
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-cream px-3 py-2 text-[18px] font-bold text-indigo"
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="secondary" className="flex-col gap-1" size="elder" icon={RotateCcw} aria-label="Repeat" onClick={onRepeat}>
+                  {MESSAGES.repeatBtn[lang]}
+                </Button>
+                {showBackButton && onSimplify && (
+                  <Button variant="secondary" className="flex-col gap-1" size="elder" icon={Wand2} aria-label="Say it simpler" onClick={onSimplify}>
+                    {MESSAGES.simplerBtn[lang]}
+                  </Button>
+                )}
+                {showBackButton && (
+                  <Button variant="secondary" className="flex-col gap-1" size="elder" icon={ArrowLeft} aria-label="Back" onClick={onBack}>
+                    {MESSAGES.backBtn[lang]}
+                  </Button>
+                )}
+                {showBackButton && onTellWhatYouSee && (
+                  <Button
+                    variant="secondary" className="flex-col gap-1"
+                    size="elder"
+                    icon={Eye}
+                    aria-label="Tell me what you see"
+                    onClick={onTellWhatYouSee}
+                  >
+                    {MESSAGES.tellWhatYouSeeBtn[lang]}
+                  </Button>
+                )}
+                <Button
+                  variant="warning"
+                  size="elder"
+                  icon={HelpCircle}
+                  aria-label="Help"
+                  onClick={onHelp}
+                  className={showBackButton ? "col-span-2" : "flex-col gap-1"}
                 >
-                  <Sparkles className="h-5 w-5 shrink-0 text-[#F28C28]" aria-hidden="true" />
-                  <span>Say it simpler</span>
-                </button>
-              )}
-
-              {showBackButton && (
-                <button
-                  type="button"
-                  onClick={onBack}
-                  aria-label="Back"
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-cream px-3 py-2 text-[18px] font-bold text-[#1A1F36]"
-                >
-                  <ArrowLeft className="h-5 w-5 text-indigo" aria-hidden="true" />
-                  <span>Back</span>
-                </button>
-              )}
-
-              {showBackButton && onTellWhatYouSee && (
-                <button
-                  type="button"
-                  onClick={onTellWhatYouSee}
-                  aria-label="Tell me what you see"
-                  className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-indigo/25 bg-white px-3 py-2 text-[18px] font-bold text-indigo"
-                >
-                  <Eye className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>Tell me what you see</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={onHelp}
-                aria-label="Help"
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-saffron px-3 py-2 text-[18px] font-extrabold text-[#1A1F36]"
-              >
-                <HelpCircle className="h-5 w-5" aria-hidden="true" />
-                <span>Help</span>
-              </button>
+                  {MESSAGES.helpBtn[lang]}
+                </Button>
+              </div>
             </div>
           )}
-        </section>
+        </Card>
       )}
 
-      {/* Three big quick buttons */}
-      <section
-        aria-label="Quick help actions"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-      >
-        <button
-          type="button"
-          onClick={onShowMyScreen}
-          className="inline-flex min-h-[64px] items-center justify-center gap-2.5 rounded-2xl bg-teal px-4 py-3 text-[20px] font-extrabold text-[#062B27] shadow-sm transition hover:brightness-95"
+      {/* Not connected: one calm banner with Connect */}
+      {!paired && (
+        <Card
+          as="section"
+          aria-label={MESSAGES.notConnectedTitle[lang]}
+          className="space-y-4"
         >
-          <Camera className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <span>Show my screen</span>
-        </button>
+          <div className="space-y-1">
+            <p className="type-section font-bold text-ink">
+              {MESSAGES.notConnectedTitle[lang]}
+            </p>
+            <p className="type-body text-muted">
+              {disconnectedNotice
+                ? MESSAGES.noLongerConnectedSpoken[lang]
+                : MESSAGES.notConnectedBody[lang]}
+            </p>
+          </div>
+          <Button
+            href="/connect"
+            aria-label={MESSAGES.connectBtn[lang]}
+            variant="secondary"
+            size="elder"
+            icon={Link2}
+            fullWidth
+          >
+            {MESSAGES.connectBtn[lang]}
+          </Button>
+        </Card>
+      )}
 
-        <button
-          type="button"
-          onClick={onTellFamily}
-          className="inline-flex min-h-[64px] items-center justify-center gap-2.5 rounded-2xl bg-indigo px-4 py-3 text-[20px] font-extrabold text-white shadow-sm transition hover:brightness-110"
-        >
-          <Users className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <span>Tell my family</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onWhatCanYouHelpWith}
-          className="inline-flex min-h-[64px] items-center justify-center gap-2.5 rounded-2xl border-2 border-indigo bg-white px-4 py-3 text-[20px] font-extrabold text-indigo shadow-sm transition hover:bg-cream"
-        >
-          <BookOpen className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <span>What can you help with?</span>
-        </button>
+      {/* Family and discovery: quiet, below the main task */}
+      <section aria-label="Quick help actions" className="space-y-3">
+        <p className="type-body text-muted">{MESSAGES.tellFamilyHint[lang]}</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Button variant="secondary" size="elder" icon={Users} aria-label="Tell my family" onClick={onTellFamily}>
+            {MESSAGES.tellMyFamilyBtn[lang]}
+          </Button>
+          <Button
+            variant="ghost"
+            size="elder"
+            icon={BookOpen}
+            aria-label="What can you help with?"
+            onClick={onWhatCanYouHelpWith}
+          >
+            {MESSAGES.whatCanYouHelpBtn[lang]}
+          </Button>
+        </div>
       </section>
 
       {!speechSupported && (
-        <p className="rounded-2xl border-2 border-saffron bg-white p-4 text-[18px] font-bold text-[#1A1F36]">
-          Voice works best in Google Chrome. You can still type above.
+        <p className="type-body rounded-control border border-warning/30 bg-warning-soft p-4 text-warning-ink">
+          {MESSAGES.chromeVoiceNote[lang]}
         </p>
       )}
 
       {micDenied && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-2xl border-2 border-saffron bg-white p-4 text-[18px] font-semibold text-[#1A1F36]"
+          className="type-body flex items-start gap-3 rounded-control border border-warning/30 bg-warning-soft p-4 text-warning-ink"
         >
-          <MicOff className="mt-1 h-6 w-6 shrink-0 text-indigo" aria-hidden="true" />
-          <span>
-            Microphone access is turned off. Allow microphone access in your
-            browser settings or type above.
-          </span>
+          <MicOff className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" />
+          <span>{MESSAGES.micOffNote[lang]}</span>
         </div>
       )}
     </div>

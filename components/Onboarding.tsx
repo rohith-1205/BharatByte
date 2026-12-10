@@ -63,17 +63,17 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Welcome to BharatByte setup"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1F36]/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
     >
       <form
         onSubmit={handleSubmit}
-        className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl border-4 border-indigo bg-cream p-6 text-[#1A1F36] shadow-2xl"
+        className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-primary bg-page p-6 text-ink shadow-soft"
       >
         <div>
-          <h2 className="text-[28px] font-extrabold text-indigo">
+          <h2 className="text-[28px] font-bold text-primary">
             Welcome to BharatByte
           </h2>
-          <p className="mt-1 text-[18px] font-medium text-[#1A1F36]/85">
+          <p className="mt-1 text-[18px] font-medium text-ink/85">
             Choose your preferred language to start.
           </p>
         </div>
@@ -87,10 +87,10 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
                 type="button"
                 onClick={() => setLang(opt.code)}
                 aria-pressed={active}
-                className={`inline-flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3 text-[20px] font-extrabold transition ${
+                className={`inline-flex min-h-[64px] items-center justify-center gap-2 rounded-control border px-4 py-3 text-[20px] font-bold transition-colors ${
                   active
-                    ? "border-indigo bg-indigo text-white shadow"
-                    : "border-indigo/30 bg-white text-[#1A1F36]"
+                    ? "border-primary bg-primary text-white shadow-soft"
+                    : "border-primary/30 bg-white text-ink"
                 }`}
               >
                 <Globe className="h-6 w-6" aria-hidden="true" />
@@ -100,19 +100,19 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
           })}
         </div>
 
-        <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-indigo/15 bg-white px-4 py-3 text-[18px] font-bold">
+        <label className="flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-control border border-primary/15 bg-surface px-4 py-3 text-[18px] font-bold">
           <span>Larger text (1.25x scale)</span>
           <input
             type="checkbox"
             aria-label="Larger text"
             checked={largerText}
             onChange={(e) => setLargerText(e.target.checked)}
-            className="h-6 w-6 shrink-0 accent-indigo"
+            className="h-6 w-6 shrink-0 accent-primary"
           />
         </label>
 
-        <div className="space-y-3 rounded-2xl border-2 border-indigo/15 bg-white p-4">
-          <p className="text-[18px] font-extrabold text-indigo">
+        <div className="space-y-3 rounded-control border border-primary/15 bg-surface p-4">
+          <p className="text-[18px] font-bold text-primary">
             Optional: Family contact for WhatsApp help
           </p>
 
@@ -129,7 +129,7 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
               placeholder="e.g. Meena (daughter)"
-              className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-cream px-4 text-[18px]"
+              className="min-h-[60px] w-full rounded-control border border-primary/25 bg-page px-4 text-[18px]"
             />
           </div>
 
@@ -146,7 +146,7 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
               value={contactPhone}
               onChange={(e) => setContactPhone(e.target.value)}
               placeholder="e.g. 919876543210"
-              className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-cream px-4 text-[18px]"
+              className="min-h-[60px] w-full rounded-control border border-primary/25 bg-page px-4 text-[18px]"
             />
           </div>
 
@@ -155,7 +155,7 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
               type="checkbox"
               checked={contactConsent}
               onChange={(e) => setContactConsent(e.target.checked)}
-              className="mt-1 h-6 w-6 shrink-0 accent-indigo"
+              className="mt-1 h-6 w-6 shrink-0 accent-primary"
             />
             <span>
               I agree that BharatByte can prepare a message to this person when
@@ -168,14 +168,14 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
           <button
             type="button"
             onClick={handleSkip}
-            className="inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl border-2 border-indigo/25 bg-white px-5 py-3 text-[18px] font-bold text-indigo"
+            className="inline-flex min-h-[60px] w-full items-center justify-center rounded-control border border-primary/25 bg-surface px-5 py-3 text-[18px] font-bold text-primary"
           >
             Skip for now
           </button>
 
           <button
             type="submit"
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-6 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow"
+            className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-6 py-3 text-[20px] font-bold text-white shadow-soft hover:bg-primary-hover"
           >
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             <span>Start BharatByte</span>

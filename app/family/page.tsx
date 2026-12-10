@@ -14,33 +14,31 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft,
-  BookOpen,
   Check,
   Database,
-  Eye,
-  Globe,
-  History,
-  Link2,
-  Pencil,
   Plus,
+  RotateCcw,
   ShieldAlert,
   Trash2,
-  Unlink,
   Users,
   X,
 } from "lucide-react";
+import { BharatByteMark } from "@/components/BharatByteMark";
 import { AccountMenu } from "@/components/family/AccountMenu";
 import { AlertsSection } from "@/components/family/AlertsSection";
 import { ElderPhoneControl } from "@/components/family/ElderPhoneControl";
 import { FamilyContactsCard } from "@/components/family/FamilyContactsCard";
 import { GuidePreviewModal } from "@/components/family/GuidePreviewModal";
 import { FamilyLogin } from "@/components/family/FamilyLogin";
+import { FamilyNav, type FamilySection } from "@/components/family/FamilyNav";
+import { ParentCard } from "@/components/family/ParentCard";
+import { TaughtGuides } from "@/components/family/TaughtGuides";
 import { PairingScreen } from "@/components/family/PairingScreen";
 import { RecoveryCodeCard } from "@/components/family/RecoveryCodeCard";
 import { SetLoginBanner } from "@/components/family/SetLoginBanner";
 import { TeachTaskModal } from "@/components/family/TeachTaskModal";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
+import { Badge, Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import type { AlertView } from "@/lib/contracts";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import {
@@ -224,7 +222,9 @@ export default function FamilyPage() {
     /** Set when teaching from an elder's "teach me" alert. */
     fromAlert?: { id: string; requestText: string };
   } | null>(null);
-  const [restoreOpenId, setRestoreOpenId] = useState<string | null>(null);
+  const [section, setSection] = useState<FamilySection>("overview");
+  // Set when an alert asks to show a parent's card: scrolled to once Parents renders.
+  const [scrollToElderId, setScrollToElderId] = useState<string | null>(null);
   const [previewTarget, setPreviewTarget] = useState<FamilyGuideItem | null>(
     null
   );
@@ -310,7 +310,6 @@ export default function FamilyPage() {
   ) {
     const res = await restoreFamilyGuideVersion(guideId, version);
     if (res.ok) {
-      setRestoreOpenId(null);
       await refreshGuidesForElders(
         pageState.view === "dashboard" ? pageState.data.elders : [elder]
       );
@@ -516,434 +515,279 @@ export default function FamilyPage() {
     await loadDashboard();
   }
 
+  useEffect(() => {
+    if (section !== "parents" || scrollToElderId === null) return;
+    const target =
+      document.getElementById(`elder-card-${scrollToElderId}`) ??
+      document.getElementById("elders-section");
+    target?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    setScrollToElderId(null);
+  }, [section, scrollToElderId]);
+
+  const dashboard = pageState.view === "dashboard" ? pageState.data : null;
+  const unseenAlerts = alerts.filter((alert) => !alert.seen).length;
+
   return (
-    <main className="min-h-screen bg-[#FFF8EE] px-4 py-6 text-[#1A1F36] sm:py-8">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
+    <main className="family-ui min-h-screen bg-page text-ink">
+      {/* App header: logo, family name and the Account menu */}
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href="/"
             aria-label="Back to BharatByte"
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-full border-2 border-[#2B3A8F]/20 bg-white px-4 py-2 text-[18px] font-bold text-[#2B3A8F] shadow-sm transition hover:border-[#2B3A8F]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-control pr-2"
           >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            <span>BharatByte</span>
+            <BharatByteMark className="h-8 w-8 shrink-0" />
+            <span className="text-[20px] font-bold text-primary">BharatByte</span>
           </Link>
-
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#2B3A8F]/10 px-4 py-2 text-[15px] font-extrabold text-[#2B3A8F]">
-            <Users className="h-5 w-5" aria-hidden="true" />
-            <span>Family Space</span>
-          </span>
-        </header>
-
-        {pageState.view === "loading" && (
-          <section className="rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-8 text-center shadow-sm">
-            <p className="text-[22px] font-extrabold text-[#2B3A8F]">
-              Loading your family...
-            </p>
-          </section>
-        )}
-
-        {pageState.view === "not_configured" && (
-          <motion.section
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-4 rounded-3xl border-2 border-[#F28C28] bg-white p-6 shadow-sm"
-          >
+          {dashboard ? (
             <div className="flex items-center gap-3">
-              <Database
-                className="h-8 w-8 shrink-0 text-[#F28C28]"
-                aria-hidden="true"
+              <div className="hidden text-right sm:block">
+                <p className="text-[16px] font-bold text-ink">{dashboard.family.name}</p>
+                {dashboard.account?.email && (
+                  <p className="text-[14px] text-muted">{dashboard.account.email}</p>
+                )}
+              </div>
+              <AccountMenu
+                hasLogin={dashboard.account?.hasLogin ?? false}
+                onSignedOut={handleSignedOut}
               />
-              <h1 className="text-[24px] font-extrabold text-[#2B3A8F]">
-                Family setup unavailable
-              </h1>
             </div>
-            <p className="text-[20px] leading-relaxed font-semibold text-[#1A1F36]">
-              Family features need the database. They are not switched on here.
-            </p>
-          </motion.section>
+          ) : (
+            <Badge tone="primary" icon={Users}>
+              Family Space
+            </Badge>
+          )}
+        </div>
+      </header>
+
+      <div
+        className={`mx-auto max-w-[1120px] px-4 py-6 sm:px-6 ${
+          dashboard ? "pb-bottom-nav lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 lg:pb-10" : ""
+        }`}
+      >
+        {dashboard && (
+          <FamilyNav current={section} onChange={setSection} unseenAlerts={unseenAlerts} />
         )}
 
-        {pageState.view === "error" && (
-          <section
-            role="alert"
-            className="space-y-4 rounded-3xl border-2 border-[#D7263D] bg-white p-6 shadow-sm"
-          >
-            <p className="text-[22px] font-extrabold text-[#D7263D]">
-              {pageState.message}
-            </p>
-            <button
-              type="button"
-              onClick={() => void loadDashboard()}
-              className="min-h-[56px] rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[18px] font-bold text-white"
-            >
-              Try again
-            </button>
-          </section>
-        )}
+        <div className={dashboard ? "min-w-0 space-y-6" : "mx-auto max-w-[480px] space-y-6"}>
+          {pageState.view === "loading" && (
+            <Card>
+              <p className="text-[18px] font-bold text-primary">Loading your family...</p>
+            </Card>
+          )}
 
-        {pageState.view === "setup" && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          {pageState.view === "not_configured" && (
+            <Card as="section" className="space-y-3">
+              <div className="flex items-center gap-3">
+                <Database className="h-6 w-6 shrink-0 text-warning" aria-hidden="true" />
+                <h1 className="text-[22px] font-bold text-ink">Family setup unavailable</h1>
+              </div>
+              <p className="text-[16px] text-muted">
+                Family features need the database. They are not switched on here.
+              </p>
+            </Card>
+          )}
+
+          {pageState.view === "error" && (
+            <Card as="section" role="alert" className="space-y-4 border-danger/40">
+              <p className="text-[18px] font-bold text-danger-ink">{pageState.message}</p>
+              <Button variant="primary" icon={RotateCcw} onClick={() => void loadDashboard()}>
+                Try again
+              </Button>
+            </Card>
+          )}
+
+          {pageState.view === "setup" && (
             <FamilyLogin
               onLoggedIn={() => void loadDashboard()}
               onRecoveryCode={setRecoveryCode}
               onNotConfigured={() => setPageState({ view: "not_configured" })}
             />
-          </motion.div>
-        )}
+          )}
 
-        {pageState.view === "dashboard" && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-5"
-          >
-            {pageState.data.account && !pageState.data.account.hasLogin && (
-              <SetLoginBanner onRecoveryCode={setRecoveryCode} />
-            )}
+          {dashboard && (
+            <>
+              <h1 className="sr-only">{dashboard.family.name} family dashboard</h1>
 
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-6 shadow-sm">
-              <div className="flex w-full flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-[14px] font-bold tracking-wide text-[#0E9F8E] uppercase">
-                    Family Dashboard
-                  </p>
-                  <h1 className="text-[28px] leading-tight font-extrabold text-[#2B3A8F]">
-                    {pageState.data.family.name}
-                  </h1>
-                  {pageState.data.account?.email && (
-                    <p className="text-[16px] font-semibold text-[#475569]">
-                      {pageState.data.account.email}
-                    </p>
-                  )}
-                </div>
-                <AccountMenu
-                  hasLogin={pageState.data.account?.hasLogin ?? false}
-                  onSignedOut={handleSignedOut}
-                />
-              </div>
+              {dashboard.account && !dashboard.account.hasLogin && (
+                <SetLoginBanner onRecoveryCode={setRecoveryCode} />
+              )}
 
-              <button
-                type="button"
-                disabled={pageState.data.elders.length >= 5}
-                onClick={() => {
-                  setAddError(null);
-                  setParentName("");
-                  setParentLang("ta");
-                  setAddOpen(true);
-                }}
-                aria-label={
-                  pageState.data.elders.length > 0
-                    ? "Add another parent"
-                    : "Add a parent"
-                }
-                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow-sm transition hover:bg-[#e17e1d] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Plus className="h-6 w-6" aria-hidden="true" />
-                <span>
-                  {pageState.data.elders.length >= 5
-                    ? "Maximum 5 parents"
-                    : pageState.data.elders.length > 0
-                      ? "Add another parent"
-                      : "Add a parent"}
-                </span>
-              </button>
-            </section>
+              {section === "overview" && (
+                <>
+                  <PageHeader title="Overview" description="Alerts from your parents and a short summary." />
+                  <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {[
+                      {
+                        label: "Parents connected",
+                        value: `${dashboard.elders.filter((e) => e.status === "paired").length} of ${dashboard.elders.length}`,
+                      },
+                      { label: "Unread alerts", value: String(unseenAlerts) },
+                      {
+                        label: "Guides taught",
+                        value: String(
+                          Object.values(guidesByElder).reduce((sum, list) => sum + list.length, 0)
+                        ),
+                      },
+                    ].map((item) => (
+                      <Card key={item.label} padding="sm">
+                        <dt className="text-[14px] font-medium text-muted">{item.label}</dt>
+                        <dd className="text-[22px] font-bold tabular-nums text-ink">{item.value}</dd>
+                      </Card>
+                    ))}
+                  </dl>
 
-            <AlertsSection
-              alerts={alerts}
-              elders={pageState.data.elders}
-              busyAlertId={busyAlertId}
-              onMarkSeen={(alertId) => void handleMarkSeen(alertId)}
-              onTeach={handleTeachFromAlert}
-            />
+                  <AlertsSection
+                    alerts={alerts}
+                    elders={dashboard.elders}
+                    busyAlertId={busyAlertId}
+                    onMarkSeen={(alertId) => void handleMarkSeen(alertId)}
+                    onTeach={handleTeachFromAlert}
+                    onOpenElder={(elderId) => {
+                      setScrollToElderId(elderId ?? "");
+                      setSection("parents");
+                    }}
+                  />
+                </>
+              )}
 
-            <FamilyContactsCard
-              contacts={contacts}
-              elderDisplayName={pageState.data.elders[0]?.displayName ?? null}
-              onContactsChange={setContacts}
-            />
-
-            {pageState.data.elders.length === 0 ? (
-              <section className="rounded-3xl border-2 border-dashed border-[#2B3A8F]/25 bg-white p-8 text-center">
-                <p className="text-[22px] font-extrabold text-[#2B3A8F]">
-                  No parents added yet
-                </p>
-                <p className="mt-2 text-[18px] text-[#3B4256]">
-                  Tap &quot;Add a parent&quot; above to create a connection code
-                  for Amma or Appa.
-                </p>
-              </section>
-            ) : (
-              <div id="elders-section" className="space-y-4">
-                {pageState.data.elders.map((elder) => {
-                  const statusBadge =
-                    elder.status === "paired"
-                      ? {
-                          label: "Connected",
-                          classes: "bg-[#0E9F8E]/15 text-[#065E53] border-[#0E9F8E]/40",
+              {section === "parents" && (
+                <>
+                  <PageHeader
+                    title="Parents"
+                    description="Each parent's phone, connection and number."
+                    actions={
+                      <Button
+                        variant="primary"
+                        icon={Plus}
+                        disabled={dashboard.elders.length >= 5}
+                        onClick={() => {
+                          setAddError(null);
+                          setParentName("");
+                          setParentLang("ta");
+                          setAddOpen(true);
+                        }}
+                        aria-label={
+                          dashboard.elders.length > 0 ? "Add another parent" : "Add a parent"
                         }
-                      : elder.status === "revoked"
-                        ? {
-                            label: "Disconnected",
-                            classes: "bg-[#D7263D] text-white border-[#D7263D]",
-                          }
-                        : {
-                            label: "Waiting for phone",
-                            classes: "bg-[#E2E8F0] text-[#334155] border-[#CBD5E1]",
-                          };
-                  const connectedSinceText = elder.pairedAt
-                    ? `Connected since ${formatPairedDate(elder.pairedAt)}`
-                    : null;
-                  const lastUsedText =
-                    elder.status === "not_paired"
-                      ? null
-                      : formatLastUsed(elder.lastSeenAt);
+                      >
+                        {dashboard.elders.length >= 5
+                          ? "Maximum 5 parents"
+                          : dashboard.elders.length > 0
+                            ? "Add another parent"
+                            : "Add a parent"}
+                      </Button>
+                    }
+                  />
 
-                  return (
-                    <article
-                      id={`elder-card-${elder.id}`}
-                      key={elder.id}
-                      className="space-y-4 rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-6 shadow-sm"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <h2 className="text-[24px] font-extrabold text-[#1A1F36]">
-                            {elder.displayName}
-                          </h2>
-                          <p className="mt-1 inline-flex items-center gap-1.5 text-[18px] font-semibold text-[#2B3A8F]">
-                            <Globe className="h-4 w-4" aria-hidden="true" />
-                            <span>{LANGUAGE_DISPLAY[elder.language]}</span>
-                          </p>
-                          {(connectedSinceText || lastUsedText) && (
-                            <p className="mt-1 text-[16px] font-semibold text-[#475569]">
-                              {[connectedSinceText, lastUsedText]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </p>
-                          )}
-                        </div>
+                  {dashboard.elders.length === 0 ? (
+                    <EmptyState text="No parents added yet. Add one to get a connection code." />
+                  ) : (
+                    <div id="elders-section" className="space-y-4">
+                      {dashboard.elders.map((elder) => {
+                        const connectedSinceText = elder.pairedAt
+                          ? `Connected since ${formatPairedDate(elder.pairedAt)}`
+                          : null;
+                        const lastUsedText =
+                          elder.status === "not_paired" ? null : formatLastUsed(elder.lastSeenAt);
+                        const detail = [connectedSinceText, lastUsedText].filter(Boolean).join(" · ");
+                        return (
+                          <ParentCard
+                            key={elder.id}
+                            elder={elder}
+                            languageLabel={LANGUAGE_DISPLAY[elder.language]}
+                            detailLine={detail || null}
+                            onShowCode={() => setPairingElder(elder)}
+                            onDisconnect={() => setRevokeTarget(elder)}
+                            onRemove={() => {
+                              setDeleteConfirmName("");
+                              setDeleteTarget(elder);
+                            }}
+                            phoneControl={
+                              <ElderPhoneControl
+                                elder={elder}
+                                legacyLocalPhone={legacyLocalPhones[elder.id] ?? null}
+                                onUpdated={(elderId, phone, phoneConsentAt) => {
+                                  setPageState((prev) =>
+                                    prev.view === "dashboard"
+                                      ? {
+                                          view: "dashboard",
+                                          data: {
+                                            ...prev.data,
+                                            elders: prev.data.elders.map((item) =>
+                                              item.id === elderId
+                                                ? { ...item, phone, phoneConsentAt }
+                                                : item
+                                            ),
+                                          },
+                                        }
+                                      : prev
+                                  );
+                                }}
+                                onLegacyCleared={(elderId) => {
+                                  setLegacyLocalPhones(clearLegacyPhoneEntry(elderId));
+                                }}
+                              />
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
 
-                        <span
-                          className={`inline-flex items-center rounded-full border px-4 py-1.5 text-[16px] font-extrabold ${statusBadge.classes}`}
-                        >
-                          {statusBadge.label}
-                        </span>
-                      </div>
-
-                      <ElderPhoneControl
+              {section === "guides" && (
+                <>
+                  <PageHeader
+                    title="Guides"
+                    description="Tasks you taught, step by step, in your parent's language."
+                  />
+                  {dashboard.elders.length === 0 ? (
+                    <EmptyState
+                      text="Add a parent first, then teach a task."
+                      action={
+                        <Button variant="secondary" icon={Users} onClick={() => setSection("parents")}>
+                          Go to Parents
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    dashboard.elders.map((elder) => (
+                      <TaughtGuides
+                        key={elder.id}
                         elder={elder}
-                        legacyLocalPhone={legacyLocalPhones[elder.id] ?? null}
-                        onUpdated={(elderId, phone, phoneConsentAt) => {
-                          setPageState((prev) =>
-                            prev.view === "dashboard"
-                              ? {
-                                  view: "dashboard",
-                                  data: {
-                                    ...prev.data,
-                                    elders: prev.data.elders.map((item) =>
-                                      item.id === elderId
-                                        ? { ...item, phone, phoneConsentAt }
-                                        : item
-                                    ),
-                                  },
-                                }
-                              : prev
-                          );
-                        }}
-                        onLegacyCleared={(elderId) => {
-                          setLegacyLocalPhones(clearLegacyPhoneEntry(elderId));
-                        }}
+                        guides={guidesByElder[elder.id] ?? []}
+                        onTeach={() => setTeachTarget({ elder })}
+                        onPreview={(guide) => setPreviewTarget(guide)}
+                        onEdit={(guide) => setTeachTarget({ elder, editingGuide: guide })}
+                        onRestore={(guide, version) =>
+                          void handleRestoreGuideVersion(elder, guide.id, version)
+                        }
+                        onRemove={(guide) => void handleRemoveGuide(elder, guide.id)}
                       />
+                    ))
+                  )}
+                </>
+              )}
 
-                      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                        {elder.status === "not_paired" && (
-                          <button
-                            type="button"
-                            onClick={() => setPairingElder(elder)}
-                            aria-label={`Show pairing code for ${elder.displayName}`}
-                            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[18px] font-extrabold text-white shadow-sm transition hover:bg-[#222f74]"
-                          >
-                            <Link2 className="h-5 w-5" aria-hidden="true" />
-                            <span>Show pairing code</span>
-                          </button>
-                        )}
-
-                        {elder.status === "revoked" && (
-                          <button
-                            type="button"
-                            onClick={() => setPairingElder(elder)}
-                            aria-label={`Reconnect ${elder.displayName}'s phone`}
-                            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[18px] font-extrabold text-white shadow-sm transition hover:bg-[#222f74]"
-                          >
-                            <Link2 className="h-5 w-5" aria-hidden="true" />
-                            <span>Reconnect phone</span>
-                          </button>
-                        )}
-
-                        {elder.status === "paired" && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setTeachTarget({ elder })}
-                              aria-label={`Teach ${elder.displayName} a task`}
-                              className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[18px] font-extrabold text-[#1A1F36] shadow-sm transition hover:brightness-95"
-                            >
-                              <BookOpen className="h-5 w-5" aria-hidden="true" />
-                              <span>Teach {elder.displayName} a task</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setRevokeTarget(elder)}
-                              aria-label="Disconnect phone"
-                              className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#D7263D] bg-white px-5 py-3 text-[18px] font-extrabold text-[#D7263D] transition hover:bg-[#D7263D]/5"
-                            >
-                              <Unlink className="h-5 w-5" aria-hidden="true" />
-                              <span>Disconnect phone</span>
-                            </button>
-                          </>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeleteConfirmName("");
-                            setDeleteTarget(elder);
-                          }}
-                          aria-label={`Remove ${elder.displayName}`}
-                          className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-[#FFF8EE] px-4 py-3 text-[18px] font-bold text-[#1A1F36] transition hover:border-[#D7263D] hover:text-[#D7263D]"
-                        >
-                          <Trash2 className="h-5 w-5" aria-hidden="true" />
-                          <span>Remove {elder.displayName}</span>
-                        </button>
-                      </div>
-
-                      {(guidesByElder[elder.id]?.length ?? 0) > 0 && (
-                        <div className="space-y-3 border-t border-[#E5DAC5] pt-4">
-                          <h3 className="text-[18px] font-extrabold text-[#2B3A8F]">
-                            Taught tasks
-                          </h3>
-                          <ul className="space-y-2.5">
-                            {guidesByElder[elder.id].map((guide) => {
-                              const restoreExpanded =
-                                restoreOpenId === guide.id;
-                              return (
-                                <li
-                                  key={guide.id}
-                                  className="space-y-2.5 rounded-2xl border border-[#2B3A8F]/15 bg-[#FFF8EE]/70 p-4"
-                                >
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="text-[18px] font-extrabold text-[#1A1F36]">
-                                        {guide.task}
-                                      </span>
-                                      <span className="rounded-full bg-[#2B3A8F]/10 px-2.5 py-0.5 text-[14px] font-extrabold text-[#2B3A8F]">
-                                        v{guide.currentVersion}
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex flex-wrap gap-2">
-                                    {guide.currentGuide && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setPreviewTarget(guide)}
-                                        aria-label={`Preview ${guide.task}`}
-                                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#2B3A8F] px-3.5 py-1.5 text-[15px] font-extrabold text-white"
-                                      >
-                                        <Eye
-                                          className="h-4 w-4"
-                                          aria-hidden="true"
-                                        />
-                                        <span>Preview</span>
-                                      </button>
-                                    )}
-
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setTeachTarget({
-                                          elder,
-                                          editingGuide: guide,
-                                        })
-                                      }
-                                      aria-label={`Edit ${guide.task}`}
-                                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-[#2B3A8F]/25 bg-white px-3.5 py-1.5 text-[15px] font-extrabold text-[#2B3A8F]"
-                                    >
-                                      <Pencil
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                      />
-                                      <span>Edit</span>
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setRestoreOpenId(
-                                          restoreExpanded ? null : guide.id
-                                        )
-                                      }
-                                      aria-label={`Restore previous version of ${guide.task}`}
-                                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-[#0E9F8E]/40 bg-white px-3.5 py-1.5 text-[15px] font-extrabold text-[#065E53]"
-                                    >
-                                      <History
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                      />
-                                      <span>Restore previous version</span>
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        void handleRemoveGuide(elder, guide.id)
-                                      }
-                                      aria-label={`Remove ${guide.task}`}
-                                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-[#D7263D]/30 bg-white px-3.5 py-1.5 text-[15px] font-extrabold text-[#D7263D]"
-                                    >
-                                      <Trash2
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                      />
-                                      <span>Remove</span>
-                                    </button>
-                                  </div>
-
-                                  {restoreExpanded && (
-                                    <div className="flex flex-wrap gap-2 pt-1">
-                                      {guide.versions.map((ver) => (
-                                        <button
-                                          key={ver.version}
-                                          type="button"
-                                          onClick={() =>
-                                            void handleRestoreGuideVersion(
-                                              elder,
-                                              guide.id,
-                                              ver.version
-                                            )
-                                          }
-                                          className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0E9F8E] px-3.5 py-1 text-[15px] font-extrabold text-[#062B27]"
-                                        >
-                                          Restore v{ver.version}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </motion.div>
-        )}
+              {section === "contacts" && (
+                <>
+                  <PageHeader
+                    title="Contacts"
+                    description="People your parents can call or message in one tap."
+                  />
+                  <FamilyContactsCard
+                    contacts={contacts}
+                    elderDisplayName={dashboard.elders[0]?.displayName ?? null}
+                    onContactsChange={setContacts}
+                  />
+                </>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Add a parent sheet */}
@@ -953,24 +797,24 @@ export default function FamilyPage() {
             role="dialog"
             aria-modal="true"
             aria-label="Add a parent"
-            className="fixed inset-0 z-40 flex items-end justify-center bg-[#1A1F36]/55 p-4 sm:items-center"
+            className="fixed inset-0 z-40 flex items-end justify-center bg-ink/55 p-4 sm:items-center"
           >
             <motion.form
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 24 }}
               onSubmit={handleAddParent}
-              className="w-full max-w-lg space-y-5 rounded-3xl border-4 border-[#2B3A8F] bg-white p-6 shadow-2xl"
+              className="w-full max-w-lg space-y-5 rounded-card border border-primary bg-surface p-6 shadow-soft"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-[24px] font-extrabold text-[#2B3A8F]">
+                <h2 className="text-[24px] font-bold text-primary">
                   Add a parent
                 </h2>
                 <button
                   type="button"
                   onClick={() => setAddOpen(false)}
                   aria-label="Close add parent form"
-                  className="inline-flex min-h-[56px] items-center gap-1 rounded-2xl border border-[#E5DAC5] bg-[#FFF8EE] px-4 font-bold"
+                  className="inline-flex min-h-[56px] items-center gap-1 rounded-control border border-line bg-page px-4 font-bold"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                   <span>Close</span>
@@ -980,7 +824,7 @@ export default function FamilyPage() {
               <div>
                 <label
                   htmlFor="parent-name-input"
-                  className="mb-2 block text-[18px] font-extrabold text-[#1A1F36]"
+                  className="mb-2 block text-[18px] font-bold text-ink"
                 >
                   Name
                 </label>
@@ -991,12 +835,12 @@ export default function FamilyPage() {
                   value={parentName}
                   onChange={(e) => setParentName(e.target.value)}
                   placeholder="e.g. Amma"
-                  className="min-h-[56px] w-full rounded-2xl border-2 border-[#2B3A8F]/30 bg-[#FFF8EE] px-4 text-[20px] font-semibold focus:border-[#2B3A8F] focus:outline-none"
+                  className="min-h-[56px] w-full rounded-control border border-primary/30 bg-page px-4 text-[20px] font-medium focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <p className="mb-2 text-[18px] font-extrabold text-[#1A1F36]">
+                <p className="mb-2 text-[18px] font-bold text-ink">
                   Language
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -1008,10 +852,10 @@ export default function FamilyPage() {
                         type="button"
                         onClick={() => setParentLang(opt.code)}
                         aria-pressed={active}
-                        className={`flex min-h-[56px] items-center justify-center rounded-2xl border-2 px-3 py-2 text-[18px] font-bold transition ${
+                        className={`flex min-h-[56px] items-center justify-center rounded-control border px-3 py-2 text-[18px] font-bold transition-colors ${
                           active
-                            ? "border-[#2B3A8F] bg-[#2B3A8F] text-white"
-                            : "border-[#2B3A8F]/25 bg-[#FFF8EE] text-[#1A1F36]"
+                            ? "border-primary bg-primary text-white"
+                            : "border-primary/25 bg-page text-ink"
                         }`}
                       >
                         {opt.label}
@@ -1024,7 +868,7 @@ export default function FamilyPage() {
               {addError && (
                 <p
                   role="alert"
-                  className="rounded-xl bg-[#D7263D]/10 px-4 py-2 text-[18px] font-bold text-[#D7263D]"
+                  className="rounded-control bg-danger/10 px-4 py-2 text-[18px] font-bold text-danger"
                 >
                   {addError}
                 </p>
@@ -1034,7 +878,7 @@ export default function FamilyPage() {
                 type="submit"
                 disabled={addingParent}
                 aria-label="Save parent"
-                className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow"
+                className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft hover:bg-primary-hover"
               >
                 <Check className="h-5 w-5" aria-hidden="true" />
                 <span>{addingParent ? "Saving..." : "Save"}</span>
@@ -1050,16 +894,16 @@ export default function FamilyPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Disconnect phone confirmation"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#1A1F36]/55 p-4"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-ink/55 p-4"
         >
-          <div className="w-full max-w-md space-y-4 rounded-3xl border-4 border-[#D7263D] bg-white p-6 shadow-2xl">
-            <div className="flex items-center gap-2 text-[#D7263D]">
+          <div className="w-full max-w-md space-y-4 rounded-card border border-danger bg-surface p-6 shadow-soft">
+            <div className="flex items-center gap-2 text-danger">
               <ShieldAlert className="h-7 w-7 shrink-0" aria-hidden="true" />
-              <h2 className="text-[22px] font-extrabold">
+              <h2 className="text-[22px] font-bold">
                 Disconnect {revokeTarget.displayName}&apos;s phone?
               </h2>
             </div>
-            <p className="text-[18px] text-[#3B4256]">
+            <p className="text-[18px] text-muted">
               {revokeTarget.displayName}&apos;s phone will stop getting your guides
               and help. Her guides are kept. You can reconnect any time.
             </p>
@@ -1067,7 +911,7 @@ export default function FamilyPage() {
               <button
                 type="button"
                 onClick={() => setRevokeTarget(null)}
-                className="min-h-[56px] rounded-2xl border-2 border-[#2B3A8F]/25 bg-[#FFF8EE] font-bold text-[#1A1F36]"
+                className="min-h-[56px] rounded-control border border-primary/25 bg-page font-bold text-ink"
               >
                 Cancel
               </button>
@@ -1075,7 +919,7 @@ export default function FamilyPage() {
                 type="button"
                 disabled={actionBusy}
                 onClick={() => void handleConfirmRevoke()}
-                className="min-h-[56px] rounded-2xl bg-[#D7263D] font-extrabold text-white"
+                className="min-h-[56px] rounded-control bg-danger font-bold text-white"
               >
                 {actionBusy ? "Working..." : "Disconnect"}
               </button>
@@ -1090,23 +934,23 @@ export default function FamilyPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Remove parent confirmation"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#1A1F36]/55 p-4"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-ink/55 p-4"
         >
-          <div className="w-full max-w-md space-y-4 rounded-3xl border-4 border-[#D7263D] bg-white p-6 shadow-2xl">
-            <div className="flex items-center gap-2 text-[#D7263D]">
+          <div className="w-full max-w-md space-y-4 rounded-card border border-danger bg-surface p-6 shadow-soft">
+            <div className="flex items-center gap-2 text-danger">
               <Trash2 className="h-7 w-7 shrink-0" aria-hidden="true" />
-              <h2 className="text-[22px] font-extrabold">
+              <h2 className="text-[22px] font-bold">
                 Remove {deleteTarget.displayName}?
               </h2>
             </div>
-            <p className="text-[18px] font-semibold text-[#1A1F36]">
+            <p className="text-[18px] font-medium text-ink">
               This deletes everything about {deleteTarget.displayName},
               including their phone connection and pairing codes.
             </p>
             <div>
               <label
                 htmlFor="confirm-remove-elder-name"
-                className="mb-1.5 block text-[17px] font-bold text-[#1A1F36]"
+                className="mb-1.5 block text-[17px] font-bold text-ink"
               >
                 Type &quot;{deleteTarget.displayName}&quot; to confirm
               </label>
@@ -1117,7 +961,7 @@ export default function FamilyPage() {
                 onChange={(e) => setDeleteConfirmName(e.target.value)}
                 placeholder={deleteTarget.displayName}
                 aria-label={`Type ${deleteTarget.displayName} to confirm`}
-                className="min-h-[56px] w-full rounded-2xl border-2 border-[#D7263D]/40 bg-[#FFF8EE] px-4 text-[18px] font-bold text-[#1A1F36]"
+                className="min-h-[56px] w-full rounded-control border border-danger/40 bg-page px-4 text-[18px] font-bold text-ink"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -1127,7 +971,7 @@ export default function FamilyPage() {
                   setDeleteConfirmName("");
                   setDeleteTarget(null);
                 }}
-                className="min-h-[56px] rounded-2xl border-2 border-[#2B3A8F]/25 bg-[#FFF8EE] font-bold text-[#1A1F36]"
+                className="min-h-[56px] rounded-control border border-primary/25 bg-page font-bold text-ink"
               >
                 Cancel
               </button>
@@ -1138,7 +982,7 @@ export default function FamilyPage() {
                   deleteConfirmName.trim() !== deleteTarget.displayName
                 }
                 onClick={() => void handleConfirmDelete()}
-                className="min-h-[56px] rounded-2xl bg-[#D7263D] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-45"
+                className="min-h-[56px] rounded-control bg-danger font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {actionBusy ? "Deleting..." : "Delete"}
               </button>
@@ -1160,7 +1004,7 @@ export default function FamilyPage() {
 
       {/* "Connecting... this can take a few seconds" after 1.5s of waiting */}
       <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[70] mx-auto max-w-md">
-        <SlowActionNotice busy={familyActionBusy} className="shadow-lg" />
+        <SlowActionNotice busy={familyActionBusy} className="shadow-soft" />
       </div>
 
       {/* Full-screen Teach a task flow */}

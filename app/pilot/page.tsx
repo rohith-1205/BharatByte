@@ -46,9 +46,9 @@ function MeasureLine({
   unit?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-cream py-1.5 last:border-b-0">
-      <dt className="text-[18px] font-semibold text-[#1A1F36]">{label}</dt>
-      <dd className="shrink-0 text-[18px] font-extrabold text-indigo">
+    <div className="flex items-baseline justify-between gap-3 border-b border-page py-1.5 last:border-b-0">
+      <dt className="text-[18px] font-medium text-ink">{label}</dt>
+      <dd className="shrink-0 text-[18px] font-bold text-primary">
         {formatXofY(value)}
         {unit ? ` ${unit}` : ""}
       </dd>
@@ -59,7 +59,7 @@ function MeasureLine({
 /** A plain count line (e.g. "Not tested: 2"). */
 function CountLine({ label, count }: { label: string; count: number }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1 text-[18px] text-[#475569]">
+    <div className="flex items-baseline justify-between gap-3 py-1 text-[18px] text-muted">
       <dt>{label}</dt>
       <dd className="font-bold">{count}</dd>
     </div>
@@ -77,13 +77,13 @@ function RoundCard({
   return (
     <section
       aria-label={`Results ${results.label}`}
-      className="space-y-3 rounded-3xl border-2 border-indigo/15 bg-white p-5 shadow-sm"
+      className="space-y-3 rounded-card border border-primary/15 bg-surface p-5 shadow-soft"
     >
       <div
-        className={`rounded-2xl bg-gradient-to-r ${accent} px-4 py-3 text-white`}
+        className={`rounded-control ${accent} px-4 py-3 text-white`}
       >
-        <h3 className="text-[22px] font-extrabold">{results.label}</h3>
-        <p className="text-[18px] font-semibold">
+        <h3 className="text-[22px] font-bold">{results.label}</h3>
+        <p className="text-[18px] font-medium">
           {results.sessions} sessions · {results.uniqueParticipants} unique
           participant codes
         </p>
@@ -155,7 +155,7 @@ function RoundCard({
           label="Would use again (rated 4 or 5)"
           value={results.wouldUseAgainHigh}
         />
-        <div className="flex items-baseline justify-between gap-3 py-1 text-[18px] text-[#475569]">
+        <div className="flex items-baseline justify-between gap-3 py-1 text-[18px] text-muted">
           <dt>How many gave 1 / 2 / 3 / 4 / 5</dt>
           <dd className="font-bold">
             {RATING_OPTIONS.map((r) => results.wouldUseAgainRatings[r]).join(
@@ -215,14 +215,14 @@ export default function PilotPage() {
   }
 
   return (
-    <div className="min-h-screen bg-cream px-4 py-8 text-[#1A1F36]">
+    <div className="min-h-screen bg-page px-4 py-8 text-ink">
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-[28px] font-extrabold text-indigo">
+            <h1 className="text-[28px] font-bold text-primary">
               BharatByte Pilot Results
             </h1>
-            <p className="text-[18px] font-medium text-[#1A1F36]/80">
+            <p className="text-[18px] font-medium text-ink/80">
               Anonymous session counts stored locally in this browser only. No
               audio, transcripts, or names.
             </p>
@@ -230,7 +230,7 @@ export default function PilotPage() {
 
           <Link
             href="/"
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo bg-white px-5 py-3 text-[18px] font-bold text-indigo"
+            className="inline-flex min-h-[56px] items-center gap-2 rounded-control border border-primary bg-surface px-5 py-3 text-[18px] font-bold text-primary"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             <span>Back to BharatByte</span>
@@ -240,10 +240,10 @@ export default function PilotPage() {
         {/* Honest label: this is not a statistical study */}
         <p
           role="note"
-          className="flex items-center gap-3 rounded-2xl border-2 border-saffron bg-gradient-to-r from-[#FFF1DC] to-white px-5 py-4 text-[20px] font-extrabold text-[#7A3E00]"
+          className="bg-surface flex items-center gap-3 rounded-control border border-warning/30 px-5 py-4 text-[20px] font-bold text-warning-ink"
         >
           <FlaskConical
-            className="h-7 w-7 shrink-0 text-saffron"
+            className="h-7 w-7 shrink-0 text-warning"
             aria-hidden="true"
           />
           <span>
@@ -256,45 +256,45 @@ export default function PilotPage() {
           aria-label="Pilot summary metrics"
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <div className="rounded-3xl border-2 border-indigo/20 bg-white p-5 shadow-sm">
-            <p className="text-[18px] font-bold text-[#1A1F36]/75">
+          <div className="rounded-card border border-primary/20 bg-surface p-5 shadow-soft">
+            <p className="text-[18px] font-bold text-ink/75">
               Completion rate
             </p>
-            <p className="mt-1 text-[28px] font-extrabold text-indigo">
+            <p className="mt-1 text-[28px] font-bold text-primary">
               {summary.completionRate}%
             </p>
-            <p className="text-[18px] font-bold text-[#475569]">
+            <p className="text-[18px] font-bold text-muted">
               {completedCount} of {sessions.length} sessions
             </p>
           </div>
 
-          <div className="rounded-3xl border-2 border-indigo/20 bg-white p-5 shadow-sm">
-            <p className="text-[18px] font-bold text-[#1A1F36]/75">
+          <div className="rounded-card border border-primary/20 bg-surface p-5 shadow-soft">
+            <p className="text-[18px] font-bold text-ink/75">
               Average time
             </p>
-            <p className="mt-1 text-[28px] font-extrabold text-indigo">
+            <p className="mt-1 text-[28px] font-bold text-primary">
               {summary.averageTimeSeconds}s
             </p>
-            <p className="text-[18px] font-bold text-[#475569]">
+            <p className="text-[18px] font-bold text-muted">
               across {sessions.length} sessions
             </p>
           </div>
 
-          <div className="rounded-3xl border-2 border-indigo/20 bg-white p-5 shadow-sm">
-            <p className="text-[18px] font-bold text-[#1A1F36]/75">
+          <div className="rounded-card border border-primary/20 bg-surface p-5 shadow-soft">
+            <p className="text-[18px] font-bold text-ink/75">
               Recovery rate
             </p>
-            <p className="mt-1 text-[28px] font-extrabold text-[#0A6E62]">
+            <p className="mt-1 text-[28px] font-bold text-success-ink">
               {summary.recoveryRate}% ({summary.totalRecovered}/
               {summary.totalStuck})
             </p>
           </div>
 
-          <div className="rounded-3xl border-2 border-indigo/20 bg-white p-5 shadow-sm">
-            <p className="text-[18px] font-bold text-[#1A1F36]/75">
+          <div className="rounded-card border border-primary/20 bg-surface p-5 shadow-soft">
+            <p className="text-[18px] font-bold text-ink/75">
               Help requests
             </p>
-            <p className="mt-1 text-[28px] font-extrabold text-indigo">
+            <p className="mt-1 text-[28px] font-bold text-primary">
               {summary.totalHelpRequests}
             </p>
           </div>
@@ -302,10 +302,10 @@ export default function PilotPage() {
 
         {/* Observer measures per round, every one as "X of Y" */}
         <section aria-label="Observer results by round" className="space-y-3">
-          <h2 className="text-[24px] font-extrabold text-indigo">
+          <h2 className="text-[24px] font-bold text-primary">
             Observer results by round
           </h2>
-          <p className="text-[18px] font-medium text-[#1A1F36]/80">
+          <p className="text-[18px] font-medium text-ink/80">
             Unique participant codes: R1 {byRound.rounds[0].uniqueParticipants}{" "}
             · R2 {byRound.rounds[1].uniqueParticipants} · overall{" "}
             {byRound.overall.uniqueParticipants}. Sessions without observer
@@ -314,15 +314,15 @@ export default function PilotPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <RoundCard
               results={byRound.rounds[0]}
-              accent="from-indigo to-[#5B3FA8]"
+              accent="bg-primary"
             />
             <RoundCard
               results={byRound.rounds[1]}
-              accent="from-[#0A6E62] to-teal"
+              accent="bg-success-ink"
             />
             <RoundCard
               results={byRound.overall}
-              accent="from-[#B45309] to-saffron"
+              accent="bg-warning-ink"
             />
           </div>
         </section>
@@ -333,7 +333,7 @@ export default function PilotPage() {
             type="button"
             onClick={handleExportCsv}
             disabled={sessions.length === 0}
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-teal px-5 py-3 text-[18px] font-extrabold text-[#062B27] shadow disabled:opacity-50"
+            className="inline-flex min-h-[56px] items-center gap-2 rounded-control bg-primary px-5 py-3 text-[18px] font-bold text-white shadow-soft disabled:opacity-50 hover:bg-primary-hover"
           >
             <Download className="h-5 w-5" aria-hidden="true" />
             <span>Export CSV</span>
@@ -343,7 +343,7 @@ export default function PilotPage() {
             type="button"
             onClick={handleClearAll}
             disabled={sessions.length === 0}
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 border-indigo bg-white px-5 py-3 text-[18px] font-bold text-indigo disabled:opacity-50"
+            className="inline-flex min-h-[56px] items-center gap-2 rounded-control border border-primary bg-surface px-5 py-3 text-[18px] font-bold text-primary disabled:opacity-50"
           >
             <Trash2 className="h-5 w-5" aria-hidden="true" />
             <span>Clear all data</span>
@@ -353,36 +353,36 @@ export default function PilotPage() {
         {/* Session table */}
         <section
           aria-label="Pilot sessions table"
-          className="overflow-x-auto rounded-3xl border-2 border-indigo/20 bg-white p-4 shadow-sm"
+          className="overflow-x-auto rounded-card border border-primary/20 bg-surface p-4 shadow-soft"
         >
           {sessions.length === 0 ? (
-            <p className="p-4 text-[18px] font-medium text-[#1A1F36]/80">
+            <p className="p-4 text-[18px] font-medium text-ink/80">
               No pilot sessions recorded yet. Enable &ldquo;Pilot test
               mode&rdquo; in Settings to begin.
             </p>
           ) : (
             <table className="w-full min-w-[820px] border-collapse text-left text-[18px]">
               <thead>
-                <tr className="border-b-2 border-cream text-indigo">
-                  <th className="p-3 font-extrabold">Code</th>
-                  <th className="p-3 font-extrabold">Lang</th>
-                  <th className="p-3 font-extrabold">Guide</th>
-                  <th className="p-3 font-extrabold">Time</th>
-                  <th className="p-3 font-extrabold">Completed</th>
-                  <th className="p-3 font-extrabold">Stuck / Rec</th>
-                  <th className="p-3 font-extrabold">R / S / B / H</th>
-                  <th className="p-3 font-extrabold">Safety</th>
-                  <th className="p-3 font-extrabold">Text Fallback</th>
-                  <th className="p-3 font-extrabold">Observer</th>
+                <tr className="border-b border-page text-primary">
+                  <th className="p-3 font-bold">Code</th>
+                  <th className="p-3 font-bold">Lang</th>
+                  <th className="p-3 font-bold">Guide</th>
+                  <th className="p-3 font-bold">Time</th>
+                  <th className="p-3 font-bold">Completed</th>
+                  <th className="p-3 font-bold">Stuck / Rec</th>
+                  <th className="p-3 font-bold">R / S / B / H</th>
+                  <th className="p-3 font-bold">Safety</th>
+                  <th className="p-3 font-bold">Text Fallback</th>
+                  <th className="p-3 font-bold">Observer</th>
                 </tr>
               </thead>
               <tbody>
                 {sessions.map((s) => (
                   <tr
                     key={s.participantCode}
-                    className="border-b border-cream last:border-b-0"
+                    className="border-b border-page last:border-b-0"
                   >
-                    <td className="p-3 font-extrabold">{s.participantCode}</td>
+                    <td className="p-3 font-bold">{s.participantCode}</td>
                     <td className="p-3">{s.lang}</td>
                     <td className="p-3">{s.guideId ?? "-"}</td>
                     <td className="p-3">{getSessionDurationSeconds(s)}s</td>
@@ -403,7 +403,7 @@ export default function PilotPage() {
                         type="button"
                         onClick={() => setNotesFor(s)}
                         aria-label={`${s.observer ? "Edit" : "Add"} observer notes for ${s.participantCode}`}
-                        className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-indigo/10 px-3 py-2 font-extrabold text-indigo hover:bg-indigo/20"
+                        className="inline-flex min-h-[56px] items-center gap-2 rounded-control bg-primary/10 px-3 py-2 font-bold text-primary hover:bg-primary/20"
                       >
                         <ClipboardCheck
                           className="h-5 w-5"

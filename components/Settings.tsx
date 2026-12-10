@@ -1,21 +1,15 @@
 /**
- * Settings drawer/modal opened via the header gear icon.
- * Lets users change language, edit family contact & consent, turn on larger text
- * and Pilot mode (with a link to /pilot), and see which voice is in use.
+ * Settings sheet opened from the bottom navigation. Lets the elder change language,
+ * family contact & consent (or see the family's contacts when connected), larger text
+ * and Pilot mode; links to /connect, /family, the practice screens and the
+ * "About BharatByte" page (shown inside this sheet). Shows the 1930 helpline line.
  */
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import {
-  Check,
-  ClipboardList,
-  Globe,
-  Link2,
-  Phone,
-  Settings as SettingsIcon,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ClipboardList, Info, Link2, Phone, Users } from "lucide-react";
+import { AboutBharatByte, HelplineLine } from "@/components/AboutBharatByte";
+import { Button, Sheet, Tabs } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { MESSAGES } from "@/lib/messages";
 import { formatPhoneForDisplay } from "@/lib/phone";
@@ -32,11 +26,19 @@ interface SettingsProps {
   onClose: () => void;
 }
 
-const LANG_OPTIONS: Array<{ code: Lang; label: string }> = [
-  { code: "ta", label: "தமிழ்" },
-  { code: "hi", label: "हिंदी" },
-  { code: "en", label: "English" },
+const LANG_OPTIONS: Array<{ value: Lang; label: string }> = [
+  { value: "ta", label: "தமிழ்" },
+  { value: "hi", label: "हिंदी" },
+  { value: "en", label: "English" },
 ];
+
+// Shared look for the plain text inputs in this sheet.
+const INPUT_CLASS =
+  "min-h-[60px] w-full rounded-control border border-line bg-surface px-4 text-[calc(20px*var(--text-scale))] " +
+  "text-ink hover:border-muted disabled:opacity-50";
+
+// One quiet group of settings: a soft panel with a hairline border.
+const GROUP_CLASS = "space-y-3 rounded-card border border-line bg-page p-4";
 
 function sanitizePrefs(next: UserPrefs): UserPrefs {
   return {
@@ -57,6 +59,7 @@ export function Settings({
   onClose,
 }: SettingsProps) {
   const [draft, setDraft] = useState<UserPrefs>(prefs);
+  const [showAbout, setShowAbout] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -66,6 +69,9 @@ export function Settings({
 
   if (!isOpen) return null;
 
+  const lang = draft.lang;
+
+  // Every change is saved at once so nothing is lost if the sheet is closed.
   function updateSetting(updater: (prev: UserPrefs) => UserPrefs) {
     const next = updater(draft);
     setDraft(next);
@@ -83,238 +89,169 @@ export function Settings({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="BharatByte Settings"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1F36]/60 p-4"
+    <Sheet
+      title={showAbout ? MESSAGES.aboutTitle[lang] : MESSAGES.settingsTitle[lang]}
+      ariaLabel="BharatByte Settings"
+      closeLabel={MESSAGES.closeBtn[lang]}
+      closeAriaLabel="Close settings"
+      onClose={onClose}
     >
-      <form
-        onSubmit={handleSave}
-        className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl border-4 border-indigo bg-white p-6 text-[#1A1F36] shadow-2xl"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <SettingsIcon className="h-7 w-7 text-indigo" aria-hidden="true" />
-            <h2 className="text-[24px] font-extrabold text-indigo">Settings</h2>
+      {showAbout ? (
+        <div className="space-y-4">
+          <Button variant="ghost" icon={ArrowLeft} onClick={() => setShowAbout(false)}>
+            {MESSAGES.settingsBackBtn[lang]}
+          </Button>
+          <AboutBharatByte lang={lang} />
+        </div>
+      ) : (
+        <form onSubmit={handleSave} className="space-y-6 text-ink">
+          {/* Language */}
+          <div className="space-y-2">
+            <p className="type-body font-bold">{MESSAGES.settingsLanguage[lang]}</p>
+            <Tabs
+              options={LANG_OPTIONS}
+              value={draft.lang}
+              onChange={(code) => updateSetting((p) => ({ ...p, lang: code }))}
+              groupLabel={MESSAGES.settingsLanguage[lang]}
+              size="elder"
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close settings"
-            className="inline-flex min-h-[56px] items-center gap-1 rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-2 text-[18px] font-bold text-[#1A1F36]"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-            <span>Close</span>
-          </button>
-        </div>
+          {/* Family contacts: managed by the family when connected, typed in by hand otherwise */}
+          {paired ? (
+            <div className={GROUP_CLASS}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="type-body font-bold">{MESSAGES.myFamilyTitle[lang]}</p>
+                <span className="rounded-full border border-success/30 bg-success-soft px-3 py-0.5 text-[15px] font-bold text-success-ink">
+                  {MESSAGES.familyManagesContactsNote[lang]}
+                </span>
+              </div>
 
-        {/* Language selector */}
-        <div>
-          <p className="mb-2 text-[18px] font-bold">Language</p>
-          <div className="grid grid-cols-3 gap-2">
-            {LANG_OPTIONS.map((opt) => {
-              const active = draft.lang === opt.code;
-              return (
-                <button
-                  key={opt.code}
-                  type="button"
-                  onClick={() => updateSetting((p) => ({ ...p, lang: opt.code }))}
-                  aria-pressed={active}
-                  className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 text-[18px] font-bold ${
-                    active
-                      ? "border-indigo bg-indigo text-white"
-                      : "border-indigo/25 bg-cream text-[#1A1F36]"
-                  }`}
-                >
-                  <Globe className="h-5 w-5" aria-hidden="true" />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Family contact & consent (managed by family on paired phones; manual on unpaired phones) */}
-        {paired ? (
-          <div className="space-y-3 rounded-2xl border-2 border-teal/30 bg-cream p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[18px] font-extrabold text-indigo">
-                {MESSAGES.myFamilyTitle[draft.lang]}
-              </p>
-              <span className="rounded-full bg-teal/15 px-3 py-0.5 text-[14px] font-extrabold text-[#065E53]">
-                {MESSAGES.familyManagesContactsNote[draft.lang]}
-              </span>
-            </div>
-
-            {contacts.length === 0 ? (
-              <p className="text-[17px] font-medium text-[#3B4256]">
-                {MESSAGES.noFamilyContactsYet[draft.lang]}
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {contacts.map((contact) => (
-                  <li
-                    key={contact.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-indigo/15 bg-white px-3.5 py-2.5"
-                  >
-                    <div>
-                      <p className="text-[18px] font-extrabold text-[#1A1F36]">
+              {contacts.length === 0 ? (
+                <p className="type-body text-muted">{MESSAGES.noFamilyContactsYet[lang]}</p>
+              ) : (
+                <ul className="space-y-2">
+                  {contacts.map((contact) => (
+                    <li
+                      key={contact.id}
+                      className="rounded-control border border-line bg-surface px-4 py-3"
+                    >
+                      <p className="type-body font-bold">
                         {contact.name}
                         {contact.relation ? ` (${contact.relation})` : ""}
                       </p>
-                      <p className="flex items-center gap-1.5 text-[16px] font-bold text-indigo">
+                      <p className="flex items-center gap-2 text-[17px] text-muted">
                         <Phone className="h-4 w-4" aria-hidden="true" />
-                        <span>{formatPhoneForDisplay(contact.phone)}</span>
+                        <span className="tabular-nums">{formatPhoneForDisplay(contact.phone)}</span>
                       </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3 rounded-2xl border-2 border-indigo/15 bg-cream p-4">
-            <p className="text-[18px] font-extrabold text-indigo">
-              Family WhatsApp Contact
-            </p>
-
-            <div>
-              <label
-                htmlFor="settings-contact-name"
-                className="mb-1 block text-[18px] font-bold"
-              >
-                Name
-              </label>
-              <input
-                id="settings-contact-name"
-                type="text"
-                value={draft.contactName}
-                onChange={(e) =>
-                  updateSetting((p) => ({ ...p, contactName: e.target.value }))
-                }
-                className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
-              />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
+          ) : (
+            <div className={GROUP_CLASS}>
+              <p className="type-body font-bold">{MESSAGES.settingsContactTitle[lang]}</p>
 
-            <div>
-              <label
-                htmlFor="settings-contact-phone"
-                className="mb-1 block text-[18px] font-bold"
-              >
-                WhatsApp number
+              <div className="space-y-1">
+                <label htmlFor="settings-contact-name" className="block text-[18px] font-bold">
+                  {MESSAGES.settingsContactName[lang]}
+                </label>
+                <input
+                  id="settings-contact-name"
+                  type="text"
+                  value={draft.contactName}
+                  onChange={(e) => updateSetting((p) => ({ ...p, contactName: e.target.value }))}
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="settings-contact-phone" className="block text-[18px] font-bold">
+                  {MESSAGES.settingsContactPhone[lang]}
+                </label>
+                <input
+                  id="settings-contact-phone"
+                  type="tel"
+                  value={draft.contactPhone}
+                  onChange={(e) => updateSetting((p) => ({ ...p, contactPhone: e.target.value }))}
+                  placeholder="919876543210"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <label className="type-body flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={draft.contactConsent}
+                  onChange={(e) => updateSetting((p) => ({ ...p, contactConsent: e.target.checked }))}
+                  className="mt-1 h-6 w-6 shrink-0 accent-primary"
+                />
+                <span>{MESSAGES.settingsContactConsent[lang]}</span>
               </label>
-              <input
-                id="settings-contact-phone"
-                type="tel"
-                value={draft.contactPhone}
-                onChange={(e) =>
-                  updateSetting((p) => ({ ...p, contactPhone: e.target.value }))
-                }
-                placeholder="e.g. 919876543210"
-                className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
-              />
             </div>
+          )}
 
-            <label className="flex cursor-pointer items-start gap-3 text-[18px] font-medium">
+          {/* Larger text (1.25x) and Pilot mode */}
+          <div className={GROUP_CLASS}>
+            <label className="type-body flex min-h-[60px] cursor-pointer items-center justify-between gap-3 font-bold">
+              <span>{MESSAGES.settingsLargerText[lang]}</span>
               <input
                 type="checkbox"
-                checked={draft.contactConsent}
-                onChange={(e) =>
-                  updateSetting((p) => ({
-                    ...p,
-                    contactConsent: e.target.checked,
-                  }))
-                }
-                className="mt-1 h-6 w-6 shrink-0 accent-indigo"
+                aria-label="Larger text"
+                checked={draft.largerText}
+                onChange={(e) => updateSetting((p) => ({ ...p, largerText: e.target.checked }))}
+                className="h-6 w-6 shrink-0 accent-primary"
               />
-              <span>
-                I agree that BharatByte can prepare a message to this person when
-                I ask for help.
-              </span>
             </label>
+            <label className="type-body flex min-h-[60px] cursor-pointer items-center justify-between gap-3 border-t border-line pt-3 font-bold">
+              <span>{MESSAGES.settingsPilotMode[lang]}</span>
+              <input
+                type="checkbox"
+                aria-label="Pilot mode"
+                checked={draft.pilotMode}
+                onChange={(e) => updateSetting((p) => ({ ...p, pilotMode: e.target.checked }))}
+                className="h-6 w-6 shrink-0 accent-primary"
+              />
+            </label>
+            <Button href="/pilot" variant="secondary" size="elder" icon={ClipboardList} fullWidth>
+              {MESSAGES.settingsPilotResults[lang]}
+            </Button>
           </div>
-        )}
 
-        {/* Larger text accessibility toggle (1.25x scale) */}
-        <label className="type-body flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-indigo/20 bg-cream px-4 py-3 font-bold">
-          <span>Larger text (1.25x scale)</span>
-          <input
-            type="checkbox"
-            aria-label="Larger text"
-            checked={draft.largerText}
-            onChange={(e) =>
-              updateSetting((p) => ({ ...p, largerText: e.target.checked }))
-            }
-            className="h-6 w-6 shrink-0 accent-indigo"
-          />
-        </label>
-
-        {/* Pilot test mode toggle + link to /pilot */}
-        <div className="space-y-2 rounded-2xl border-2 border-indigo/20 bg-cream p-4">
-          <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 text-[18px] font-bold">
-            <span>Pilot mode</span>
-            <input
-              type="checkbox"
-              checked={draft.pilotMode}
-              onChange={(e) =>
-                updateSetting((p) => ({ ...p, pilotMode: e.target.checked }))
-              }
-              className="h-6 w-6 shrink-0 accent-indigo"
-            />
-          </label>
-
-          <Link
-            href="/pilot"
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-indigo bg-white px-4 py-2 text-[18px] font-bold text-indigo"
-          >
-            <ClipboardList className="h-5 w-5" aria-hidden="true" />
-            <span>Open pilot results</span>
-          </Link>
-        </div>
-
-        {/* Elder & family pairing entry points */}
-        <div className="space-y-2 rounded-2xl border-2 border-teal/30 bg-cream p-4">
-          {!paired && (
-            <p className="text-[16px] font-semibold text-[#3B4256]">
-              {MESSAGES.connectHelpUnpaired[draft.lang]}
-            </p>
-          )}
-          <Link
-            href="/connect"
-            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-4 py-2 text-[18px] font-extrabold text-[#062B27]"
-          >
-            <Link2 className="h-5 w-5" aria-hidden="true" />
-            <span>Connect to family</span>
-          </Link>
-
-          <div className="text-center">
-            <Link
-              href="/family"
-              className="inline-flex min-h-[44px] items-center justify-center px-3 py-1 text-[16px] font-bold text-indigo underline underline-offset-4"
-            >
-              I&apos;m a family member
-            </Link>
+          {/* Connecting this phone to the family */}
+          <div className={GROUP_CLASS}>
+            {!paired && <p className="type-body text-muted">{MESSAGES.connectHelpUnpaired[lang]}</p>}
+            <Button href="/connect" variant="secondary" size="elder" icon={Link2} fullWidth>
+              {MESSAGES.settingsConnectLink[lang]}
+            </Button>
+            <Button href="/family" variant="ghost" icon={Users} fullWidth>
+              {MESSAGES.settingsFamilyMemberLink[lang]}
+            </Button>
           </div>
-        </div>
 
-        {/* Which voice BharatByte is using right now */}
-        <p
-          role="status"
-          className="rounded-2xl border border-indigo/20 bg-cream px-4 py-3 text-[18px] font-semibold text-indigo"
-        >
-          {sarvamConnected ? "Voice: Sarvam" : "Voice: browser"}
-        </p>
+          {/* More: About page, practice screens, helpline */}
+          <div className={GROUP_CLASS}>
+            <p className="type-body font-bold">{MESSAGES.moreSectionTitle[lang]}</p>
+            <Button variant="secondary" size="elder" icon={Info} fullWidth onClick={() => setShowAbout(true)}>
+              {MESSAGES.aboutOpenBtn[lang]}
+            </Button>
+            <Button href="/practice" variant="ghost" icon={ArrowRight} fullWidth>
+              {MESSAGES.practiceLink[lang]}
+            </Button>
+            <HelplineLine lang={lang} />
+          </div>
 
-        <button
-          type="submit"
-          className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-5 py-3 text-[18px] font-extrabold text-[#1A1F36] shadow"
-        >
-          <Check className="h-6 w-6" aria-hidden="true" />
-          <span>Save Settings</span>
-        </button>
-      </form>
-    </div>
+          {/* Which voice BharatByte is using right now */}
+          <p role="status" className="text-[17px] text-muted">
+            {sarvamConnected ? MESSAGES.settingsVoiceSarvam[lang] : MESSAGES.settingsVoiceBrowser[lang]}
+          </p>
+
+          <Button type="submit" variant="primary" size="elder" icon={Check} fullWidth>
+            {MESSAGES.settingsSave[lang]}
+          </Button>
+        </form>
+      )}
+    </Sheet>
   );
 }

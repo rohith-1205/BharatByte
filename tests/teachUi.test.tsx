@@ -327,7 +327,8 @@ describe("Family Teach-it-once UI flow", () => {
 
     render(<FamilyPage />);
 
-    // Wait for dashboard + Teach button
+    // Wait for dashboard, open Guides, then the Teach button
+    fireEvent.click(await screen.findByRole("button", { name: "Guides" }));
     const teachBtn = await screen.findByRole("button", {
       name: "Teach Amma a task",
     });

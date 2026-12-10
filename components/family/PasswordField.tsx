@@ -8,7 +8,9 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { passwordStrengthHint } from "@/lib/accountClient";
 
-const STRENGTH_COLOURS = ["#94A3B8", "#F28C28", "#2B3A8F", "#0E9F8E"];
+// Weak to strong: muted, warning, primary, success (design tokens).
+const STRENGTH_BAR = ["bg-line", "bg-warning", "bg-primary", "bg-success"];
+const STRENGTH_TEXT = ["text-muted", "text-warning-ink", "text-primary", "text-success-ink"];
 
 export function PasswordField({
   id,
@@ -30,7 +32,7 @@ export function PasswordField({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-[20px] font-extrabold text-[#1A1F36]">
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-bold text-ink">
         {label}
       </label>
       <div className="flex gap-2">
@@ -41,13 +43,13 @@ export function PasswordField({
           maxLength={72}
           autoComplete={autoComplete}
           onChange={(e) => onChange(e.target.value)}
-          className="min-h-[56px] w-full min-w-0 rounded-2xl border-2 border-[#2B3A8F]/30 bg-[#FFF8EE] px-4 text-[20px] font-semibold focus:border-[#2B3A8F] focus:outline-none"
+          className="min-h-12 w-full min-w-0 rounded-control border border-line bg-surface px-4 text-[16px] text-ink hover:border-muted"
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          className="inline-flex min-h-[56px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-[#2B3A8F]/25 bg-white px-3 text-[16px] font-bold text-[#2B3A8F] transition hover:border-[#2B3A8F]"
+          className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-[15px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
         >
           {visible ? (
             <EyeOff className="h-5 w-5" aria-hidden="true" />
@@ -64,18 +66,13 @@ export function PasswordField({
             {[1, 2, 3].map((bar) => (
               <span
                 key={bar}
-                className="h-2 flex-1 rounded-full transition-colors"
-                style={{
-                  backgroundColor:
-                    hint.level >= bar ? STRENGTH_COLOURS[hint.level] : "#E2E8F0",
-                }}
+                className={`h-2 flex-1 rounded-full transition-colors ${
+                  hint.level >= bar ? STRENGTH_BAR[hint.level] : "bg-line"
+                }`}
               />
             ))}
           </div>
-          <p
-            className="mt-1 text-[16px] font-bold"
-            style={{ color: STRENGTH_COLOURS[hint.level] }}
-          >
+          <p className={`mt-1 text-[15px] font-bold ${STRENGTH_TEXT[hint.level]}`}>
             Password strength: {hint.label}
           </p>
         </div>

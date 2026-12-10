@@ -1,16 +1,44 @@
 @import "tailwindcss";
 
 /*
- * Tailwind CSS v4 theme configuration for BharatByte.
- * Defines the elder-friendly palette, multilingual font stack, consistent card surface,
- * 1.25x accessible text scaling (--text-scale), and high-contrast focus outlines.
+ * BharatByte design tokens (Tailwind CSS v4 @theme). One calm palette for every screen:
+ * warm off-white page, white surfaces, quiet hairline borders, ink text, indigo for
+ * actions, saffron ONLY for the mic and the "tap here" ring, plus toned-down status colours.
+ * Also: the 1.25x "Larger text" scale, elder/family type sizes, focus ring and reduced motion.
  */
 @theme {
-  --color-indigo: #2B3A8F;
-  --color-saffron: #F28C28;
-  --color-teal: #0E9F8E;
-  --color-rose: #D7263D;
-  --color-cream: #FFF8EE;
+  /* Neutrals */
+  --color-page: #F8F7F4;
+  --color-surface: #FFFFFF;
+  --color-line: #E7E4DC;
+  --color-ink: #1F2333;
+  --color-muted: #5B6070;
+
+  /* Brand */
+  --color-primary: #2B3A8F;
+  --color-primary-hover: #22307A;
+  --color-primary-soft: #EEF0F8;
+  --color-accent: #F28C28;
+  --color-accent-hover: #E07B17;
+
+  /* Status (ink variants keep text at WCAG AA on white and on the soft fills) */
+  --color-success: #0E8F7E;
+  --color-success-ink: #0A6B5F;
+  --color-success-soft: #E7F4F1;
+  --color-warning: #B26A00;
+  --color-warning-ink: #7F4C00;
+  --color-warning-soft: #FFF5E6;
+  --color-danger: #C2362F;
+  --color-danger-ink: #9B2A24;
+  --color-danger-soft: #FBEDEC;
+
+  /* Shape */
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.06);
+
+  /* Motion: one curve, two durations */
+  --ease-calm: cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root {
@@ -26,80 +54,94 @@ html[data-larger-text="true"] {
 
 html,
 body {
-  background-color: #FFF8EE;
-  color: #1A1F36;
+  background-color: var(--color-page);
+  color: var(--color-ink);
   font-family: var(--font-latin), var(--font-tamil), var(--font-devanagari),
     system-ui, -apple-system, sans-serif;
-  font-size: calc(18px * var(--text-scale));
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 500;
   line-height: 1.5;
+  overflow-wrap: break-word;
 }
 
-/* Typographic scale honoring "Larger text" 1.25x toggle */
+/* Elder type scale (body 20px, headings 28px), honouring "Larger text" */
 .type-hero {
-  font-size: calc(36px * var(--text-scale));
-  line-height: 1.12;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-@media (min-width: 640px) {
-  .type-hero {
-    font-size: calc(48px * var(--text-scale));
-  }
-}
-
-@media (min-width: 1024px) {
-  .type-hero {
-    font-size: calc(56px * var(--text-scale));
-  }
+  font-size: calc(28px * var(--text-scale));
+  line-height: 1.25;
+  font-weight: 700;
 }
 
 .type-section {
-  font-size: calc(28px * var(--text-scale));
-  line-height: 1.25;
-  font-weight: 800;
-  letter-spacing: -0.015em;
+  font-size: calc(24px * var(--text-scale));
+  line-height: 1.3;
+  font-weight: 700;
 }
 
 .type-instruction {
-  font-size: calc(24px * var(--text-scale));
-  line-height: 1.35;
-  font-weight: 800;
+  font-size: calc(26px * var(--text-scale));
+  line-height: 1.4;
+  font-weight: 700;
 }
 
 .type-body {
-  font-size: calc(18px * var(--text-scale));
+  font-size: calc(20px * var(--text-scale));
   line-height: 1.5;
 }
 
 .type-chip {
-  font-size: calc(16px * var(--text-scale));
+  font-size: calc(18px * var(--text-scale));
   line-height: 1.4;
 }
 
 .type-meta {
-  font-size: calc(14px * var(--text-scale));
-  line-height: 1.35;
+  font-size: calc(16px * var(--text-scale));
+  line-height: 1.4;
 }
 
-/* Consistent white card surface: 1px warm border, 16px radius, 24px padding, soft shadow */
+/* Family screens use a denser scale: body 16px, headings 22px */
+.family-ui {
+  font-size: 16px;
+}
+
+/* The one card surface: white, hairline border, 12px radius, soft shadow */
 .bb-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E5DAC5;
-  border-radius: 16px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
   padding: 24px;
-  box-shadow: 0 2px 14px rgba(43, 58, 143, 0.05);
+  box-shadow: var(--shadow-soft);
 }
 
+/* Visible 2px primary focus ring on every interactive element */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid #2B3A8F;
-  outline-offset: 3px;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
-.bg-rose button:focus-visible,
-.bg-rose a:focus-visible {
-  outline-color: #FFF8EE;
+.bg-danger button:focus-visible,
+.bg-danger a:focus-visible,
+.bg-primary button:focus-visible,
+.bg-primary a:focus-visible {
+  outline-color: #FFFFFF;
+}
+
+/* Room for the fixed elder bottom navigation, including the phone's safe area */
+.pb-bottom-nav {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

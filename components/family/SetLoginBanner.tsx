@@ -40,10 +40,10 @@ export function SetLoginBanner({
   }
 
   return (
-    <section className="space-y-4 rounded-3xl border-2 border-[#F28C28] bg-gradient-to-r from-[#F28C28]/20 via-[#FFF8EE] to-[#0E9F8E]/15 p-5 shadow-sm">
+    <section className="bg-surface space-y-4 rounded-card border border-line p-5 shadow-soft">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[20px] font-extrabold text-[#1A1F36]">
-          <ShieldCheck className="h-7 w-7 shrink-0 text-[#F28C28]" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-[20px] font-bold text-ink">
+          <ShieldCheck className="h-7 w-7 shrink-0 text-warning" aria-hidden="true" />
           <span>Secure your family: set an email and password</span>
         </p>
         {!open && (
@@ -51,7 +51,7 @@ export function SetLoginBanner({
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Set an email and password"
-            className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-[#F28C28] px-5 text-[18px] font-extrabold text-[#1A1F36] shadow-sm transition hover:bg-[#e17e1d]"
+            className="inline-flex min-h-[56px] items-center gap-2 rounded-control bg-primary px-5 text-[18px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
           >
             <Lock className="h-5 w-5" aria-hidden="true" />
             <span>Set login</span>
@@ -64,7 +64,7 @@ export function SetLoginBanner({
           <div>
             <label
               htmlFor="set-login-email"
-              className="mb-2 block text-[20px] font-extrabold text-[#1A1F36]"
+              className="mb-2 block text-[20px] font-bold text-ink"
             >
               Email
             </label>
@@ -75,7 +75,7 @@ export function SetLoginBanner({
               maxLength={254}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="min-h-[56px] w-full rounded-2xl border-2 border-[#2B3A8F]/30 bg-white px-4 text-[20px] font-semibold focus:border-[#2B3A8F] focus:outline-none"
+              className="min-h-[56px] w-full rounded-control border border-primary/30 bg-surface px-4 text-[20px] font-medium focus:border-primary focus:outline-none"
             />
           </div>
           <PasswordField
@@ -91,7 +91,7 @@ export function SetLoginBanner({
             type="submit"
             disabled={busy}
             aria-label="Save my login"
-            className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 text-[20px] font-extrabold text-white transition hover:bg-[#22307a] disabled:opacity-60"
+            className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 text-[20px] font-bold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
           >
             <ShieldCheck className="h-6 w-6" aria-hidden="true" />
             <span>{busy ? "Saving..." : "Save my login"}</span>

@@ -69,13 +69,13 @@ export function AskFamilyToTeach({
         role="status"
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="mt-3 flex items-start gap-3 rounded-3xl border-2 border-teal bg-gradient-to-br from-[#E6FBF7] to-white p-4 shadow-sm"
+        className="bg-surface mt-3 flex items-start gap-3 rounded-card border border-success p-4 shadow-soft"
       >
         <CheckCircle2
-          className="mt-1 h-8 w-8 shrink-0 text-teal"
+          className="mt-1 h-8 w-8 shrink-0 text-success"
           aria-hidden="true"
         />
-        <p className="text-[22px] leading-snug font-extrabold text-[#065E53]">
+        <p className="text-[22px] leading-snug font-bold text-success-ink">
           {MESSAGES.teachRequestSent[lang]}
         </p>
       </motion.div>
@@ -89,10 +89,10 @@ export function AskFamilyToTeach({
         type="button"
         onClick={() => setPhase("preview")}
         aria-label={label}
-        className="mt-3 inline-flex min-h-[64px] w-full items-center justify-center gap-3 rounded-3xl bg-gradient-to-r from-indigo via-[#5B3FA8] to-teal px-5 py-3 text-[22px] font-extrabold text-white shadow-lg transition hover:brightness-110"
+        className="mt-3 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-control border border-line bg-surface px-5 py-3 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
       >
         <GraduationCap
-          className="h-7 w-7 shrink-0 text-[#FFD27A]"
+          className="h-7 w-7 shrink-0 text-primary"
           aria-hidden="true"
         />
         <span>{label}</span>
@@ -107,14 +107,14 @@ export function AskFamilyToTeach({
       aria-label={MESSAGES.askFamilyToTeachBtn[lang]}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mt-3 space-y-4 rounded-3xl border-2 border-indigo/30 bg-gradient-to-br from-[#EEF0FF] via-white to-[#FFF1DC] p-5 shadow-md"
+      className="bg-surface mt-3 space-y-4 rounded-card border border-primary/30 p-5 shadow-soft"
     >
-      <p className="text-[24px] leading-snug font-extrabold text-indigo">
+      <p className="text-[24px] leading-snug font-bold text-primary">
         {MESSAGES.teachPreviewIntro[lang]}
       </p>
       <blockquote
         data-testid="teach-preview-text"
-        className="rounded-2xl border-l-8 border-saffron bg-white px-4 py-3 text-[22px] font-bold break-words text-[#1A1F36]"
+        className="rounded-control border-l-4 bg-surface px-4 py-3 text-[22px] font-bold break-words text-ink border border-line border-l-primary"
       >
         &lsquo;{requestText}&rsquo;
       </blockquote>
@@ -124,15 +124,15 @@ export function AskFamilyToTeach({
       {phase === "failed" && failureKind === "unauthorized" && (
         <div
           role="alert"
-          className="space-y-3 rounded-2xl border-2 border-[#F28C28] bg-[#FFF2DF] p-4"
+          className="space-y-3 rounded-control border border-warning/30 bg-warning-soft p-4"
         >
-          <p className="text-[20px] leading-snug font-bold text-[#1A1F36]">
+          <p className="text-[20px] leading-snug font-bold text-ink">
             {MESSAGES.teachNotConnectedError[lang]}
           </p>
           <Link
             href="/connect"
             aria-label={MESSAGES.connectAgainBtn[lang]}
-            className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[20px] font-extrabold text-white shadow"
+            className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft"
           >
             <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>{MESSAGES.connectAgainBtn[lang]}</span>
@@ -143,9 +143,9 @@ export function AskFamilyToTeach({
       {phase === "failed" && failureKind === "bad_request" && (
         <div
           role="alert"
-          className="rounded-2xl border-2 border-[#F28C28] bg-[#FFF2DF] p-4"
+          className="rounded-control border border-warning/30 bg-warning-soft p-4"
         >
-          <p className="text-[20px] leading-snug font-bold text-[#1A1F36]">
+          <p className="text-[20px] leading-snug font-bold text-ink">
             {MESSAGES.teachBadRequestError[lang]}
           </p>
         </div>
@@ -167,7 +167,7 @@ export function AskFamilyToTeach({
               key={contact.id}
               href={telHref(contact.phone)}
               aria-label={formatCallPersonBtn(lang, contact.name)}
-              className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#0E9F8E] bg-white px-4 py-2 text-[18px] font-extrabold text-[#065E53]"
+              className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-success bg-surface px-4 py-2 text-[18px] font-bold text-success-ink"
             >
               <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>{formatCallPersonBtn(lang, contact.name)}</span>
@@ -183,7 +183,7 @@ export function AskFamilyToTeach({
             disabled={isSending}
             onClick={() => void handleSend()}
             aria-label={MESSAGES.teachSendBtn[lang]}
-            className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl bg-saffron px-5 py-3 text-[22px] font-extrabold text-[#1A1F36] shadow-md transition hover:brightness-95 disabled:opacity-60"
+            className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[22px] font-bold text-white shadow-soft transition-colors disabled:opacity-60 hover:bg-primary-hover"
           >
             <Send className="h-6 w-6" aria-hidden="true" />
             <span>
@@ -198,7 +198,7 @@ export function AskFamilyToTeach({
           disabled={isSending}
           onClick={() => setPhase("offer")}
           aria-label={MESSAGES.teachCancelBtn[lang]}
-          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-indigo/30 bg-white px-5 py-3 text-[20px] font-extrabold text-indigo disabled:opacity-60"
+          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-primary/30 bg-surface px-5 py-3 text-[20px] font-bold text-primary disabled:opacity-60"
         >
           <X className="h-6 w-6" aria-hidden="true" />
           <span>{MESSAGES.teachCancelBtn[lang]}</span>

@@ -468,6 +468,62 @@ export const MESSAGES = {
     ta: "நீங்கள் இன்னும் உங்கள் குடும்பத்துடன் இணையவில்லை. Connect-ஐத் தட்டி அவர்களின் 3 வார்த்தை குறியீட்டை உள்ளிடுங்கள்.",
     hi: "आप अभी अपने परिवार से जुड़े नहीं हैं। Connect दबाकर उनका 3 शब्दों का कोड डालें।",
   },
+  // Elder app navigation and the About page (UI redesign)
+  navHome: { en: "Home", ta: "முகப்பு", hi: "होम" },
+  navShowScreen: { en: "Show screen", ta: "திரை காட்டு", hi: "स्क्रीन दिखाएँ" },
+  navSettings: { en: "Settings", ta: "அமைப்புகள்", hi: "सेटिंग्स" },
+  languageGroupLabel: { en: "Choose language", ta: "மொழியைத் தேர்ந்தெடுங்கள்", hi: "भाषा चुनें" },
+  aboutTitle: { en: "About BharatByte", ta: "BharatByte பற்றி", hi: "BharatByte के बारे में" },
+  aboutOpenBtn: { en: "About BharatByte", ta: "BharatByte பற்றி", hi: "BharatByte के बारे में" },
+  aboutHowTitle: { en: "How it works", ta: "இது எப்படி வேலை செய்கிறது", hi: "यह कैसे काम करता है" },
+  aboutStep1: { en: "Say what you need.", ta: "உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள்.", hi: "बताइए आपको क्या चाहिए।" },
+  aboutStep2: { en: "Follow one step at a time.", ta: "ஒவ்வொரு படியாகப் பின்பற்றுங்கள்.", hi: "एक-एक कदम करके आगे बढ़िए।" },
+  aboutStep3: { en: "Your family can help or teach new tasks.", ta: "உங்கள் குடும்பத்தார் உதவலாம் அல்லது புதிய வேலைகளைக் கற்றுத் தரலாம்.", hi: "आपका परिवार मदद कर सकता है या नए काम सिखा सकता है।" },
+  aboutSafetyTitle: { en: "Safety", ta: "பாதுகாப்பு", hi: "सुरक्षा" },
+  aboutNoOtp: { en: "BharatByte never asks for your OTP or PIN.", ta: "BharatByte உங்கள் OTP அல்லது PIN ஐ ஒருபோதும் கேட்காது.", hi: "BharatByte कभी आपका OTP या PIN नहीं माँगता।" },
+  aboutScreens: { en: "Screenshots are read only on your phone.", ta: "ஸ்கிரீன்ஷாட்கள் உங்கள் போனில் மட்டுமே படிக்கப்படும்.", hi: "स्क्रीनशॉट सिर्फ़ आपके फ़ोन पर पढ़े जाते हैं।" },
+  helplineLine: { en: "To report cyber fraud, call", ta: "சைபர் மோசடியைப் புகாரளிக்க அழையுங்கள்", hi: "साइबर धोखाधड़ी की शिकायत के लिए कॉल करें" },
+  aboutLanguagesTitle: { en: "Languages", ta: "மொழிகள்", hi: "भाषाएँ" },
+  aboutLanguagesBody: { en: "Tamil, Hindi, English and mixed speech.", ta: "தமிழ், இந்தி, ஆங்கிலம் மற்றும் கலந்த பேச்சு.", hi: "तमिल, हिंदी, अंग्रेज़ी और मिली-जुली बोली।" },
+  practiceLink: { en: "Try the practice screens", ta: "பயிற்சித் திரைகளை முயற்சிக்கவும்", hi: "अभ्यास स्क्रीन आज़माएँ" },
+  forFamiliesLink: { en: "For families", ta: "குடும்பத்தினருக்கு", hi: "परिवार के लिए" },
+  moreSectionTitle: { en: "More", ta: "மேலும்", hi: "और" },
+  voiceHelperLabel: { en: "Voice helper", ta: "குரல் உதவி", hi: "आवाज़ सहायक" },
+  tellFamilyHint: { en: "Stuck or worried? Let your family know.", ta: "சிக்கலா, கவலையா? குடும்பத்தாருக்குத் தெரிவியுங்கள்.", hi: "अटक गए या चिंता है? परिवार को बताइए।" },
+  settingsTitle: { en: "Settings", ta: "அமைப்புகள்", hi: "सेटिंग्स" },
+  settingsLanguage: { en: "Language", ta: "மொழி", hi: "भाषा" },
+  settingsContactTitle: { en: "Family WhatsApp Contact", ta: "குடும்ப WhatsApp தொடர்பு", hi: "परिवार का WhatsApp संपर्क" },
+  settingsContactName: { en: "Name", ta: "பெயர்", hi: "नाम" },
+  settingsContactPhone: { en: "WhatsApp number", ta: "WhatsApp எண்", hi: "WhatsApp नंबर" },
+  settingsContactConsent: { en: "I agree that BharatByte can prepare a message to this person when I ask for help.", ta: "நான் உதவி கேட்கும்போது இவருக்கு BharatByte ஒரு செய்தியைத் தயாரிக்கலாம் என்று ஒப்புக்கொள்கிறேன்.", hi: "मैं सहमत हूँ कि मदद माँगने पर BharatByte इस व्यक्ति के लिए संदेश तैयार कर सकता है।" },
+  settingsLargerText: { en: "Larger text (1.25x scale)", ta: "பெரிய எழுத்து (1.25x)", hi: "बड़े अक्षर (1.25x)" },
+  settingsPilotMode: { en: "Pilot mode", ta: "Pilot mode", hi: "Pilot mode" },
+  settingsPilotResults: { en: "Open pilot results", ta: "Pilot முடிவுகளைத் திற", hi: "Pilot नतीजे खोलें" },
+  settingsConnectLink: { en: "Connect to family", ta: "குடும்பத்துடன் இணை", hi: "परिवार से जुड़ें" },
+  settingsFamilyMemberLink: { en: "I'm a family member", ta: "நான் குடும்ப உறுப்பினர்", hi: "मैं परिवार का सदस्य हूँ" },
+  settingsVoiceSarvam: { en: "Voice: Sarvam", ta: "குரல்: Sarvam", hi: "आवाज़: Sarvam" },
+  settingsVoiceBrowser: { en: "Voice: browser", ta: "குரல்: பிரவுசர்", hi: "आवाज़: ब्राउज़र" },
+  settingsSave: { en: "Save Settings", ta: "சேமி", hi: "सेव करें" },
+  settingsBackBtn: { en: "Back to settings", ta: "அமைப்புகளுக்குத் திரும்பு", hi: "सेटिंग्स पर वापस" },
+  tapToSpeakBtn: { en: "Tap to speak", ta: "பேச தொடுங்கள்", hi: "बोलने के लिए छुएँ" },
+  listeningTapToStop: { en: "Listening... Tap to stop", ta: "கேட்கிறேன்... நிறுத்த தொடுங்கள்", hi: "सुन रहा हूँ... रोकने के लिए छुएँ" },
+  listeningShort: { en: "Listening...", ta: "கேட்கிறேன்...", hi: "सुन रहा हूँ..." },
+  yesBtn: { en: "Yes", ta: "ஆம்", hi: "हाँ" },
+  sayAgainBtn: { en: "Say again", ta: "மீண்டும் சொல்", hi: "फिर से बोलें" },
+  editBtn: { en: "Edit", ta: "திருத்து", hi: "बदलें" },
+  heardPrefix: { en: "Heard:", ta: "கேட்டது:", hi: "सुना:" },
+  sendBtn: { en: "Send", ta: "அனுப்பு", hi: "भेजें" },
+  repeatBtn: { en: "Repeat", ta: "மீண்டும்", hi: "दोबारा" },
+  doneBtn: { en: "Done", ta: "முடிந்தது", hi: "हो गया" },
+  simplerBtn: { en: "Say it simpler", ta: "எளிதாகச் சொல்", hi: "आसान भाषा में" },
+  backBtn: { en: "Back", ta: "பின்செல்", hi: "पीछे" },
+  helpBtn: { en: "Help", ta: "உதவி", hi: "मदद" },
+  whatCanYouHelpBtn: { en: "What can you help with?", ta: "நீங்கள் எதில் உதவுவீர்கள்?", hi: "आप किसमें मदद कर सकते हैं?" },
+  chromeVoiceNote: { en: "Voice works best in Google Chrome. You can still type above.", ta: "Google Chrome-இல் குரல் நன்றாக வேலை செய்யும். மேலே தட்டச்சும் செய்யலாம்.", hi: "आवाज़ Google Chrome में सबसे अच्छी चलती है। आप ऊपर टाइप भी कर सकते हैं।" },
+  micOffNote: { en: "Microphone access is turned off. Allow microphone access in your browser settings or type above.", ta: "மைக்ரோஃபோன் அனுமதி முடக்கப்பட்டுள்ளது. பிரவுசர் அமைப்புகளில் அனுமதியுங்கள் அல்லது மேலே தட்டச்சு செய்யுங்கள்.", hi: "माइक्रोफ़ोन की अनुमति बंद है। ब्राउज़र सेटिंग्स में अनुमति दें या ऊपर टाइप करें।" },
+  safetyContinueBtn: { en: "I understand, continue", ta: "புரிந்தது, தொடரலாம்", hi: "समझ गया, आगे बढ़ें" },
+  screenHelpTitle: { en: "Screen help", ta: "திரை உதவி", hi: "स्क्रीन मदद" },
+  screenStaysOnPhone: { en: "Stays on your phone", ta: "உங்கள் போனிலேயே இருக்கும்", hi: "आपके फ़ोन पर ही रहता है" },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {
@@ -738,4 +794,18 @@ export function formatConnectedToFamily(lang: Lang, familyName: string): string 
     return `${familyName} से जुड़ गए`;
   }
   return `Connected to ${familyName}`;
+}
+
+/** "Step 2 of 4" progress label for the current guide step. */
+export function formatStepOf(lang: Lang, step: number, total: number): string {
+  if (lang === "ta") return `படி ${step} / ${total}`;
+  if (lang === "hi") return `चरण ${step} / ${total}`;
+  return `Step ${step} of ${total}`;
+}
+
+/** "Did you say: '…'?" confirmation for a low-confidence hearing. */
+export function formatDidYouSay(lang: Lang, text: string): string {
+  if (lang === "ta") return `நீங்கள் சொன்னது: '${text}'?`;
+  if (lang === "hi") return `क्या आपने कहा: '${text}'?`;
+  return `Did you say: '${text}'?`;
 }

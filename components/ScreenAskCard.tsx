@@ -14,6 +14,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  BookOpen,
+  Bot,
   Check,
   GraduationCap,
   Keyboard,
@@ -22,7 +24,6 @@ import {
   Mic,
   Play,
   Send,
-  Sparkles,
   Square,
   Users,
   X,
@@ -300,7 +301,7 @@ export function ScreenAskCard({
     return (
       <section
         aria-label={MESSAGES.askAiBtn[lang]}
-        className="space-y-3 rounded-3xl border-2 border-[#2B3A8F]/25 bg-white p-4 shadow-sm"
+        className="space-y-3 rounded-card border border-primary/25 bg-surface p-4 shadow-soft"
       >
         {safetyReason && (
           <SafetyCard
@@ -318,9 +319,9 @@ export function ScreenAskCard({
             type="button"
             onClick={() => setPhase("ai_preview")}
             aria-label={MESSAGES.askAiBtn[lang]}
-            className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-[#2B3A8F] to-[#0E9F8E] px-5 py-3 text-[20px] font-extrabold text-white shadow-md transition hover:brightness-110"
+            className="bg-primary flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control px-5 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
           >
-            <Sparkles className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <Bot className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>{MESSAGES.askAiBtn[lang]}</span>
           </button>
         )}
@@ -337,8 +338,8 @@ export function ScreenAskCard({
         )}
 
         {phase === "ai_error" && (
-          <div className="space-y-2 rounded-2xl border-2 border-[#F28C28] bg-[#FFF2DF] p-4">
-            <p className="text-[20px] font-bold text-[#1A1F36]">
+          <div className="space-y-2 rounded-control border border-warning/30 bg-warning-soft p-4">
+            <p className="text-[20px] font-bold text-ink">
               {MESSAGES.aiHelpUnavailable[lang]}
             </p>
             {onTellWhatYouSee && (
@@ -346,7 +347,7 @@ export function ScreenAskCard({
                 type="button"
                 onClick={onTellWhatYouSee}
                 aria-label={MESSAGES.tellWhatYouSeeBtn[lang]}
-                className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-4 py-3 text-[20px] font-extrabold text-[#1A1F36]"
+                className="flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
               >
                 <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>{MESSAGES.tellWhatYouSeeBtn[lang]}</span>
@@ -361,19 +362,16 @@ export function ScreenAskCard({
   return (
     <section
       aria-label={MESSAGES.askAboutScreenTitle[lang]}
-      className="space-y-4 rounded-3xl border-2 border-[#F28C28]/40 bg-white p-5 shadow-md"
+      className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-soft"
     >
-      {/* Vibrant saffron-to-indigo gradient header */}
-      <div className="flex items-start gap-3 rounded-2xl bg-gradient-to-r from-[#F28C28] via-[#B44A5B] to-[#2B3A8F] p-4 text-white shadow-sm">
-        <Mic className="mt-0.5 h-7 w-7 shrink-0" aria-hidden="true" />
-        <div className="space-y-1">
-          <h2 className="text-[22px] font-extrabold leading-tight">
-            {MESSAGES.askAboutScreenTitle[lang]}
-          </h2>
-          <p className="text-[20px] leading-snug font-semibold text-white/95">
-            {MESSAGES.askAboutScreenVoicePrompt[lang]}
-          </p>
-        </div>
+      {/* Title and a one-line prompt */}
+      <div className="space-y-1">
+        <h2 className="type-section font-bold text-ink">
+          {MESSAGES.askAboutScreenTitle[lang]}
+        </h2>
+        <p className="type-body text-muted">
+          {MESSAGES.askAboutScreenVoicePrompt[lang]}
+        </p>
       </div>
 
       {/* Inline safety card overrides normal ask actions */}
@@ -398,10 +396,10 @@ export function ScreenAskCard({
               ? MESSAGES.listeningSpeakNow[lang]
               : MESSAGES.askAboutScreenMicLabel[lang]
           }
-          className={`flex min-h-[64px] flex-1 items-center justify-center gap-3 rounded-2xl px-5 py-3 text-[20px] font-extrabold shadow-md transition ${
+          className={`flex min-h-16 flex-1 items-center justify-center gap-3 rounded-control border px-5 py-3 text-[20px] font-bold transition-colors duration-150 ease-calm ${
             isListening
-              ? "bg-[#2B3A8F] text-white"
-              : "bg-[#F28C28] text-[#1A1F36] hover:brightness-95"
+              ? "border-primary bg-primary-soft text-primary ring-4 ring-accent"
+              : "border-primary bg-primary text-white hover:bg-primary-hover"
           }`}
         >
           {isListening ? (
@@ -420,7 +418,7 @@ export function ScreenAskCard({
           type="button"
           onClick={() => setTypingOpen((prev) => !prev)}
           aria-label={MESSAGES.typeInsteadBtn[lang]}
-          className="flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F]/35 bg-[#FFF8EE] px-4 py-3 text-[20px] font-bold text-[#2B3A8F]"
+          className="flex min-h-16 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
         >
           <Keyboard className="h-6 w-6 shrink-0" aria-hidden="true" />
           <span>{MESSAGES.typeInsteadBtn[lang]}</span>
@@ -428,7 +426,7 @@ export function ScreenAskCard({
       </div>
 
       {micHint && (
-        <p className="rounded-2xl bg-[#FFF8EE] px-4 py-2 text-[20px] font-semibold text-[#1A1F36]">
+        <p className="rounded-control bg-page px-4 py-2 text-[20px] font-medium text-ink">
           {micHint}
         </p>
       )}
@@ -442,12 +440,12 @@ export function ScreenAskCard({
             onChange={(e) => setDraftText(e.target.value)}
             placeholder={MESSAGES.typeInsteadPlaceholder[lang]}
             aria-label={MESSAGES.typeInsteadPlaceholder[lang]}
-            className="min-h-[60px] flex-1 rounded-2xl border-2 border-[#2B3A8F]/35 bg-white px-4 py-3 text-[20px] font-medium text-[#1A1F36]"
+            className="min-h-[60px] flex-1 rounded-control border border-primary/35 bg-surface px-4 py-3 text-[20px] font-medium text-ink"
           />
           <button
             type="submit"
             aria-label={MESSAGES.useQuestionBtn[lang]}
-            className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-5 py-3 text-[20px] font-extrabold text-[#062B27]"
+            className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-[20px] font-bold text-white hover:bg-primary-hover"
           >
             <Check className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>{MESSAGES.useQuestionBtn[lang]}</span>
@@ -458,8 +456,8 @@ export function ScreenAskCard({
       {/* Question captured -> optional matching guide card + AI / Family options */}
       {question && !safetyReason && (
         <div className="space-y-4">
-          <div className="rounded-2xl border-2 border-[#2B3A8F]/20 bg-[#FFF8EE] px-4 py-3">
-            <p className="text-[22px] font-bold text-[#1A1F36]">{question}</p>
+          <div className="rounded-control border border-primary/20 bg-page px-4 py-3">
+            <p className="text-[22px] font-bold text-ink">{question}</p>
           </div>
 
           {questionGuide && (() => {
@@ -470,32 +468,32 @@ export function ScreenAskCard({
             return (
               <div
                 data-testid="question-guide-suggestion"
-                className={`space-y-3 rounded-2xl border-2 p-4 shadow-sm ${
+                className={`space-y-3 rounded-control border p-4 shadow-soft ${
                   isFamily
-                    ? "border-[#0E9F8E] bg-[#E6FBF7]"
-                    : "border-[#2B3A8F]/30 bg-[#EEF0FF]"
+                    ? "border-success bg-success-soft"
+                    : "border-primary/30 bg-primary-soft"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex items-start gap-2.5">
                     {isFamily ? (
                       <GraduationCap
-                        className="mt-0.5 h-6 w-6 shrink-0 text-[#0E9F8E]"
+                        className="mt-0.5 h-6 w-6 shrink-0 text-success"
                         aria-hidden="true"
                       />
                     ) : (
-                      <Sparkles
-                        className="mt-0.5 h-6 w-6 shrink-0 text-[#2B3A8F]"
+                      <BookOpen
+                        className="mt-0.5 h-6 w-6 shrink-0 text-primary"
                         aria-hidden="true"
                       />
                     )}
-                    <p className="text-[20px] leading-snug font-extrabold text-[#1A1F36]">
+                    <p className="text-[20px] leading-snug font-bold text-ink">
                       {isFamily
                         ? formatFamilyTaughtGuide(lang, cleanedTitle)
                         : formatOfficialMatchGuide(lang, cleanedTitle)}
                     </p>
                   </div>
-                  <span className="rounded-full bg-white px-3 py-0.5 text-[14px] font-bold text-[#2B3A8F]">
+                  <span className="rounded-full bg-surface px-3 py-0.5 text-[14px] font-bold text-primary">
                     {getGuideAppDisplayName(questionGuide)}
                   </span>
                 </div>
@@ -504,10 +502,10 @@ export function ScreenAskCard({
                   type="button"
                   onClick={() => onSelectGuide?.(questionGuide.guide_id, 0)}
                   aria-label={`${MESSAGES.startGuideBtn[lang]} ${cleanedTitle}`}
-                  className={`flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[20px] font-extrabold shadow-sm transition ${
+                  className={`flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control px-5 py-3 text-[20px] font-bold shadow-soft transition-colors ${
                     isFamily
-                      ? "bg-[#0E9F8E] text-[#062B27] hover:brightness-95"
-                      : "bg-[#2B3A8F] text-white hover:brightness-110"
+                      ? "bg-primary text-white hover:bg-primary-hover"
+                      : "bg-primary text-white hover:bg-primary-hover"
                   }`}
                 >
                   <Play className="h-6 w-6 shrink-0" aria-hidden="true" />
@@ -518,16 +516,14 @@ export function ScreenAskCard({
           })()}
 
           {phase === "ai_done" && aiReply && (
-            <div className="rounded-2xl border-2 border-[#0E9F8E] bg-[#E6FBF7] p-4">
-              <p className="text-[22px] leading-snug font-extrabold text-[#1A1F36]">
-                {aiReply}
-              </p>
+            <div className="rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
+              <p className="type-body font-bold text-ink">{aiReply}</p>
             </div>
           )}
 
           {phase === "ai_error" && (
-            <div className="space-y-2 rounded-2xl border-2 border-[#F28C28] bg-[#FFF2DF] p-4">
-              <p className="text-[20px] font-bold text-[#1A1F36]">
+            <div className="space-y-2 rounded-control border border-warning/30 bg-warning-soft p-4">
+              <p className="text-[20px] font-bold text-ink">
                 {MESSAGES.aiHelpUnavailable[lang]}
               </p>
               {onTellWhatYouSee && (
@@ -535,7 +531,7 @@ export function ScreenAskCard({
                   type="button"
                   onClick={onTellWhatYouSee}
                   aria-label={MESSAGES.tellWhatYouSeeBtn[lang]}
-                  className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-4 py-3 text-[20px] font-extrabold text-[#1A1F36]"
+                  className="flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
                 >
                   <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
                   <span>{MESSAGES.tellWhatYouSeeBtn[lang]}</span>
@@ -562,9 +558,9 @@ export function ScreenAskCard({
                   type="button"
                   onClick={() => setPhase("ai_preview")}
                   aria-label={MESSAGES.askAiBtn[lang]}
-                  className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-[#2B3A8F] to-[#0E9F8E] px-5 py-3 text-[20px] font-extrabold text-white shadow-md transition hover:brightness-110"
+                  className="bg-primary flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control px-5 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
                 >
-                  <Sparkles className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  <Bot className="h-6 w-6 shrink-0" aria-hidden="true" />
                   <span>{MESSAGES.askAiBtn[lang]}</span>
                 </button>
               )}
@@ -580,7 +576,7 @@ export function ScreenAskCard({
                 <Link
                   href="/connect"
                   aria-label={MESSAGES.connectFamilyFirst[lang]}
-                  className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-[#2B3A8F] bg-white px-5 py-3 text-[20px] font-extrabold text-[#2B3A8F]"
+                  className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control border border-primary bg-surface px-5 py-3 text-[20px] font-bold text-primary"
                 >
                   <Users className="h-6 w-6 shrink-0" aria-hidden="true" />
                   <Link2 className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -596,9 +592,9 @@ export function ScreenAskCard({
 }
 
 const ZONE_BADGE_STYLES: Record<ScreenZone, string> = {
-  top: "bg-[#EEF0FF] text-[#2B3A8F]",
-  middle: "bg-[#F1F5F9] text-[#334155]",
-  bottom: "bg-[#E6FBF7] text-[#065E53]",
+  top: "bg-primary-soft text-primary",
+  middle: "bg-page text-muted",
+  bottom: "bg-success-soft text-success-ink",
 };
 
 function getZoneLabel(zone: ScreenZone, lang: Lang): string {
@@ -627,18 +623,18 @@ function AiPreviewBox({
   return (
     <div
       data-testid="screen-ai-preview"
-      className="space-y-4 rounded-2xl border-2 border-[#2B3A8F]/30 bg-gradient-to-br from-[#EEF0FF] via-white to-[#FFF1DC] p-4 shadow-sm"
+      className="bg-surface space-y-4 rounded-control border border-primary/30 p-4 shadow-soft"
     >
-      <p className="text-[22px] leading-snug font-extrabold text-[#2B3A8F]">
+      <p className="text-[22px] leading-snug font-bold text-primary">
         {MESSAGES.askAiPreviewIntro[lang]}
       </p>
 
-      <div className="rounded-xl border-l-8 border-[#F28C28] bg-white px-4 py-3">
-        <p className="text-[20px] font-bold text-[#1A1F36]">{question}</p>
+      <div className="rounded-control border border-line border-l-4 border-l-primary bg-surface px-4 py-3">
+        <p className="text-[20px] font-bold text-ink">{question}</p>
       </div>
 
-      <div className="rounded-xl border border-[#2B3A8F]/20 bg-white px-4 py-3">
-        <p className="mb-2 text-[16px] font-bold uppercase tracking-wide text-[#475569]">
+      <div className="rounded-control border border-primary/20 bg-surface px-4 py-3">
+        <p className="mb-2 text-[16px] font-bold text-muted">
           {MESSAGES.sendWordsLabel[lang]}
         </p>
         {screenLines.length > 0 ? (
@@ -649,10 +645,10 @@ function AiPreviewBox({
             {screenLines.map((line, idx) => (
               <li
                 key={`${line.zone}-${idx}-${line.text}`}
-                className="flex items-start gap-2 rounded-lg bg-[#FFF8EE]/70 px-2.5 py-1.5 text-[18px] font-medium text-[#1A1F36]"
+                className="flex items-start gap-2 rounded-control bg-page px-3 py-2 text-[18px] text-ink"
               >
                 <span
-                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[13px] font-extrabold ${ZONE_BADGE_STYLES[line.zone]}`}
+                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold ${ZONE_BADGE_STYLES[line.zone]}`}
                 >
                   {getZoneLabel(line.zone, lang)}
                 </span>
@@ -661,7 +657,7 @@ function AiPreviewBox({
             ))}
           </ul>
         ) : (
-          <p className="text-[18px] font-medium text-[#475569]">
+          <p className="text-[18px] font-medium text-muted">
             {MESSAGES.screenWordsNone[lang]}
           </p>
         )}
@@ -675,7 +671,7 @@ function AiPreviewBox({
           disabled={sending}
           onClick={onSend}
           aria-label={MESSAGES.teachSendBtn[lang]}
-          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow disabled:opacity-60"
+          className="inline-flex min-h-16 flex-1 items-center justify-center gap-2 rounded-control border border-primary bg-primary px-5 py-3 text-[20px] font-bold text-white transition-colors duration-150 ease-calm hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send className="h-6 w-6 shrink-0" aria-hidden="true" />
           <span>
@@ -688,7 +684,7 @@ function AiPreviewBox({
           disabled={sending}
           onClick={onCancel}
           aria-label={MESSAGES.teachCancelBtn[lang]}
-          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F]/35 bg-white px-5 py-3 text-[20px] font-extrabold text-[#2B3A8F] disabled:opacity-60"
+          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-primary/35 bg-surface px-5 py-3 text-[20px] font-bold text-primary disabled:opacity-60"
         >
           <X className="h-6 w-6 shrink-0" aria-hidden="true" />
           <span>{MESSAGES.teachCancelBtn[lang]}</span>

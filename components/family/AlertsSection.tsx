@@ -17,6 +17,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import type { AlertView } from "@/lib/contracts/alert";
+import { Badge } from "@/components/ui";
 import { type FamilyElderSummary } from "@/lib/familyClient";
 import { telHref, waHref } from "@/lib/phone";
 
@@ -27,7 +28,14 @@ interface AlertsSectionProps {
   onMarkSeen: (alertId: string) => void;
   /** Opens "Teach <name> a task" for a teach request (prefilled with its text). */
   onTeach?: (alert: AlertView) => void;
+  /** Shows the parent's card (Parents section) so the family can add a number. */
+  onOpenElder?: (elderId: string | null) => void;
 }
+
+// Compact 44px action used on each alert row.
+const COMPACT =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-3 text-[15px] font-bold " +
+  "transition-colors duration-150 ease-calm disabled:cursor-not-allowed disabled:opacity-50";
 
 function formatAlertAge(isoDate: string): string {
   const createdMs = new Date(isoDate).getTime();
@@ -52,6 +60,7 @@ export function AlertsSection({
   busyAlertId,
   onMarkSeen,
   onTeach,
+  onOpenElder,
 }: AlertsSectionProps) {
   const unseenCount = alerts.filter((alert) => !alert.seen).length;
 
@@ -71,16 +80,16 @@ export function AlertsSection({
   return (
     <section
       aria-label="Family alerts"
-      className="space-y-4 rounded-3xl border-2 border-[#2B3A8F]/20 bg-white p-6 shadow-sm"
+      className="space-y-4 rounded-card border border-line bg-surface p-6 shadow-soft"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <Bell className="h-6 w-6 text-[#2B3A8F]" aria-hidden="true" />
-          <h2 className="text-[24px] font-extrabold text-[#2B3A8F]">Alerts</h2>
+          <Bell className="h-5 w-5 text-primary" aria-hidden="true" />
+          <h2 className="text-[20px] font-bold text-ink">Alerts</h2>
           {unseenCount > 0 && (
             <span
               aria-label={`${unseenCount} unseen alerts`}
-              className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full bg-[#D7263D] px-2.5 text-[16px] font-extrabold text-white"
+              className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-danger px-2 text-[14px] font-bold text-white"
             >
               {unseenCount}
             </span>
@@ -89,12 +98,12 @@ export function AlertsSection({
       </div>
 
       {alerts.length === 0 ? (
-        <p className="rounded-2xl border border-[#E5DAC5] bg-[#FFF8EE] p-4 text-[18px] font-medium text-[#3B4256]">
+        <p className="text-[16px] text-muted">
           No alerts yet. When your parent taps Tell my family, it will appear
           here right away.
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-line overflow-hidden rounded-control border border-line">
           <AnimatePresence initial={false}>
             {alerts.map((alert) => {
               const isScam = alert.kind === "scam";
@@ -112,91 +121,73 @@ export function AlertsSection({
                 ? `I'll teach you: ${alert.requestText ?? ""}`.trim()
                 : undefined;
               const alertWa = elderPhone ? waHref(elderPhone, alertWaText) : null;
-              // Edge colour per kind: rose = scam, indigo = teach, saffron = help.
+              // Edge colour per kind: danger = scam, primary = teach, warning = help.
               const edgeColor = isScam
-                ? "border-l-[#D7263D]"
+                ? "border-l-danger"
                 : isTeach
-                  ? "border-l-[#2B3A8F]"
-                  : "border-l-[#F28C28]";
+                  ? "border-l-primary"
+                  : "border-l-warning";
 
               return (
                 <motion.article
                   key={alert.id}
                   layout
-                  initial={{ opacity: 0, y: -12, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.97 }}
-                  className={`space-y-3 rounded-2xl border p-4 shadow-sm ${
-                    isUnseen
-                      ? `border-[#2B3A8F]/25 border-l-8 ${edgeColor} bg-[#FFF8EE]`
-                      : "border-[#E5DAC5] bg-white/80"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
+                  className={`space-y-3 border-l-4 px-4 py-4 ${
+                    isUnseen ? `${edgeColor} bg-surface` : "border-l-transparent bg-page"
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    {isScam ? (
-                      <ShieldAlert
-                        aria-label="Scam alert"
-                        className="mt-0.5 h-7 w-7 shrink-0 text-[#D7263D]"
-                      />
-                    ) : isTeach ? (
-                      <GraduationCap
-                        aria-label="Teach request"
-                        className="mt-0.5 h-7 w-7 shrink-0 text-[#2B3A8F]"
-                      />
-                    ) : (
-                      <Hand
-                        aria-label="Help request"
-                        className="mt-0.5 h-7 w-7 shrink-0 text-[#F28C28]"
-                      />
-                    )}
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                        isScam
+                          ? "bg-danger-soft text-danger"
+                          : isTeach
+                            ? "bg-primary-soft text-primary"
+                            : "bg-warning-soft text-warning"
+                      }`}
+                    >
+                      {isScam ? (
+                        <ShieldAlert aria-label="Scam alert" className="h-5 w-5" />
+                      ) : isTeach ? (
+                        <GraduationCap aria-label="Teach request" className="h-5 w-5" />
+                      ) : (
+                        <Hand aria-label="Help request" className="h-5 w-5" />
+                      )}
+                    </span>
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-extrabold text-[#2B3A8F]">
-                          {alert.elderName}
-                        </span>
-                        <span className="inline-flex items-center rounded-full border border-[#2B3A8F]/25 bg-[#2B3A8F]/10 px-2.5 py-0.5 text-[12px] font-extrabold text-[#2B3A8F]">
+                        <span className="text-[15px] font-bold text-ink">{alert.elderName}</span>
+                        <Badge tone="primary" size="sm">
                           Parent
+                        </Badge>
+                        <span className="text-[14px] text-muted">
+                          {formatAlertAge(alert.createdAt)}
                         </span>
+                        <Badge tone={isUnseen ? "warning" : "neutral"} size="sm" className="ml-auto">
+                          {isUnseen ? "New" : "Seen"}
+                        </Badge>
                       </div>
-                      <p
-                        className={`text-[18px] leading-snug text-[#1A1F36] ${
-                          isUnseen ? "font-extrabold" : "font-medium"
-                        }`}
-                      >
+                      <p className={`text-[16px] text-ink ${isUnseen ? "font-bold" : "font-medium"}`}>
                         {alert.summary}
-                      </p>
-                      <p className="text-[14px] font-bold text-[#475569]">
-                        {formatAlertAge(alert.createdAt)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  <div className="flex flex-wrap items-center gap-2 sm:pl-[52px]">
                     {isTeach && onTeach && (
                       <button
                         type="button"
                         onClick={() => onTeach(alert)}
                         aria-label={`Teach this: ${alert.requestText ?? alert.summary}`}
-                        className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#F28C28] to-[#FFB347] px-5 py-2.5 text-[20px] font-extrabold text-[#1A1F36] shadow-md transition hover:brightness-105"
+                        className={`${COMPACT} border-primary bg-primary text-white hover:bg-primary-hover`}
                       >
-                        <GraduationCap className="h-6 w-6" aria-hidden="true" />
+                        <GraduationCap className="h-5 w-5" aria-hidden="true" />
                         <span>Teach this</span>
-                      </button>
-                    )}
-
-                    {isUnseen && (
-                      <button
-                        type="button"
-                        disabled={busyAlertId === alert.id}
-                        onClick={() => onMarkSeen(alert.id)}
-                        aria-label="Got it"
-                        className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-5 py-2.5 text-[18px] font-extrabold text-[#062B27] shadow-sm disabled:opacity-60"
-                      >
-                        <Check className="h-5 w-5" aria-hidden="true" />
-                        <span>
-                          {busyAlertId === alert.id ? "Saving..." : "Got it"}
-                        </span>
                       </button>
                     )}
 
@@ -204,7 +195,11 @@ export function AlertsSection({
                       <a
                         href={alertTel}
                         aria-label={`Call ${alert.elderName}`}
-                        className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-2.5 text-[18px] font-extrabold text-white shadow-sm"
+                        className={`${COMPACT} ${
+                          isTeach
+                            ? "border-line bg-surface text-primary hover:border-primary hover:bg-primary-soft"
+                            : "border-primary bg-primary text-white hover:bg-primary-hover"
+                        }`}
                       >
                         <Phone className="h-5 w-5" aria-hidden="true" />
                         <span>Call {alert.elderName}</span>
@@ -217,7 +212,7 @@ export function AlertsSection({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`WhatsApp ${alert.elderName}`}
-                        className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#0E9F8E] bg-white px-5 py-2.5 text-[18px] font-extrabold text-[#065E53] shadow-sm"
+                        className={`${COMPACT} border-line bg-surface text-primary hover:border-primary hover:bg-primary-soft`}
                       >
                         <MessageCircle className="h-5 w-5" aria-hidden="true" />
                         <span>WhatsApp</span>
@@ -229,20 +224,36 @@ export function AlertsSection({
                         href={`#${elderAnchorId}`}
                         aria-label={`Add ${alert.elderName}'s number`}
                         onClick={(e) => {
+                          // The dashboard shows parent cards in its Parents section.
+                          if (onOpenElder) {
+                            e.preventDefault();
+                            onOpenElder(matchedElder?.id ?? alert.elderId ?? null);
+                            return;
+                          }
                           const targetEl = document.getElementById(elderAnchorId);
                           if (targetEl && typeof targetEl.scrollIntoView === "function") {
                             e.preventDefault();
-                            targetEl.scrollIntoView({
-                              behavior: "smooth",
-                              block: "center",
-                            });
+                            targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
                           }
                         }}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 self-center px-2 text-[16px] font-bold text-[#2B3A8F] underline underline-offset-4 hover:text-[#1A1F36]"
+                        className={`${COMPACT} border-transparent text-primary underline underline-offset-4 hover:bg-primary-soft`}
                       >
                         <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>Add {alert.elderName}&apos;s number</span>
                       </a>
+                    )}
+
+                    {isUnseen && (
+                      <button
+                        type="button"
+                        disabled={busyAlertId === alert.id}
+                        onClick={() => onMarkSeen(alert.id)}
+                        aria-label="Got it"
+                        className={`${COMPACT} border-transparent text-primary hover:bg-primary-soft`}
+                      >
+                        <Check className="h-5 w-5" aria-hidden="true" />
+                        <span>{busyAlertId === alert.id ? "Saving..." : "Got it"}</span>
+                      </button>
                     )}
                   </div>
                 </motion.article>

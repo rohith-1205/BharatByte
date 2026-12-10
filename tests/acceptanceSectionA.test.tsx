@@ -1,6 +1,6 @@
 /**
  * Acceptance tests completing Section A coverage (A1, A2, A5, A6, A9, A10, A11):
- * BharatByte home logo link, responsive lg+ side panel/footer + GitHub link,
+ * BharatByte home logo link, About page (team credit + GitHub link) and bottom nav,
  * PWA manifest + icon files, service worker config & no /share-target route,
  * GlobalError + NotFound across en/ta/hi, /api/health down log redaction, and
  * /screen ?debug=1 word list visibility.
@@ -29,9 +29,9 @@ import GlobalError from "@/app/global-error";
 import NotFound from "@/app/not-found";
 import manifest from "@/app/manifest";
 import { GET as getHealth } from "@/app/api/health/route";
-import { HomeSidePanel } from "@/components/HomeSidePanel";
+import { AboutBharatByte } from "@/components/AboutBharatByte";
+import { ElderBottomNav } from "@/components/ElderBottomNav";
 import { ScreenHelp } from "@/components/ScreenHelp";
-import { SiteFooter } from "@/components/SiteFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { swiggyChangeAddressGuide } from "@/lib/guides";
 import { MESSAGES } from "@/lib/messages";
@@ -52,12 +52,17 @@ describe("Section A acceptance checks", () => {
     vi.restoreAllMocks();
   });
 
-  it("A1 & A2: header logo links home, side panel & footer hide on narrow screens and link to GitHub", () => {
+  it("A1 & A2: header logo links home, bottom nav has the four tabs, About credits the team and links to GitHub", () => {
     render(
       <>
-        <AppHeader lang="en" onSelectLang={vi.fn()} onOpenSettings={vi.fn()} />
-        <HomeSidePanel />
-        <SiteFooter />
+        <AppHeader lang="en" onSelectLang={vi.fn()} />
+        <ElderBottomNav
+          lang="en"
+          onShowMyScreen={vi.fn()}
+          onOpenMyFamily={vi.fn()}
+          onOpenSettings={vi.fn()}
+        />
+        <AboutBharatByte lang="en" />
       </>
     );
 
@@ -65,15 +70,17 @@ describe("Section A acceptance checks", () => {
       "href",
       "/"
     );
+    expect(screen.getByText("Not connected")).toBeInTheDocument();
+
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(nav.className).toContain("fixed");
+    expect(nav).toHaveTextContent("Home");
+    expect(nav).toHaveTextContent("Show screen");
+    expect(nav).toHaveTextContent("My family");
+    expect(nav).toHaveTextContent("Settings");
 
     const aside = screen.getByRole("complementary", { name: "About BharatByte" });
-    expect(aside.className).toContain("hidden");
-    expect(aside.className).toContain("lg:block");
-
-    const footer = screen.getByRole("contentinfo");
-    expect(footer.className).toContain("hidden");
-    expect(footer.className).toContain("lg:block");
-
+    expect(aside).toHaveTextContent("Team BharatByte");
     const ghLink = screen.getByRole("link", { name: "Source code on GitHub" });
     expect(ghLink).toHaveAttribute(
       "href",

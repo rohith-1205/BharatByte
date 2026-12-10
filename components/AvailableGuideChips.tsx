@@ -61,12 +61,12 @@ export function AvailableGuideChips({
               type="button"
               onClick={() => onSelectGuide(guide.guide_id)}
               aria-label={label}
-              className="type-body inline-flex min-h-[56px] flex-wrap items-center gap-2 rounded-2xl border-2 border-indigo/25 bg-cream px-4 py-2 text-left font-extrabold text-indigo transition hover:border-indigo hover:bg-indigo hover:text-white"
+              className="type-body inline-flex min-h-[60px] flex-wrap items-center gap-2 rounded-control border border-primary/25 bg-page px-4 py-2 text-left font-bold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-white"
             >
               <BookOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>{label}</span>
               {guide.source === "family" && (
-                <span className="rounded-full bg-teal/20 px-2.5 py-0.5 text-[13px] font-extrabold text-[#065E53]">
+                <span className="rounded-full bg-success/20 px-2.5 py-0.5 text-[13px] font-bold text-success-ink">
                   From your family
                 </span>
               )}
@@ -78,7 +78,7 @@ export function AvailableGuideChips({
           type="button"
           onClick={onTellFamily}
           aria-label="Tell my family"
-          className="type-body inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-saffron px-4 py-2 font-extrabold text-[#1A1F36] shadow-sm transition hover:brightness-95"
+          className="type-body inline-flex min-h-[60px] items-center gap-2 rounded-control bg-primary px-4 py-2 font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
         >
           <Users className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span>{MESSAGES.tellMyFamilyBtn[lang]}</span>

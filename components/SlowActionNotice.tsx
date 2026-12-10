@@ -52,10 +52,10 @@ export function SlowActionNotice({
     <p
       role="status"
       aria-live="polite"
-      className={`flex items-center gap-3 rounded-2xl border-2 border-indigo/20 bg-gradient-to-r from-[#EEF0FF] to-[#E6FBF7] px-4 py-3 text-[18px] font-bold text-indigo ${className}`}
+      className={`bg-surface flex items-center gap-3 rounded-control border border-primary/20 px-4 py-3 text-[18px] font-bold text-primary ${className}`}
     >
       <Loader2
-        className="h-6 w-6 shrink-0 animate-spin text-teal"
+        className="h-6 w-6 shrink-0 animate-spin text-success"
         aria-hidden="true"
       />
       <span>
