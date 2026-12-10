@@ -7,7 +7,7 @@ import { and, desc, eq } from "drizzle-orm";
 import type { GuideV2 } from "@/lib/contracts/guide";
 import { getDb } from "@/lib/db/client";
 import { familyGuides, guideVersions } from "@/lib/db/schema";
-import { getElder } from "@/lib/security/auth";
+import { getElder, touchElderLastSeen } from "@/lib/security/auth";
 import { apiError, json } from "@/lib/security/http";
 
 export const runtime = "nodejs";
@@ -22,6 +22,8 @@ export async function GET(request: Request) {
   if (!session) {
     return apiError("unauthorized", "Elder session required.", 401);
   }
+
+  await touchElderLastSeen(db, session.elder);
 
   const rows = await db
     .select({

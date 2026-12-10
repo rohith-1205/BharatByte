@@ -11,11 +11,21 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, CheckCircle2, HeartHandshake, Link2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  HeartHandshake,
+  Link2,
+  MessageCircle,
+  Phone,
+} from "lucide-react";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
+import { getMe } from "@/lib/elderClient";
 import { claimPairingCode } from "@/lib/familyClient";
 import { wakeDatabase } from "@/lib/net";
-import { MESSAGES } from "@/lib/messages";
+import { formatConnectedToFamily, MESSAGES } from "@/lib/messages";
+import { formatPhoneForDisplay, telHref, waHref } from "@/lib/phone";
 import { loadPrefs, savePrefs } from "@/lib/prefs";
 import type { Lang } from "@/lib/types";
 
@@ -29,26 +39,11 @@ const OPEN_HOME_LABELS: Record<Lang, string> = {
 };
 
 const TRILINGUAL_ERRORS = {
-  expired: {
-    en: "This code has expired. Ask your family to make a new one.",
-    ta: "இந்த குறியீடு காலாவதியாகிவிட்டது. புதிய குறியீடு உருவாக்க உங்கள் குடும்பத்திடம் கேளுங்கள்.",
-    hi: "यह कोड समाप्त हो गया है। अपने परिवार से नया कोड बनाने के लिए कहें।",
-  },
-  bad_code: {
-    en: "That code didn't work. Please check the three words.",
-    ta: "அந்த குறியீடு வேலை செய்யவில்லை. மூன்று வார்த்தைகளையும் சரிபார்க்கவும்.",
-    hi: "वह कोड काम नहीं किया। कृपया तीनों शब्द जाँच लें।",
-  },
-  rate_limited: {
-    en: "Please wait a minute and try again.",
-    ta: "ஒரு நிமிடம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.",
-    hi: "कृपया एक मिनट रुककर फिर कोशिश करें।",
-  },
-  not_configured: {
-    en: "Family features need the database. They are not switched on here.",
-    ta: "குடும்ப இணைப்புக்கு தரவுத்தளம் தேவை. அது இப்போது இயக்கப்படவில்லை.",
-    hi: "परिवार सुविधा के लिए डेटाबेस चाहिए। यह अभी चालू नहीं है।",
-  },
+  expired: MESSAGES.connectErrorExpired,
+  already_used: MESSAGES.connectErrorAlreadyUsed,
+  bad_code: MESSAGES.connectErrorBadCode,
+  rate_limited: MESSAGES.connectErrorRateLimited,
+  not_configured: MESSAGES.connectErrorNotConfigured,
 };
 
 type ErrorKey = keyof typeof TRILINGUAL_ERRORS;
@@ -63,6 +58,8 @@ function ConnectPageContent() {
   const [connectedState, setConnectedState] = useState<{
     elderName: string;
     language: Lang;
+    familyName: string | null;
+    contacts: FamilyContactView[];
   } | null>(null);
 
   useEffect(() => {
@@ -87,10 +84,12 @@ function ConnectPageContent() {
     setSubmitting(true);
     setErrorKey(null);
     const res = await claimPairingCode(trimmed);
-    setSubmitting(false);
 
     if (!res.ok) {
-      if (res.status === 410 || res.code === "expired") {
+      setSubmitting(false);
+      if (res.code === "already_used") {
+        setErrorKey("already_used");
+      } else if (res.status === 410 || res.code === "expired") {
         setErrorKey("expired");
       } else if (res.status === 429 || res.code === "rate_limited") {
         setErrorKey("rate_limited");
@@ -102,13 +101,20 @@ function ConnectPageContent() {
       return;
     }
 
+    const meRes = await getMe();
+    setSubmitting(false);
+
     const currentPrefs = loadPrefs();
     savePrefs({
       ...currentPrefs,
       onboarded: true,
       lang: res.data.language,
     });
-    setConnectedState(res.data);
+    setConnectedState({
+      ...res.data,
+      familyName: meRes.ok ? meRes.data.familyName : null,
+      contacts: meRes.ok ? (meRes.data.contacts ?? []) : [],
+    });
   }
 
   return (
@@ -136,12 +142,65 @@ function ConnectPageContent() {
               aria-hidden="true"
             />
             <h1 className="text-[28px] leading-snug font-extrabold text-[#2B3A8F]">
-              {MESSAGES.connectedToFamily[connectedState.language]}
+              {connectedState.familyName
+                ? formatConnectedToFamily(
+                    connectedState.language,
+                    connectedState.familyName
+                  )
+                : MESSAGES.connectedToFamily[connectedState.language]}
             </h1>
             {connectedState.language !== "en" && (
               <p className="text-[18px] font-semibold text-[#475569]">
-                {MESSAGES.connectedToFamily.en}
+                {connectedState.familyName
+                  ? formatConnectedToFamily("en", connectedState.familyName)
+                  : MESSAGES.connectedToFamily.en}
               </p>
+            )}
+
+            {connectedState.contacts.length > 0 && (
+              <ul className="space-y-3 text-left">
+                {connectedState.contacts.map((contact) => (
+                  <li
+                    key={contact.id}
+                    className="space-y-2 rounded-2xl border-2 border-[#2B3A8F]/20 bg-[#FFF8EE] p-4"
+                  >
+                    <p className="text-[20px] font-extrabold text-[#1A1F36]">
+                      {contact.name}
+                      {contact.relation ? ` (${contact.relation})` : ""}
+                    </p>
+                    <p className="text-[17px] font-bold text-[#2B3A8F]">
+                      {formatPhoneForDisplay(contact.phone)}
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <a
+                        href={telHref(contact.phone)}
+                        aria-label={`${MESSAGES.callBtn[connectedState.language]} ${contact.name}`}
+                        className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-2xl bg-[#0E9F8E] px-4 py-3 text-[19px] font-extrabold text-[#062B27]"
+                      >
+                        <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <span>{MESSAGES.callBtn[connectedState.language]}</span>
+                      </a>
+                      {contact.whatsapp && (
+                        <a
+                          href={waHref(contact.phone)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${MESSAGES.whatsappBtn[connectedState.language]} ${contact.name}`}
+                          className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 border-[#0E9F8E] bg-white px-4 py-3 text-[19px] font-extrabold text-[#065E53]"
+                        >
+                          <MessageCircle
+                            className="h-5 w-5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {MESSAGES.whatsappBtn[connectedState.language]}
+                          </span>
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
             <Link
               href="/"

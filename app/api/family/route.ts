@@ -52,6 +52,7 @@ export async function GET(request: Request) {
             ? ("paired" as const)
             : ("not_paired" as const),
       pairedAt: row.pairedAt ? row.pairedAt.toISOString() : null,
+      lastSeenAt: row.lastSeenAt ? row.lastSeenAt.toISOString() : null,
       phone: row.phone ?? null,
       phoneConsentAt: row.phoneConsentAt
         ? row.phoneConsentAt.toISOString()

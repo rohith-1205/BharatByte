@@ -11,7 +11,7 @@ import { buildAlertSummary } from "@/lib/alerts/summary";
 import { AlertCreateSchema, type AlertView } from "@/lib/contracts/alert";
 import { getDb } from "@/lib/db/client";
 import { alerts, elders } from "@/lib/db/schema";
-import { getElder, getFamily } from "@/lib/security/auth";
+import { getElder, getFamily, touchElderLastSeen } from "@/lib/security/auth";
 import {
   cleanTeachRequestText,
   isUnsafeTeachRequest,
@@ -80,6 +80,7 @@ export async function POST(request: Request) {
   if (!session) {
     return apiError("unauthorized", "Elder device is not signed in.", 401);
   }
+  await touchElderLastSeen(db, session.elder);
 
   const rl = checkRateLimit(
     `alerts:${session.elder.id}`,

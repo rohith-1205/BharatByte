@@ -276,6 +276,11 @@ export function Settings({
 
         {/* Elder & family pairing entry points */}
         <div className="space-y-2 rounded-2xl border-2 border-teal/30 bg-cream p-4">
+          {!paired && (
+            <p className="text-[16px] font-semibold text-[#3B4256]">
+              {MESSAGES.connectHelpUnpaired[draft.lang]}
+            </p>
+          )}
           <Link
             href="/connect"
             className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal px-4 py-2 text-[18px] font-extrabold text-[#062B27]"

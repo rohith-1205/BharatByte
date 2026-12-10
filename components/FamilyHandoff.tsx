@@ -9,9 +9,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   CheckCircle2,
   ExternalLink,
+  Link2,
   MessageCircle,
   Phone,
   Send,
@@ -159,10 +161,21 @@ export function FamilyHandoff({
       </div>
 
       {!canSendWhatsApp && !showPairedPrimary && (
-        <div className="rounded-2xl border-2 border-saffron bg-saffron/15 p-4 text-[18px] font-medium text-[#1A1F36]">
-          No saved family contact or consent yet. Open{" "}
-          <strong>Settings</strong> (gear icon at top) to add a WhatsApp number
-          and tick the consent box.
+        <div className="space-y-3 rounded-2xl border-2 border-saffron bg-saffron/15 p-4 text-[18px] font-medium text-[#1A1F36]">
+          <p>{MESSAGES.connectHelpUnpaired[lang]}</p>
+          <p>
+            No saved family contact or consent yet. Open{" "}
+            <strong>Settings</strong> (gear icon at top) to add a WhatsApp
+            number and tick the consent box.
+          </p>
+          <Link
+            href="/connect"
+            aria-label={MESSAGES.connectBtn[lang]}
+            className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-indigo px-5 py-3 text-[20px] font-extrabold text-white shadow-sm"
+          >
+            <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span>{MESSAGES.connectBtn[lang]}</span>
+          </Link>
         </div>
       )}
 

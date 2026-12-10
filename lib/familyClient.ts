@@ -58,6 +58,7 @@ export const FamilyElderSchema = z.object({
   language: LangSchema,
   status: z.enum(["not_paired", "paired", "revoked"]),
   pairedAt: z.string().nullable(),
+  lastSeenAt: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
   phoneConsentAt: z.string().nullable().optional(),
 });

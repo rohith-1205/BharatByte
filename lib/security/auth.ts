@@ -81,3 +81,27 @@ export async function getElder(
 
   return row;
 }
+
+const LAST_SEEN_THROTTLE_MS = 5 * 60 * 1000;
+
+/**
+ * Records elder phone activity at most once every 5 minutes so read endpoints
+ * avoid hammering Postgres while keeping family "Last used" accurate.
+ */
+export async function touchElderLastSeen(
+  db: AppDb,
+  elder: Pick<ElderRow, "id" | "lastSeenAt">,
+  now: Date = new Date()
+): Promise<void> {
+  if (
+    elder.lastSeenAt !== null &&
+    now.getTime() - elder.lastSeenAt.getTime() < LAST_SEEN_THROTTLE_MS
+  ) {
+    return;
+  }
+
+  await db
+    .update(elders)
+    .set({ lastSeenAt: now })
+    .where(eq(elders.id, elder.id));
+}

@@ -8,6 +8,7 @@ export const ApiErrorCodeSchema = z.enum([
   "forbidden",
   "rate_limited",
   "expired",
+  "already_used",
   "unsafe_guide",
   "not_configured",
   "bad_request",

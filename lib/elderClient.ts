@@ -49,3 +49,26 @@ export function getElderGuides(): Promise<ClientResult<GuideV2[]>> {
     z.array(GuideSchema)
   );
 }
+
+/** Disconnects this elder phone from the family on the server and clears the session cookie. */
+export async function unpairElder(): Promise<
+  { ok: true } | { ok: false; status: number; message: string }
+> {
+  try {
+    const res = await fetch("/api/elder/unpair", { method: "POST" });
+    if (res.status === 204 || res.ok) {
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      status: res.status,
+      message: "Could not disconnect right now.",
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      message: "Could not reach the server.",
+    };
+  }
+}

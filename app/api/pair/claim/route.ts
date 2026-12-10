@@ -88,10 +88,17 @@ export async function POST(request: Request) {
   }
 
   const now = new Date();
-  if (codeRow.usedAt !== null || codeRow.expiresAt.getTime() <= now.getTime()) {
+  if (codeRow.usedAt !== null) {
+    return apiError(
+      "already_used",
+      "This pairing code was already used.",
+      410
+    );
+  }
+  if (codeRow.expiresAt.getTime() <= now.getTime()) {
     return apiError(
       "expired",
-      "This pairing code has expired or was already used.",
+      "This pairing code has expired.",
       410
     );
   }
@@ -118,6 +125,7 @@ export async function POST(request: Request) {
       .set({
         deviceKeyHash,
         pairedAt: now,
+        lastSeenAt: now,
         revokedAt: null,
       })
       .where(eq(elders.id, codeRow.elderId))
@@ -131,8 +139,8 @@ export async function POST(request: Request) {
 
   if (!claimedElder) {
     return apiError(
-      "expired",
-      "This pairing code has expired or was already used.",
+      "already_used",
+      "This pairing code was already used.",
       410
     );
   }

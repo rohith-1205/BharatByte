@@ -125,6 +125,20 @@ function formatPairedDate(iso: string | null): string {
   }
 }
 
+/** Formats an elder's last active timestamp as a calm relative label. */
+function formatLastUsed(iso: string | null | undefined): string {
+  if (!iso) return "Not used yet";
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return "Not used yet";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ms) / 60_000));
+  if (diffMin < 1) return "Last used just now";
+  if (diffMin < 60) return `Last used ${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `Last used ${diffHr}h ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  return `Last used ${diffDays}d ago`;
+}
+
 /** Play a short, gentle two-note chime via Web Audio API; ignores autoplay blocks. */
 function playSoftAlertChime(): void {
   try {
@@ -189,6 +203,7 @@ export default function FamilyPage() {
   const [deleteTarget, setDeleteTarget] = useState<FamilyElderSummary | null>(
     null
   );
+  const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
 
   // Live alerts inbox, family contacts, taught guides, & legacy browser phone migration
@@ -651,17 +666,28 @@ export default function FamilyPage() {
 
               <button
                 type="button"
+                disabled={pageState.data.elders.length >= 5}
                 onClick={() => {
                   setAddError(null);
                   setParentName("");
                   setParentLang("ta");
                   setAddOpen(true);
                 }}
-                aria-label="Add a parent"
-                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow-sm transition hover:bg-[#e17e1d]"
+                aria-label={
+                  pageState.data.elders.length > 0
+                    ? "Add another parent"
+                    : "Add a parent"
+                }
+                className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-[#F28C28] px-5 py-3 text-[20px] font-extrabold text-[#1A1F36] shadow-sm transition hover:bg-[#e17e1d] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-6 w-6" aria-hidden="true" />
-                <span>Add a parent</span>
+                <span>
+                  {pageState.data.elders.length >= 5
+                    ? "Maximum 5 parents"
+                    : pageState.data.elders.length > 0
+                      ? "Add another parent"
+                      : "Add a parent"}
+                </span>
               </button>
             </section>
 
@@ -695,9 +721,7 @@ export default function FamilyPage() {
                   const statusBadge =
                     elder.status === "paired"
                       ? {
-                          label: elder.pairedAt
-                            ? `Connected · ${formatPairedDate(elder.pairedAt)}`
-                            : "Connected",
+                          label: "Connected",
                           classes: "bg-[#0E9F8E]/15 text-[#065E53] border-[#0E9F8E]/40",
                         }
                       : elder.status === "revoked"
@@ -706,9 +730,16 @@ export default function FamilyPage() {
                             classes: "bg-[#D7263D] text-white border-[#D7263D]",
                           }
                         : {
-                            label: "Not connected",
+                            label: "Waiting for phone",
                             classes: "bg-[#E2E8F0] text-[#334155] border-[#CBD5E1]",
                           };
+                  const connectedSinceText = elder.pairedAt
+                    ? `Connected since ${formatPairedDate(elder.pairedAt)}`
+                    : null;
+                  const lastUsedText =
+                    elder.status === "not_paired"
+                      ? null
+                      : formatLastUsed(elder.lastSeenAt);
 
                   return (
                     <article
@@ -724,6 +755,13 @@ export default function FamilyPage() {
                             <Globe className="h-4 w-4" aria-hidden="true" />
                             <span>{LANGUAGE_DISPLAY[elder.language]}</span>
                           </p>
+                          {(connectedSinceText || lastUsedText) && (
+                            <p className="mt-1 text-[16px] font-semibold text-[#475569]">
+                              {[connectedSinceText, lastUsedText]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          )}
                         </div>
 
                         <span
@@ -759,16 +797,27 @@ export default function FamilyPage() {
                       />
 
                       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                        {(elder.status === "not_paired" ||
-                          elder.status === "revoked") && (
+                        {elder.status === "not_paired" && (
                           <button
                             type="button"
                             onClick={() => setPairingElder(elder)}
-                            aria-label={`Connect ${elder.displayName}'s phone`}
+                            aria-label={`Show pairing code for ${elder.displayName}`}
                             className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[18px] font-extrabold text-white shadow-sm transition hover:bg-[#222f74]"
                           >
                             <Link2 className="h-5 w-5" aria-hidden="true" />
-                            <span>Connect {elder.displayName}&apos;s phone</span>
+                            <span>Show pairing code</span>
+                          </button>
+                        )}
+
+                        {elder.status === "revoked" && (
+                          <button
+                            type="button"
+                            onClick={() => setPairingElder(elder)}
+                            aria-label={`Reconnect ${elder.displayName}'s phone`}
+                            className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[18px] font-extrabold text-white shadow-sm transition hover:bg-[#222f74]"
+                          >
+                            <Link2 className="h-5 w-5" aria-hidden="true" />
+                            <span>Reconnect phone</span>
                           </button>
                         )}
 
@@ -798,7 +847,10 @@ export default function FamilyPage() {
 
                         <button
                           type="button"
-                          onClick={() => setDeleteTarget(elder)}
+                          onClick={() => {
+                            setDeleteConfirmName("");
+                            setDeleteTarget(elder);
+                          }}
                           aria-label={`Remove ${elder.displayName}`}
                           className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5DAC5] bg-[#FFF8EE] px-4 py-3 text-[18px] font-bold text-[#1A1F36] transition hover:border-[#D7263D] hover:text-[#D7263D]"
                         >
@@ -1048,8 +1100,8 @@ export default function FamilyPage() {
               </h2>
             </div>
             <p className="text-[18px] text-[#3B4256]">
-              Their phone will stop receiving family updates right away until
-              you connect it again with a new code.
+              {revokeTarget.displayName}&apos;s phone will stop getting your guides
+              and help. Her guides are kept. You can reconnect any time.
             </p>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -1091,19 +1143,42 @@ export default function FamilyPage() {
               This deletes everything about {deleteTarget.displayName},
               including their phone connection and pairing codes.
             </p>
+            <div>
+              <label
+                htmlFor="confirm-remove-elder-name"
+                className="mb-1.5 block text-[17px] font-bold text-[#1A1F36]"
+              >
+                Type &quot;{deleteTarget.displayName}&quot; to confirm
+              </label>
+              <input
+                id="confirm-remove-elder-name"
+                type="text"
+                value={deleteConfirmName}
+                onChange={(e) => setDeleteConfirmName(e.target.value)}
+                placeholder={deleteTarget.displayName}
+                aria-label={`Type ${deleteTarget.displayName} to confirm`}
+                className="min-h-[56px] w-full rounded-2xl border-2 border-[#D7263D]/40 bg-[#FFF8EE] px-4 text-[18px] font-bold text-[#1A1F36]"
+              />
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => {
+                  setDeleteConfirmName("");
+                  setDeleteTarget(null);
+                }}
                 className="min-h-[56px] rounded-2xl border-2 border-[#2B3A8F]/25 bg-[#FFF8EE] font-bold text-[#1A1F36]"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                disabled={actionBusy}
+                disabled={
+                  actionBusy ||
+                  deleteConfirmName.trim() !== deleteTarget.displayName
+                }
                 onClick={() => void handleConfirmDelete()}
-                className="min-h-[56px] rounded-2xl bg-[#D7263D] font-extrabold text-white"
+                className="min-h-[56px] rounded-2xl bg-[#D7263D] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {actionBusy ? "Deleting..." : "Delete"}
               </button>

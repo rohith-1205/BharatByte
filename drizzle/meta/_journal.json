@@ -36,6 +36,13 @@
       "when": 1796901468343,
       "tag": "0004_cooing_silver_centurion",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796903147577,
+      "tag": "0005_talented_maelstrom",
+      "breakpoints": true
     }
   ]
 }

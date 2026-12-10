@@ -35,6 +35,7 @@ export const elders = pgTable("elders", {
   deviceKeyHash: text("device_key_hash").unique(),
   pairedAt: timestamp("paired_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   phone: text("phone"),
   phoneConsentAt: timestamp("phone_consent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })

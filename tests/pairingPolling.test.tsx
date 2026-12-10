@@ -270,7 +270,7 @@ describe("Pairing & dashboard polling stability", () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText("Not connected")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for phone")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
 
     // Elder pairs on another device; dashboard never opens PairingScreen
@@ -281,7 +281,7 @@ describe("Pairing & dashboard polling stability", () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText(/Connected/)).toBeInTheDocument();
-    expect(screen.queryByText("Not connected")).toBeNull();
+    expect(screen.getByText(/^Connected$/)).toBeInTheDocument();
+    expect(screen.queryByText("Waiting for phone")).toBeNull();
   });
 });

@@ -40,7 +40,11 @@ describe("FamilyHandoff scam messages and missing contact", () => {
     );
 
     expect(screen.getByText(/No saved family contact/i)).toBeInTheDocument();
-    // No WhatsApp link without a saved contact and consent.
-    expect(screen.queryByRole("link")).toBeNull();
+    // No WhatsApp link without a saved contact and consent (Connect link is shown instead).
+    expect(screen.queryByRole("link", { name: /WhatsApp/i })).toBeNull();
+    expect(screen.getByRole("link", { name: "Connect" })).toHaveAttribute(
+      "href",
+      "/connect"
+    );
   });
 });

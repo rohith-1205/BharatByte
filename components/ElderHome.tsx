@@ -6,6 +6,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
@@ -66,6 +67,7 @@ interface ElderHomeProps {
   safetyReason: SafetyReason | null;
   scamFlagged: boolean;
   paired: boolean;
+  disconnectedNotice?: boolean;
   familyBadge?: string | null;
   contacts?: readonly FamilyContactView[];
   pendingCallTarget?: FamilyContactView | null;
@@ -125,6 +127,7 @@ export function ElderHome({
   safetyReason,
   scamFlagged,
   paired,
+  disconnectedNotice = false,
   familyBadge = null,
   contacts = [],
   pendingCallTarget = null,
@@ -194,8 +197,8 @@ export function ElderHome({
       aria-label="Elder home"
       className="w-full space-y-6"
     >
-      {/* Connected family status badge + quick "My family" opener */}
-      {connectedFamilyName && (
+      {/* Family connection status badge + My family / Connect */}
+      {paired && connectedFamilyName ? (
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full border-2 border-teal/50 bg-teal/15 px-5 py-2 text-[18px] font-extrabold text-[#065E53]">
             <Link2 className="h-5 w-5" aria-hidden="true" />
@@ -213,6 +216,36 @@ export function ElderHome({
             </button>
           )}
         </div>
+      ) : (
+        <section
+          aria-label={MESSAGES.notConnectedTitle[lang]}
+          className="flex flex-col gap-3 rounded-3xl border-2 border-indigo/20 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex rounded-full bg-[#E2E8F0] px-3 py-0.5 text-[14px] font-extrabold text-[#334155]">
+                {MESSAGES.notConnectedStatusPill[lang]}
+              </span>
+              <p className="text-[20px] font-extrabold text-[#1A1F36]">
+                {MESSAGES.notConnectedTitle[lang]}
+              </p>
+            </div>
+            <p className="text-[18px] font-medium text-[#3B4256]">
+              {disconnectedNotice
+                ? MESSAGES.noLongerConnectedSpoken[lang]
+                : MESSAGES.notConnectedBody[lang]}
+            </p>
+          </div>
+
+          <Link
+            href="/connect"
+            aria-label={MESSAGES.connectBtn[lang]}
+            className="inline-flex min-h-[60px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-indigo px-6 py-3 text-[20px] font-extrabold text-white shadow-sm transition hover:brightness-110"
+          >
+            <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span>{MESSAGES.connectBtn[lang]}</span>
+          </Link>
+        </section>
       )}
 
       {pendingCallTarget && onDismissCallConfirm && (

@@ -378,6 +378,96 @@ export const MESSAGES = {
     ta: "இவற்றை உங்கள் குடும்பத்தார் நிர்வகிக்கிறார்கள்",
     hi: "इन्हें आपका परिवार संभालता है",
   },
+  notConnectedTitle: {
+    en: "Not connected to your family",
+    ta: "உங்கள் குடும்பத்துடன் இணைக்கப்படவில்லை",
+    hi: "अपने परिवार से जुड़े नहीं हैं",
+  },
+  notConnectedBody: {
+    en: "Connect with your family's 3-word code to get guides and one-tap help.",
+    ta: "வழிகாட்டிகளையும் உடனடி உதவியையும் பெற உங்கள் குடும்பத்தின் 3 வார்த்தை குறியீட்டுடன் இணையுங்கள்.",
+    hi: "गाइड और तुरंत मदद पाने के लिए अपने परिवार के 3 शब्दों के कोड से जुड़ें।",
+  },
+  connectBtn: {
+    en: "Connect",
+    ta: "இணைக்கவும்",
+    hi: "जुड़ें",
+  },
+  notConnectedStatusPill: {
+    en: "Not connected",
+    ta: "இணைக்கப்படவில்லை",
+    hi: "जुड़े नहीं हैं",
+  },
+  connectedStatusPill: {
+    en: "Connected",
+    ta: "இணைக்கப்பட்டது",
+    hi: "जुड़े हुए हैं",
+  },
+  noLongerConnectedSpoken: {
+    en: "You are no longer connected to your family. Ask them for a new code to connect again.",
+    ta: "நீங்கள் இப்போது குடும்பத்துடன் இணைக்கப்படவில்லை. மீண்டும் இணைக்க அவர்களிடம் புதிய குறியீட்டைக் கேளுங்கள்.",
+    hi: "अब आप अपने परिवार से जुड़े नहीं हैं। दोबारा जुड़ने के लिए उनसे नया कोड माँगिए।",
+  },
+  disconnectFromFamilyBtn: {
+    en: "Disconnect from family",
+    ta: "குடும்ப இணைப்பைத் துண்டிக்கவும்",
+    hi: "परिवार से कनेक्शन हटाएँ",
+  },
+  disconnectConfirmTitle: {
+    en: "Disconnect from family?",
+    ta: "குடும்ப இணைப்பைத் துண்டிக்கவா?",
+    hi: "परिवार से कनेक्शन हटाएँ?",
+  },
+  disconnectConfirmBody: {
+    en: "Your phone will stop getting guides and help from your family until you connect again with a new code.",
+    ta: "புதிய குறியீட்டுடன் மீண்டும் இணையும் வரை உங்கள் குடும்பத்தின் வழிகாட்டிகளும் உதவியும் இந்த போனுக்கு வராது.",
+    hi: "जब तक आप नए कोड से फिर नहीं जुड़ते, इस फोन को परिवार से गाइड और मदद नहीं मिलेंगी।",
+  },
+  disconnectConfirmBtn: {
+    en: "Yes, disconnect",
+    ta: "ஆம், துண்டிக்கவும்",
+    hi: "हाँ, हटाएँ",
+  },
+  cancelBtn: {
+    en: "Cancel",
+    ta: "ரத்து செய்",
+    hi: "रद्द करें",
+  },
+  disconnectingBtn: {
+    en: "Disconnecting...",
+    ta: "துண்டிக்கிறது...",
+    hi: "हटाया जा रहा है...",
+  },
+  connectErrorAlreadyUsed: {
+    en: "This code was already used. Ask your family for a new code.",
+    ta: "இந்த குறியீடு ஏற்கனவே பயன்படுத்தப்பட்டுவிட்டது. உங்கள் குடும்பத்திடம் புதிய குறியீட்டைக் கேளுங்கள்.",
+    hi: "यह कोड पहले ही इस्तेमाल हो चुका है। अपने परिवार से नया कोड माँगें।",
+  },
+  connectErrorExpired: {
+    en: "This code has expired. Ask your family to make a new one.",
+    ta: "இந்த குறியீடு காலாவதியாகிவிட்டது. புதிய குறியீடு உருவாக்க உங்கள் குடும்பத்திடம் கேளுங்கள்.",
+    hi: "यह कोड समाप्त हो गया है। अपने परिवार से नया कोड बनाने के लिए कहें।",
+  },
+  connectErrorBadCode: {
+    en: "That code didn't work. Please check the three words.",
+    ta: "அந்த குறியீடு வேலை செய்யவில்லை. மூன்று வார்த்தைகளையும் சரிபார்க்கவும்.",
+    hi: "वह कोड काम नहीं किया। कृपया तीनों शब्द जाँच लें।",
+  },
+  connectErrorRateLimited: {
+    en: "Please wait a minute and try again.",
+    ta: "ஒரு நிமிடம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.",
+    hi: "कृपया एक मिनट रुककर फिर कोशिश करें।",
+  },
+  connectErrorNotConfigured: {
+    en: "Family features need the database. They are not switched on here.",
+    ta: "குடும்ப இணைப்புக்கு தரவுத்தளம் தேவை. அது இப்போது இயக்கப்படவில்லை.",
+    hi: "परिवार सुविधा के लिए डेटाबेस चाहिए। यह अभी चालू नहीं है।",
+  },
+  connectHelpUnpaired: {
+    en: "You are not connected to your family yet. Tap Connect and enter their 3-word code.",
+    ta: "நீங்கள் இன்னும் உங்கள் குடும்பத்துடன் இணையவில்லை. Connect-ஐத் தட்டி அவர்களின் 3 வார்த்தை குறியீட்டை உள்ளிடுங்கள்.",
+    hi: "आप अभी अपने परिवार से जुड़े नहीं हैं। Connect दबाकर उनका 3 शब्दों का कोड डालें।",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {
@@ -635,4 +725,17 @@ export function formatCallPersonBtn(lang: Lang, name: string): string {
     return `${name} को कॉल करें`;
   }
   return `Call ${name}`;
+}
+
+/**
+ * Formats the connected family heading after pairing succeeds.
+ */
+export function formatConnectedToFamily(lang: Lang, familyName: string): string {
+  if (lang === "ta") {
+    return `${familyName} உடன் இணைக்கப்பட்டது`;
+  }
+  if (lang === "hi") {
+    return `${familyName} से जुड़ गए`;
+  }
+  return `Connected to ${familyName}`;
 }

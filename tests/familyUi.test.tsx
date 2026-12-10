@@ -203,12 +203,12 @@ describe("Family & Connect UI flows", () => {
     render(<FamilyPage />);
 
     expect(await screen.findByText("Patel Family")).toBeInTheDocument();
-    expect(screen.getByText(/^Connected/)).toBeInTheDocument();
-    expect(screen.getByText("Not connected")).toBeInTheDocument();
+    expect(screen.getByText(/^Connected$/)).toBeInTheDocument();
+    expect(screen.getByText("Waiting for phone")).toBeInTheDocument();
     expect(screen.getByText("Disconnected")).toBeInTheDocument();
 
     // Open Add a parent sheet and test empty-name validation first
-    fireEvent.click(screen.getByRole("button", { name: "Add a parent" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add another parent" }));
     fireEvent.click(screen.getByRole("button", { name: "Save parent" }));
 
     expect(
@@ -291,7 +291,7 @@ describe("Family & Connect UI flows", () => {
     });
 
     const connectBtn = screen.getByRole("button", {
-      name: "Connect Amma's phone",
+      name: "Show pairing code for Amma",
     });
     await act(async () => {
       fireEvent.click(connectBtn);
@@ -331,7 +331,7 @@ describe("Family & Connect UI flows", () => {
       fireEvent.click(screen.getByRole("button", { name: "Done" }));
       await Promise.resolve();
     });
-    expect(screen.getByText(/Connected/)).toBeInTheDocument();
+    expect(screen.getByText(/^Connected$/)).toBeInTheDocument();
     const countFamilyPolls = () =>
       fetchMock.mock.calls.filter(([url]) => String(url) === "/api/family")
         .length;
@@ -473,7 +473,7 @@ describe("Family & Connect UI flows", () => {
 
     const { unmount } = render(<HomePage />);
     await waitFor(() => {
-      expect(screen.queryByText(/Connected to /i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Connected to /i)).not.toBeInTheDocument();
     });
     unmount();
 

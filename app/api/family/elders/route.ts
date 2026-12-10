@@ -2,6 +2,7 @@
  * POST /api/family/elders
  * Creates a new unpaired elder profile under the signed-in family.
  */
+import { count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { LangSchema } from "@/lib/contracts/guide";
 import { getDb } from "@/lib/db/client";
@@ -11,6 +12,8 @@ import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 
 export const runtime = "nodejs";
+
+const MAX_ELDERS_PER_FAMILY = 5;
 
 const ElderCreateSchema = z.object({
   displayName: z.string().trim().min(1).max(40),
@@ -50,6 +53,19 @@ export async function POST(request: Request) {
     );
   }
 
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(elders)
+    .where(eq(elders.familyId, family.id));
+
+  if (Number(total) >= MAX_ELDERS_PER_FAMILY) {
+    return apiError(
+      "bad_request",
+      `You can add up to ${MAX_ELDERS_PER_FAMILY} parents per family.`,
+      400
+    );
+  }
+
   const [created] = await db
     .insert(elders)
     .values({
@@ -66,6 +82,9 @@ export async function POST(request: Request) {
       language: created.language,
       status: "not_paired" as const,
       pairedAt: null,
+      lastSeenAt: null,
+      phone: null,
+      phoneConsentAt: null,
     },
     201
   );

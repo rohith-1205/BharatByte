@@ -148,6 +148,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const [llmConnected, setLlmConnected] = useState(false);
   const [visionAvailable, setVisionAvailable] = useState(false);
   const [paired, setPaired] = useState(false);
+  const [disconnectedNotice, setDisconnectedNotice] = useState(false);
   const [connectedFamilyName, setConnectedFamilyName] = useState<string | null>(
     null
   );
@@ -227,6 +228,74 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const lastNudgedStepRef = useRef<string | null>(null);
   const hadActiveGuideRef = useRef(false);
   const screenPickerRef = useRef<HTMLInputElement | null>(null);
+  const wasPairedRef = useRef(false);
+  const hasSpokenDisconnectRef = useRef(false);
+  const engineStateRef = useRef<EngineState>(engineState);
+  engineStateRef.current = engineState;
+
+  const speakWithVoiceCheck = useCallback(
+    async (text: string, lang: Lang) => {
+      setMissingVoiceLang(null);
+      await speak(text, lang, {
+        onMissingVoice: () => {
+          setMissingVoiceLang(lang);
+        },
+        onSarvamSessionFallback: () => {
+          setUsingBrowserVoice(true);
+        },
+      });
+    },
+    []
+  );
+
+  // Clears paired contacts, family guides cache, and any active family guide right away.
+  // When triggered remotely (family revoked or deleted elder), shows "Not connected" and speaks once.
+  const clearPairedConnectionState = useCallback(
+    (notifyDisconnect: boolean) => {
+      const current = engineStateRef.current;
+      const activeGuide = current.guideId ? getGuideById(current.guideId) : null;
+      const isFamilyOrRemovedGuide =
+        Boolean(current.guideId) &&
+        (!activeGuide || activeGuide.source === "family");
+      const shouldSpeakNotice = notifyDisconnect && wasPairedRef.current;
+
+      wasPairedRef.current = false;
+      setPaired(false);
+      setConnectedFamilyName(null);
+      setConnectedSince(null);
+      setFamilyContacts([]);
+      setPendingCallTarget(null);
+      setTeachRequestText(null);
+      setMyFamilyOpen(false);
+      setFamilyGuides([]);
+      clearCachedFamilyGuides();
+      setFamilyGuidesRev((n) => n + 1);
+
+      if (isFamilyOrRemovedGuide || current.mode === "handoff") {
+        hadActiveGuideRef.current = false;
+        clearActiveGuide();
+        setEngineState(createInitialState(current.lang));
+        setUiScreen("phone_home");
+        setHighlightTarget(null);
+        setDisplayText(IDLE_PROMPT[current.lang]);
+        setDisplayEnglishText(current.lang !== "en" ? IDLE_PROMPT.en : null);
+      }
+
+      if (shouldSpeakNotice) {
+        setDisconnectedNotice(true);
+        if (!hasSpokenDisconnectRef.current) {
+          hasSpokenDisconnectRef.current = true;
+          void speakWithVoiceCheck(
+            MESSAGES.noLongerConnectedSpoken[current.lang],
+            current.lang
+          );
+        }
+      } else {
+        setDisconnectedNotice(false);
+      }
+    },
+    [speakWithVoiceCheck]
+  );
 
   // Start waking a sleeping family database in the background (result ignored).
   useEffect(() => {
@@ -329,6 +398,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     void getMe().then((res) => {
       if (elderCheckCancelled) return;
       if (res.ok) {
+        wasPairedRef.current = true;
+        hasSpokenDisconnectRef.current = false;
+        setDisconnectedNotice(false);
         setPaired(true);
         setConnectedFamilyName(res.data.familyName);
         setConnectedSince(res.data.pairedAt ?? null);
@@ -341,15 +413,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
         res.code === "unauthorized" ||
         res.code === "not_configured"
       ) {
-        setPaired(false);
-        setConnectedFamilyName(null);
-        setConnectedSince(null);
-        setFamilyContacts([]);
-        setPendingCallTarget(null);
-        setMyFamilyOpen(false);
-        setFamilyGuides([]);
-        clearCachedFamilyGuides();
-        setFamilyGuidesRev((n) => n + 1);
+        clearPairedConnectionState(false);
         return;
       }
 
@@ -398,20 +462,16 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       stopAllAudio();
       unregisterStopSpeech();
     };
-  }, [isPractice]);
+  }, [clearPairedConnectionState, isPractice]);
 
   const syncFamilyGuides = useCallback(async () => {
     const outcome = await syncElderFamilyGuides();
     if (outcome.status === "revoked") {
-      setPaired(false);
-      setConnectedFamilyName(null);
-      setConnectedSince(null);
-      setFamilyContacts([]);
-      setPendingCallTarget(null);
-      setMyFamilyOpen(false);
+      clearPairedConnectionState(true);
+      return;
     }
     setFamilyGuidesRev((n) => n + 1);
-  }, []);
+  }, [clearPairedConnectionState]);
 
   // Load cached family guides offline-first, sync from server on mount, every
   // 60 seconds while visible, and immediately whenever returning to the tab.
@@ -429,30 +489,46 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setFamilyGuidesRev((n) => n + 1);
     }
 
-    const runSync = async () => {
-      const outcome = await syncElderFamilyGuides();
+    const runSync = async (checkMe: boolean) => {
+      const [guidesOutcome, meOutcome] = await Promise.all([
+        syncElderFamilyGuides(),
+        checkMe ? getMe() : Promise.resolve(null),
+      ]);
       if (cancelled) return;
-      if (outcome.status === "revoked") {
-        setPaired(false);
-        setConnectedFamilyName(null);
-        setConnectedSince(null);
-        setFamilyContacts([]);
-        setPendingCallTarget(null);
-        setMyFamilyOpen(false);
+
+      if (guidesOutcome.status === "revoked") {
+        clearPairedConnectionState(true);
+        return;
       }
+
+      if (meOutcome) {
+        if (
+          !meOutcome.ok &&
+          (meOutcome.status === 401 || meOutcome.code === "unauthorized")
+        ) {
+          clearPairedConnectionState(true);
+          return;
+        }
+        if (meOutcome.ok) {
+          setConnectedFamilyName(meOutcome.data.familyName);
+          setConnectedSince(meOutcome.data.pairedAt ?? null);
+          setFamilyContacts(meOutcome.data.contacts ?? []);
+        }
+      }
+
       setFamilyGuidesRev((n) => n + 1);
     };
 
-    void runSync();
+    void runSync(false);
 
     const intervalId = setInterval(() => {
       if (document.visibilityState === "hidden") return;
-      void runSync();
+      void runSync(true);
     }, 60_000);
 
     const handleVisibility = () => {
       if (document.visibilityState !== "hidden") {
-        void runSync();
+        void runSync(true);
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
@@ -462,7 +538,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       clearInterval(intervalId);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [paired]);
+  }, [clearPairedConnectionState, paired]);
 
   // Persist the active guide and step for 30 minutes across Android Share Target hops.
   useEffect(() => {
@@ -497,21 +573,6 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     entryCounter.current += 1;
     return `entry-${entryCounter.current}`;
   }, []);
-
-  const speakWithVoiceCheck = useCallback(
-    async (text: string, lang: Lang) => {
-      setMissingVoiceLang(null);
-      await speak(text, lang, {
-        onMissingVoice: () => {
-          setMissingVoiceLang(lang);
-        },
-        onSarvamSessionFallback: () => {
-          setUsingBrowserVoice(true);
-        },
-      });
-    },
-    []
-  );
 
   // Sync accessible 1.25x text-scale attribute on <html> whenever largerText changes.
   useEffect(() => {
@@ -822,7 +883,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       if (!paired) {
         setMyFamilyOpen(true);
         await speakWithVoiceCheck(
-          MESSAGES.connectFamilyFirst[engineState.lang],
+          MESSAGES.connectHelpUnpaired[engineState.lang],
           engineState.lang
         );
         return;
@@ -1665,6 +1726,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 safetyReason={safetyReason}
                 scamFlagged={scamFlagged}
                 paired={paired}
+                disconnectedNotice={disconnectedNotice}
                 familyBadge={familyBadge}
                 contacts={paired ? familyContacts : []}
                 pendingCallTarget={pendingCallTarget}
@@ -1930,6 +1992,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           familyName={connectedFamilyName}
           connectedSince={connectedSince}
           contacts={paired ? familyContacts : []}
+          onDisconnected={() => clearPairedConnectionState(false)}
           onClose={() => {
             stopAllAudio();
             setMyFamilyOpen(false);

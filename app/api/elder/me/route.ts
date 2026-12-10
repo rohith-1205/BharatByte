@@ -7,7 +7,7 @@ import { asc, eq } from "drizzle-orm";
 import { MAX_FAMILY_CONTACTS } from "@/lib/contracts/contacts";
 import { getDb } from "@/lib/db/client";
 import { familyContacts } from "@/lib/db/schema";
-import { getElder } from "@/lib/security/auth";
+import { getElder, touchElderLastSeen } from "@/lib/security/auth";
 import { apiError, json } from "@/lib/security/http";
 
 export const runtime = "nodejs";
@@ -22,6 +22,8 @@ export async function GET(request: Request) {
   if (!session) {
     return apiError("unauthorized", "Elder device is not signed in.", 401);
   }
+
+  await touchElderLastSeen(db, session.elder);
 
   const contactRows = await db
     .select({

@@ -6,10 +6,12 @@
  */
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Link2, MessageCircle, Phone, Users, X } from "lucide-react";
+import { Link2, MessageCircle, Phone, Unlink, Users, X } from "lucide-react";
 import { motion } from "framer-motion";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
+import { unpairElder } from "@/lib/elderClient";
 import { MESSAGES } from "@/lib/messages";
 import { formatPhoneForDisplay, telHref, waHref } from "@/lib/phone";
 import type { Lang } from "@/lib/types";
@@ -22,6 +24,7 @@ interface MyFamilySheetProps {
   connectedSince: string | null;
   contacts: FamilyContactView[];
   onClose: () => void;
+  onDisconnected?: () => void;
 }
 
 function formatConnectedDate(iso: string | null): string | null {
@@ -45,10 +48,37 @@ export function MyFamilySheet({
   connectedSince,
   contacts,
   onClose,
+  onDisconnected,
 }: MyFamilySheetProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnectError, setDisconnectError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setConfirmOpen(false);
+      setDisconnecting(false);
+      setDisconnectError(null);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const formattedDate = formatConnectedDate(connectedSince);
+
+  async function handleConfirmDisconnect() {
+    setDisconnecting(true);
+    setDisconnectError(null);
+    const res = await unpairElder();
+    setDisconnecting(false);
+    if (!res.ok) {
+      setDisconnectError(res.message);
+      return;
+    }
+    setConfirmOpen(false);
+    onDisconnected?.();
+    onClose();
+  }
 
   return (
     <div
@@ -83,24 +113,37 @@ export function MyFamilySheet({
 
         {!paired ? (
           <div className="space-y-4 rounded-2xl border-2 border-[#F28C28] bg-[#FFF8EE] p-5">
-            <p className="text-[20px] font-bold text-[#1A1F36]">
-              {MESSAGES.connectFamilyFirst[lang]}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex rounded-full bg-[#E2E8F0] px-3.5 py-1 text-[15px] font-extrabold text-[#334155]">
+                {MESSAGES.notConnectedStatusPill[lang]}
+              </span>
+            </div>
+            <p className="text-[22px] font-extrabold text-[#1A1F36]">
+              {MESSAGES.notConnectedTitle[lang]}
+            </p>
+            <p className="text-[18px] font-medium text-[#3B4256]">
+              {MESSAGES.notConnectedBody[lang]}
             </p>
             <Link
               href="/connect"
-              aria-label={MESSAGES.connectFamilyFirst[lang]}
+              aria-label={MESSAGES.connectBtn[lang]}
               className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[20px] font-extrabold text-white"
             >
               <Link2 className="h-6 w-6" aria-hidden="true" />
-              <span>{MESSAGES.connectFamilyFirst[lang]}</span>
+              <span>{MESSAGES.connectBtn[lang]}</span>
             </Link>
           </div>
         ) : (
           <>
             <div className="rounded-2xl border-2 border-[#0E9F8E]/30 bg-[#E6FBF7] px-4 py-3">
-              <p className="text-[22px] font-extrabold text-[#065E53]">
-                {familyName || MESSAGES.myFamilyTitle[lang]}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[22px] font-extrabold text-[#065E53]">
+                  {familyName || MESSAGES.myFamilyTitle[lang]}
+                </p>
+                <span className="inline-flex rounded-full bg-[#0E9F8E] px-3 py-0.5 text-[14px] font-extrabold text-white">
+                  {MESSAGES.connectedStatusPill[lang]}
+                </span>
+              </div>
               {formattedDate && (
                 <p className="mt-0.5 text-[18px] font-semibold text-[#065E53]">
                   {MESSAGES.connectedSincePrefix[lang]} {formattedDate}
@@ -165,6 +208,63 @@ export function MyFamilySheet({
                 ))}
               </ul>
             )}
+
+            <div className="border-t-2 border-[#E5DAC5] pt-4">
+              {!confirmOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmOpen(true)}
+                  aria-label={MESSAGES.disconnectFromFamilyBtn[lang]}
+                  className="inline-flex min-h-[60px] w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D7263D] bg-white px-5 py-3 text-[20px] font-extrabold text-[#D7263D] transition hover:bg-[#D7263D]/5"
+                >
+                  <Unlink className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  <span>{MESSAGES.disconnectFromFamilyBtn[lang]}</span>
+                </button>
+              ) : (
+                <div
+                  role="alertdialog"
+                  aria-label={MESSAGES.disconnectConfirmTitle[lang]}
+                  className="space-y-4 rounded-2xl border-2 border-[#D7263D] bg-[#FFF8EE] p-5"
+                >
+                  <p className="text-[22px] font-extrabold text-[#D7263D]">
+                    {MESSAGES.disconnectConfirmTitle[lang]}
+                  </p>
+                  <p className="text-[18px] font-semibold text-[#1A1F36]">
+                    {MESSAGES.disconnectConfirmBody[lang]}
+                  </p>
+                  {disconnectError && (
+                    <p
+                      role="alert"
+                      className="text-[17px] font-bold text-[#D7263D]"
+                    >
+                      {disconnectError}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      disabled={disconnecting}
+                      onClick={() => setConfirmOpen(false)}
+                      aria-label={MESSAGES.cancelBtn[lang]}
+                      className="inline-flex min-h-[60px] items-center justify-center rounded-2xl border-2 border-[#2B3A8F]/25 bg-white px-4 py-3 text-[19px] font-bold text-[#1A1F36]"
+                    >
+                      {MESSAGES.cancelBtn[lang]}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={disconnecting}
+                      onClick={() => void handleConfirmDisconnect()}
+                      aria-label={MESSAGES.disconnectConfirmBtn[lang]}
+                      className="inline-flex min-h-[60px] items-center justify-center rounded-2xl bg-[#D7263D] px-4 py-3 text-[19px] font-extrabold text-white"
+                    >
+                      {disconnecting
+                        ? MESSAGES.disconnectingBtn[lang]
+                        : MESSAGES.disconnectConfirmBtn[lang]}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </>
         )}
       </motion.div>
