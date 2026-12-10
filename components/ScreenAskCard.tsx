@@ -31,7 +31,9 @@ import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
-import { detectCommand } from "@/lib/commands";
+import { COMMAND_PHRASES, detectCommand } from "@/lib/commands";
+import { scorePhraseMatch } from "@/lib/matcher";
+import { normalize } from "@/lib/normalize";
 import {
   cleanGuideTitle,
   suggestGuideForQuestion,
@@ -81,6 +83,22 @@ export interface ScreenAskCardProps {
 
 type AskPhase = "idle" | "ai_preview" | "ai_sending" | "ai_done" | "ai_error";
 
+/**
+ * Distinguishes questions ("payment mudinjidha?", "is payment done?") from explicit
+ * "done" statements so voice/typed questions are sent to AI instead of closing ScreenHelp.
+ */
+function isQuestionText(text: string): boolean {
+  if (/[?？]\s*$/.test(text)) return true;
+  if (
+    /\b(?:how|what|why|where|when|which|did|does|eppadi|epdi|enna|enga|enge|eppo|yen|kaise|kya|kahan|kidhar|kab|kyun|mudinjidha|mudinchidha|aacha|aagiducha)\b/i.test(
+      text
+    )
+  ) {
+    return true;
+  }
+  return /(?:எப்படி|என்ன|எங்கே|क्या|कैसे|कहाँ)/u.test(text);
+}
+
 export function ScreenAskCard({
   lang,
   screenLines,
@@ -123,9 +141,19 @@ export function ScreenAskCard({
     const safeText = redact(rawText).replace(/\s+/g, " ").trim().slice(0, 150);
     if (!safeText) return;
 
-    // Leave screen help right away on voice/typed exit or done intents (before AI/buttons).
+    // Leave screen help right away on any explicit exit phrase (even in a question like
+    // "how do I exit?"), or on non-question "done" phrases. Questions like "payment mudinjidha?"
+    // must reach the AI instead of closing ScreenHelp.
+    const normSafe = normalize(safeText);
+    const hasExplicitExit = COMMAND_PHRASES.exit.some(
+      (phrase) => scorePhraseMatch(normSafe, phrase, 0) !== null
+    );
     const cmd = detectCommand(safeText);
-    if (cmd === "exit" || cmd === "done") {
+    if (
+      hasExplicitExit ||
+      cmd === "exit" ||
+      (cmd === "done" && !isQuestionText(safeText))
+    ) {
       setSafetyReason(null);
       setQuestion("");
       setReplyLang(lang);
@@ -227,7 +255,7 @@ export function ScreenAskCard({
       replyText: outcome.replyText,
       targetText: outcome.targetText,
       cannotHelp: outcome.cannotHelp,
-      replyLang,
+      replyLang: outcome.replyLang,
     });
   }
 

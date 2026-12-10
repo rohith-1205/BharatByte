@@ -53,6 +53,7 @@ export interface ListenResult {
   text: string;
   confidence: number;
   detectedLang?: Lang | null;
+  source?: "sarvam" | "browser";
   reason?: "no_speech";
 }
 
@@ -99,11 +100,12 @@ let hasWarnedSarvamFallback = false;
 let consecutiveSarvamFailures = 0;
 let sarvamDisabledForSession = false;
 
-function warnSarvamFallbackOnce(): void {
+function warnSarvamFallbackOnce(reason?: string): void {
   if (hasWarnedSarvamFallback) return;
   hasWarnedSarvamFallback = true;
+  const suffix = reason ? ` (${reason})` : "";
   console.warn(
-    "Sarvam speech route unavailable; falling back to browser voice."
+    `Sarvam speech route unavailable${suffix}; falling back to browser voice.`
   );
 }
 
@@ -111,8 +113,11 @@ function recordSarvamSuccess(): void {
   consecutiveSarvamFailures = 0;
 }
 
-function recordSarvamFailure(onSessionFallback?: () => void): void {
-  warnSarvamFallbackOnce();
+function recordSarvamFailure(
+  onSessionFallback?: () => void,
+  reason?: string
+): void {
+  warnSarvamFallbackOnce(reason);
   consecutiveSarvamFailures += 1;
   if (consecutiveSarvamFailures >= 2) {
     sarvamDisabledForSession = true;
@@ -176,7 +181,8 @@ async function listenWithBrowser(
       transcriptLength: 0,
       confidence: 0,
     });
-    return { text: "", confidence: 0 };
+    // Browser Web Speech only echoes the requested recognition locale, not what was actually spoken.
+    return { text: "", confidence: 0, detectedLang: null, source: "browser" };
   }
 
   return new Promise((resolve) => {
@@ -193,7 +199,12 @@ async function listenWithBrowser(
         transcriptLength: text.length,
         confidence,
       });
-      resolve({ text, confidence });
+      resolve({
+        text,
+        confidence,
+        detectedLang: null,
+        source: "browser",
+      });
     };
 
     try {
@@ -314,11 +325,11 @@ async function listenWithSarvam(
       transcriptLength: 0,
       confidence: 0,
     });
-    return { text: "", confidence: 0 };
+    return { text: "", confidence: 0, detectedLang: null, source: "sarvam" };
   }
 
   if (recording.reason === "aborted") {
-    return { text: "", confidence: 0 };
+    return { text: "", confidence: 0, detectedLang: null, source: "sarvam" };
   }
 
   if (!recording.hadSpeech) {
@@ -335,7 +346,13 @@ async function listenWithSarvam(
     options?.onStatusMessage?.(
       "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
     );
-    return { text: "", confidence: 0, reason: "no_speech" };
+    return {
+      text: "",
+      confidence: 0,
+      detectedLang: null,
+      source: "sarvam",
+      reason: "no_speech",
+    };
   }
 
   if (!recording.blob) {
@@ -369,7 +386,10 @@ async function listenWithSarvam(
         transcriptLength: 0,
         confidence: 0,
       });
-      recordSarvamFailure(options?.onSarvamSessionFallback);
+      recordSarvamFailure(
+        options?.onSarvamSessionFallback,
+        `STT HTTP ${response.status}`
+      );
       options?.onStatusMessage?.("Please say that once more.");
       return null;
     }
@@ -400,7 +420,10 @@ async function listenWithSarvam(
         transcriptLength: 0,
         confidence: 0,
       });
-      recordSarvamFailure(options?.onSarvamSessionFallback);
+      recordSarvamFailure(
+        options?.onSarvamSessionFallback,
+        "STT empty transcript"
+      );
       options?.onStatusMessage?.("Please say that once more.");
       return null;
     }
@@ -424,8 +447,9 @@ async function listenWithSarvam(
       text: safeText,
       confidence,
       detectedLang: data.detectedLang ?? null,
+      source: "sarvam",
     };
-  } catch {
+  } catch (err) {
     options?.onDebug?.({
       speechMode: "sarvam",
       lastSttStatus: null,
@@ -436,7 +460,11 @@ async function listenWithSarvam(
       transcriptLength: 0,
       confidence: 0,
     });
-    recordSarvamFailure(options?.onSarvamSessionFallback);
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    recordSarvamFailure(
+      options?.onSarvamSessionFallback,
+      isAbort ? "STT timeout" : "STT network error"
+    );
     options?.onStatusMessage?.("Please say that once more.");
     return null;
   } finally {
@@ -572,7 +600,10 @@ async function speakWithSarvam(
       return true;
     }
     if (!response.ok) {
-      recordSarvamFailure(options?.onSarvamSessionFallback);
+      recordSarvamFailure(
+        options?.onSarvamSessionFallback,
+        `TTS HTTP ${response.status}`
+      );
       return false;
     }
 
@@ -584,7 +615,7 @@ async function speakWithSarvam(
       return true;
     }
     if (!data.audioBase64 || typeof Audio === "undefined") {
-      recordSarvamFailure(options?.onSarvamSessionFallback);
+      recordSarvamFailure(options?.onSarvamSessionFallback, "TTS empty audio");
       return false;
     }
 
@@ -618,11 +649,15 @@ async function speakWithSarvam(
         done(false);
       });
     });
-  } catch {
+  } catch (err) {
     if (epoch !== undefined && epoch !== getSpeakEpoch()) {
       return true;
     }
-    recordSarvamFailure(options?.onSarvamSessionFallback);
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    recordSarvamFailure(
+      options?.onSarvamSessionFallback,
+      isAbort ? "TTS timeout" : "TTS network error"
+    );
     return false;
   } finally {
     clearTimeout(timeout);

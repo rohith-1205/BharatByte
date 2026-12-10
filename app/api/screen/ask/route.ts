@@ -23,13 +23,20 @@ const SCREEN_ASK_RATE_LIMIT = 8;
 const SCREEN_ASK_WINDOW_MS = 60_000;
 const SAFE_FALLBACK_REPLY = "I can't help with this one. Please ask your family.";
 
-// Grounded elder-assistant system prompt; returns only JSON with reply_text, target_text, cannot_help.
+// Grounded elder-assistant system prompt; returns only JSON with reply_text, reply_lang, target_text, cannot_help.
 const SCREEN_ASK_SYSTEM_PROMPT =
-  "You help an elderly Indian person use a phone app. Answer in the requested language (en, ta = simple Tamil, hi = simple Hindi) in at most 2 short, warm sentences. Keep reply_text under 200 characters. Use simple, everyday words. " +
-  "Reply in the SAME language and script as the question (lang tells you which: ta = Tamil script, hi = Hindi in Devanagari). Keep button names in English inside quotes exactly as on screen, e.g. '+ Add Items' பட்டனைத் தட்டுங்கள். " +
+  "You help an elderly Indian person use a phone app. Answer in at most 2 short, warm sentences. Keep reply_text under 200 characters. Use simple, everyday words. " +
+  "Reply in the language the question is written or spoken in. If it is Tamil written in English letters (Tanglish), reply in Tamil script. If it is Hindi in English letters (Hinglish), reply in Hindi (Devanagari). Keep on-screen button names in English inside quotes, e.g. '+ Add Items' பட்டனைத் தட்டுங்கள். " +
   "You get the lines of text on the screen, each with its zone (top, middle, bottom). Find the ONE button that does what they asked. Buttons are usually short lines; payment and checkout buttons are usually at the bottom. Say where it is in simple words ('the green button at the bottom that says \"Pay ₹205\"'). Lines like 'quantity: − 1 +' are quantity buttons: tell them to tap + to add one more or − to remove one. 'Customize' changes an item's options. '[address hidden]' is the delivery address. Only say you cannot see it if no line fits. If the person asks how to leave or close BharatByte's help, reply that they can tap 'Close' at the top, set target_text null. " +
   "Copy target_text from ONE line on the screen (either the whole line or a part of it, like \"Pay ₹205\" or \"Add Items\"), or null. Never ask for or mention OTP, PIN, password, CVV or bank details. Never tell them to install an app, share their screen, or send money to a person. If unsafe or the screen is not enough to help, set cannot_help true and suggest asking family.\n" +
-  "Return ONLY JSON: {reply_text, target_text, cannot_help}.";
+  "Return ONLY JSON: {reply_text, reply_lang, target_text, cannot_help} where reply_lang is \"en\", \"ta\", or \"hi\".";
+
+/** Derives actual reply script language so Tamil/Devanagari replies always speak in native voice. */
+function detectReplyScriptLang(text: string, modelLang: Lang): Lang {
+  if (/[\u0B80-\u0BFF]/.test(text)) return "ta";
+  if (/[\u0900-\u097F]/.test(text)) return "hi";
+  return modelLang;
+}
 
 /** True when a non-English request got a reply missing the expected native script. */
 function needsLanguageScriptRetry(text: string, lang: Lang): boolean {
@@ -58,6 +65,7 @@ const ScreenAskRequestSchema = z
 const ScreenAskOutputSchema = z.object({
   // Allow up to 800 chars from the model, then trim cleanly to 320 chars after safety checks.
   reply_text: z.string().trim().min(1).max(800),
+  reply_lang: z.enum(["en", "ta", "hi"]).optional(),
   target_text: z.string().trim().min(1).max(60).nullable(),
   cannot_help: z.boolean(),
 });
@@ -210,6 +218,7 @@ export async function POST(request: Request) {
         {
           kind: "answer",
           reply_text: SAFE_FALLBACK_REPLY,
+          reply_lang: "en",
           target_text: null,
           cannot_help: true,
         },
@@ -217,12 +226,16 @@ export async function POST(request: Request) {
       );
     }
 
-    // Safety net: if the model replied in English for a Tamil/Hindi request, retry ONCE
-    // within the remaining 8s budget; if retry fails or stays English, fall back to original.
-    if (needsLanguageScriptRetry(safeInitialReply, parsedReq.data.lang)) {
+    // Safety net: if the model replied in English for a Tamil/Hindi request (or returned
+    // reply_lang ta/hi without script), retry ONCE within the 8s budget.
+    const expectedLang: Lang =
+      parsedReq.data.lang !== "en"
+        ? parsedReq.data.lang
+        : chosenReply.reply_lang ?? "en";
+    if (needsLanguageScriptRetry(safeInitialReply, expectedLang)) {
       const remainingMs = deadlineMs - Date.now();
       if (remainingMs > 200) {
-        const languageWord = parsedReq.data.lang === "ta" ? "Tamil" : "Hindi";
+        const languageWord = expectedLang === "ta" ? "Tamil" : "Hindi";
         try {
           const retryRaw = await callLlmJson({
             system: `${SCREEN_ASK_SYSTEM_PROMPT} Your reply must be in ${languageWord}.`,
@@ -238,6 +251,7 @@ export async function POST(request: Request) {
                 {
                   kind: "answer",
                   reply_text: SAFE_FALLBACK_REPLY,
+                  reply_lang: "en",
                   target_text: null,
                   cannot_help: true,
                 },
@@ -256,6 +270,10 @@ export async function POST(request: Request) {
       redact(chosenReply.reply_text),
       SCREEN_ASK_MAX_DISPLAY_CHARS
     );
+    const resolvedReplyLang = detectReplyScriptLang(
+      displayReply,
+      chosenReply.reply_lang ?? "en"
+    );
 
     // Server-side grounding: target_text must be a substring of one sent line (case-insensitive).
     const groundedTarget = groundTargetText(
@@ -267,6 +285,7 @@ export async function POST(request: Request) {
       {
         kind: "answer",
         reply_text: displayReply,
+        reply_lang: resolvedReplyLang,
         target_text: groundedTarget,
         cannot_help: chosenReply.cannot_help,
       },

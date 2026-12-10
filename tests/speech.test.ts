@@ -95,7 +95,12 @@ describe("lib/speech", () => {
     expect(capturedLang).toBe("ta-IN");
     expect(capturedInterim).toBe(true);
     expect(interimSeen).toEqual(["OTP [REDACTED]"]);
-    expect(result).toEqual({ text: "ஆச்சு [REDACTED]", confidence: 0.91 });
+    expect(result).toEqual({
+      text: "ஆச்சு [REDACTED]",
+      confidence: 0.91,
+      detectedLang: null,
+      source: "browser",
+    });
 
     class ErrorRecognition extends MockRecognition {
       start() {
@@ -106,7 +111,12 @@ describe("lib/speech", () => {
       ErrorRecognition;
 
     const errResult = await listenOnce("hi");
-    expect(errResult).toEqual({ text: "", confidence: 0 });
+    expect(errResult).toEqual({
+      text: "",
+      confidence: 0,
+      detectedLang: null,
+      source: "browser",
+    });
   });
 
   it("falls back to browser on 502 and switches to browser for the rest of the session after 2 failures", async () => {
@@ -249,7 +259,13 @@ describe("lib/speech", () => {
       onDebug: (info) => debugSnapshots.push(info),
     });
 
-    expect(result).toEqual({ text: "", confidence: 0, reason: "no_speech" });
+    expect(result).toEqual({
+      text: "",
+      confidence: 0,
+      detectedLang: null,
+      source: "sarvam",
+      reason: "no_speech",
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1); // Only /api/status, NEVER /api/stt
     expect(statuses).toContain(
       "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
@@ -324,7 +340,12 @@ describe("lib/speech", () => {
       onListeningModeChange: (m) => modes.push(m),
     });
 
-    expect(res1).toEqual({ text: "address maathanum", confidence: 0.88 });
+    expect(res1).toEqual({
+      text: "address maathanum",
+      confidence: 0.88,
+      detectedLang: null,
+      source: "browser",
+    });
     expect(statuses).toContain("Please say that once more.");
     expect(modes).toEqual(["sarvam", "browser"]);
     expect(isSarvamDisabledForSession()).toBe(false);
@@ -335,9 +356,15 @@ describe("lib/speech", () => {
       onStatusMessage: (m) => statuses.push(m),
       onSarvamSessionFallback: onSessionFallback,
     });
-    expect(res2).toEqual({ text: "address maathanum", confidence: 0.88 });
+    expect(res2).toEqual({
+      text: "address maathanum",
+      confidence: 0.88,
+      detectedLang: null,
+      source: "browser",
+    });
     expect(isSarvamDisabledForSession()).toBe(true);
     expect(onSessionFallback).toHaveBeenCalledTimes(1);
     expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(String(warnSpy.mock.calls[0]?.[0])).toContain("STT empty transcript");
   });
 });

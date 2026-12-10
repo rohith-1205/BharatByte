@@ -265,7 +265,12 @@ describe("Failure handling", () => {
     // Also verify listenOnce falls back cleanly without rejecting
     await waitFor(async () => {
       const res = await listenOnce("en");
-      expect(res).toEqual({ text: "", confidence: 0 });
+      expect(res).toEqual({
+        text: "",
+        confidence: 0,
+        detectedLang: null,
+        source: "browser",
+      });
     });
   });
 });

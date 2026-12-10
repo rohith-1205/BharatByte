@@ -17,6 +17,7 @@ const ScreenAskClientResponseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("answer"),
     reply_text: z.string(),
+    reply_lang: z.enum(["en", "ta", "hi"]).optional(),
     target_text: z.string().nullable(),
     cannot_help: z.boolean(),
   }),
@@ -27,6 +28,7 @@ export type AskScreenOutcome =
   | {
       kind: "answer";
       replyText: string;
+      replyLang: Lang;
       targetText: string | null;
       cannotHelp: boolean;
     }
@@ -78,6 +80,7 @@ export async function askAboutScreen(
     return {
       kind: "answer",
       replyText: parsed.data.reply_text,
+      replyLang: parsed.data.reply_lang ?? input.lang,
       targetText: parsed.data.target_text,
       cannotHelp: parsed.data.cannot_help,
     };

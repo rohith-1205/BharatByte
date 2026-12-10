@@ -1,7 +1,7 @@
 /**
  * Unit tests for lib/questionLang.ts.
- * Covers Tamil script, Devanagari script, Tanglish & Hinglish markers (2+ hits),
- * fallback to app language for plain English or ambiguous input, and STT override.
+ * Covers Tamil/Devanagari script, expanded Tanglish & Hinglish markers (strong single-hit
+ * and weak multi-hit), tie breaking, plain English fallback, and STT "en" override.
  */
 import { describe, expect, it } from "vitest";
 import { detectQuestionLang } from "@/lib/questionLang";
@@ -12,21 +12,36 @@ describe("detectQuestionLang", () => {
     expect(detectQuestionLang("मुझे गाड़ी बुक करनी है", "en")).toBe("hi");
   });
 
-  it("detects Tanglish and Hinglish when 2 or more markers match", () => {
-    expect(detectQuestionLang("swiggy la eppadi order pannuvathu", "en")).toBe(
+  it("detects Tanglish and Hinglish across expanded strong and multi-word markers", () => {
+    expect(detectQuestionLang("payment Eppadi seivathu", "en")).toBe("ta");
+    expect(detectQuestionLang("Eppadi payment seivathu", "en")).toBe("ta");
+    expect(detectQuestionLang("Mujhe payment karna chahta hai", "en")).toBe(
+      "hi"
+    );
+    expect(detectQuestionLang("payment kaise kare", "en")).toBe("hi");
+  });
+
+  it("overrides sttLang 'en' when the text clearly contains Tamil or Hindi markers or script", () => {
+    expect(detectQuestionLang("payment eppadi seivathu", "en", "en")).toBe(
       "ta"
     );
-    expect(detectQuestionLang("payment kaise karna hai", "en")).toBe("hi");
+    expect(detectQuestionLang("payment kaise kare", "en", "en")).toBe("hi");
+    expect(detectQuestionLang("இதை எப்படி செய்வது?", "en", "en")).toBe("ta");
   });
 
-  it("returns the fallback language on plain English or single-marker text", () => {
-    expect(detectQuestionLang("how do I pay now", "en")).toBe("en");
-    expect(detectQuestionLang("how do I pay now", "hi")).toBe("hi");
-    // Only 1 marker is not enough to switch language
-    expect(detectQuestionLang("eppadi button", "en")).toBe("en");
+  it("returns the fallback language on plain English, single weak markers, or ties", () => {
+    expect(detectQuestionLang("how do I pay", "en")).toBe("en");
+    expect(detectQuestionLang("how do I pay", "hi")).toBe("hi");
+    expect(detectQuestionLang("how do I pay", "ta")).toBe("ta");
+    // A single weak marker without another marker stays on fallback.
+    expect(detectQuestionLang("illa button", "en")).toBe("en");
+    // Equal Tanglish and Hinglish hits tie -> fallback.
+    expect(detectQuestionLang("eppadi kaise", "en")).toBe("en");
+    // Higher count wins when both languages hit cleanly.
+    expect(detectQuestionLang("eppadi venum kaise", "en")).toBe("ta");
   });
 
-  it("prefers the STT-reported language over text heuristics when provided", () => {
+  it("keeps explicit non-English STT languages when provided", () => {
     expect(detectQuestionLang("order payment", "en", "ta")).toBe("ta");
     expect(detectQuestionLang("order payment", "en", "hi")).toBe("hi");
   });

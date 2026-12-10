@@ -201,6 +201,7 @@ describe("POST /api/screen/ask", () => {
     expect(await res.json()).toEqual({
       kind: "answer",
       reply_text: "Tap 'Add Items' in the middle.",
+      reply_lang: "en",
       target_text: "Add Items",
       cannot_help: false,
     });
@@ -235,6 +236,7 @@ describe("POST /api/screen/ask", () => {
     expect(await resUnmatched.json()).toEqual({
       kind: "answer",
       reply_text: "Tap 'Checkout'.",
+      reply_lang: "en",
       target_text: null,
       cannot_help: false,
     });
@@ -283,6 +285,7 @@ describe("POST /api/screen/ask", () => {
     expect(await unsafeRes.json()).toEqual({
       kind: "answer",
       reply_text: "I can't help with this one. Please ask your family.",
+      reply_lang: "en",
       target_text: null,
       cannot_help: true,
     });
@@ -653,6 +656,7 @@ describe("POST /api/screen/ask", () => {
     expect(await res.json()).toEqual({
       kind: "answer",
       reply_text: "'Add Items' பொத்தானை நடுவில் தட்டுங்கள்.",
+      reply_lang: "ta",
       target_text: "Add Items",
       cannot_help: false,
     });
@@ -692,7 +696,50 @@ describe("POST /api/screen/ask", () => {
     expect(await fallbackRes.json()).toEqual({
       kind: "answer",
       reply_text: "Tap 'Add Items' in the middle.",
+      reply_lang: "en",
       target_text: "Add Items",
+      cannot_help: false,
+    });
+  });
+
+  it("forces reply_lang to 'ta' when reply_text contains Tamil script even if the model claimed 'en'", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("LLM_API_KEY", "test-key");
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          stop_reason: "end_turn",
+          content: [
+            {
+              text: JSON.stringify({
+                reply_text: "'Pay ₹205' பட்டனைத் தட்டுங்கள்.",
+                reply_lang: "en",
+                target_text: "Pay ₹205",
+                cannot_help: false,
+              }),
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      makeRequest({
+        question: "payment Eppadi seivathu",
+        screenLines: [{ text: "Pay ₹205", zone: "bottom" }],
+        lang: "en",
+      })
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      kind: "answer",
+      reply_text: "'Pay ₹205' பட்டனைத் தட்டுங்கள்.",
+      reply_lang: "ta",
+      target_text: "Pay ₹205",
       cannot_help: false,
     });
   });

@@ -907,4 +907,128 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     expect(saved?.stepIndex).toBe(1);
     expect(saved?.lang).toBe("ta");
   });
+
+  it("browser voice fallback with Tanglish ('payment Eppadi seivathu') while app lang is 'en' sends lang 'ta', keeps transcript verbatim, and speaks Tamil reply in 'ta'", async () => {
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "Pay", confidence: 95, box: { x: 40, y: 710, width: 60, height: 36 } },
+        { text: "₹205", confidence: 95, box: { x: 105, y: 710, width: 60, height: 36 } },
+      ],
+      ms: 140,
+    });
+
+    speechMocks.listenOnce.mockResolvedValueOnce({
+      text: "payment Eppadi seivathu",
+      confidence: 0.85,
+      detectedLang: null,
+      source: "browser",
+    });
+
+    const fetchMock = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          kind: "answer",
+          reply_text: "'Pay ₹205' பட்டனைத் தட்டுங்கள்",
+          reply_lang: "ta",
+          target_text: "Pay ₹205",
+          cannot_help: false,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={true}
+        sarvamAvailable={false}
+        paired={false}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    fireEvent.click(screen.getByRole("button", { name: "Tap the mic to ask" }));
+
+    // Verbatim Tanglish transcript stays on screen (not transliterated).
+    expect(
+      await screen.findByText("payment Eppadi seivathu")
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    await screen.findByTestId("screen-ai-preview");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(
+      await screen.findByText("'Pay ₹205' பட்டனைத் தட்டுங்கள்")
+    ).toBeInTheDocument();
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const reqBody = JSON.parse(String(init.body)) as { lang: string };
+    expect(reqBody.lang).toBe("ta");
+    expect(speechMocks.speak).toHaveBeenCalledWith(
+      "'Pay ₹205' பட்டனைத் தட்டுங்கள்",
+      "ta"
+    );
+  });
+
+  it("does not swallow Tanglish question 'payment mudinjidha?' as a done exit command", async () => {
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "Paid", confidence: 95, box: { x: 40, y: 300, width: 60, height: 32 } },
+      ],
+      ms: 140,
+    });
+
+    const fetchMock = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          kind: "answer",
+          reply_text: "ஆம், கட்டணம் முடிந்துவிட்டது.",
+          reply_lang: "ta",
+          target_text: null,
+          cannot_help: false,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const onClose = vi.fn();
+    render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={true}
+        sarvamAvailable={false}
+        paired={false}
+        onClose={onClose}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+    fireEvent.change(
+      screen.getByPlaceholderText("Type what you want to do here"),
+      { target: { value: "payment mudinjidha?" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(await screen.findByText("payment mudinjidha?")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    await screen.findByTestId("screen-ai-preview");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(
+      await screen.findByText("ஆம், கட்டணம் முடிந்துவிட்டது.")
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
