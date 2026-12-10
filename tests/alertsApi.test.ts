@@ -115,10 +115,8 @@ describe("Family & Elder Alerts API (/api/alerts)", () => {
   }
 
   it("paired elder creates template-based help & scam alerts; ignores extra free-text fields; includes no-store", async () => {
-    const { familyCookie, elderCookie } = await setupFamilyAndPairedElder(
-      "Sivakumar Family",
-      "Amma"
-    );
+    const { familyCookie, elderCookie, elderId } =
+      await setupFamilyAndPairedElder("Sivakumar Family", "Amma");
 
     // 1. Help alert with known guide & step + extra malicious/free-text fields
     const helpRes = await postAlert(
@@ -181,6 +179,7 @@ describe("Family & Elder Alerts API (/api/alerts)", () => {
     expect(listRes.headers.get("cache-control")).toBe("no-store");
     const list = (await listRes.json()) as Array<{
       id: string;
+      elderId?: string;
       elderName: string;
       kind: string;
       reason?: string;
@@ -192,6 +191,7 @@ describe("Family & Elder Alerts API (/api/alerts)", () => {
 
     const helpView = list.find((a) => a.id === helpCreated.id)!;
     expect(helpView.kind).toBe("help");
+    expect(helpView.elderId).toBe(elderId);
     expect(helpView.elderName).toBe("Amma");
     expect(helpView.seen).toBe(false);
     expect(helpView.summary).toContain(

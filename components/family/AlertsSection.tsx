@@ -55,9 +55,17 @@ export function AlertsSection({
 }: AlertsSectionProps) {
   const unseenCount = alerts.filter((alert) => !alert.seen).length;
 
-  function findPhoneForElderName(elderName: string): string | null {
-    const matchedElder = elders.find((e) => e.displayName === elderName);
-    return matchedElder?.phone ?? null;
+  /**
+   * Look up the elder strictly by alert.elderId so two elders with the same
+   * displayName never receive each other's phone numbers. Falls back to a unique
+   * name match only when older fixtures omit elderId.
+   */
+  function findElderForAlert(alert: AlertView): FamilyElderSummary | null {
+    if (alert.elderId) {
+      return elders.find((e) => e.id === alert.elderId) ?? null;
+    }
+    const matches = elders.filter((e) => e.displayName === alert.elderName);
+    return matches.length === 1 ? matches[0] : null;
   }
 
   return (
@@ -92,7 +100,13 @@ export function AlertsSection({
               const isScam = alert.kind === "scam";
               const isTeach = alert.kind === "teach";
               const isUnseen = !alert.seen;
-              const elderPhone = findPhoneForElderName(alert.elderName);
+              const matchedElder = findElderForAlert(alert);
+              const elderPhone = matchedElder?.phone ?? null;
+              const elderAnchorId = matchedElder
+                ? `elder-card-${matchedElder.id}`
+                : alert.elderId
+                  ? `elder-card-${alert.elderId}`
+                  : "elders-section";
               const alertTel = elderPhone ? telHref(elderPhone) : null;
               const alertWaText = isTeach
                 ? `I'll teach you: ${alert.requestText ?? ""}`.trim()
@@ -137,6 +151,14 @@ export function AlertsSection({
                     )}
 
                     <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[15px] font-extrabold text-[#2B3A8F]">
+                          {alert.elderName}
+                        </span>
+                        <span className="inline-flex items-center rounded-full border border-[#2B3A8F]/25 bg-[#2B3A8F]/10 px-2.5 py-0.5 text-[12px] font-extrabold text-[#2B3A8F]">
+                          Parent
+                        </span>
+                      </div>
                       <p
                         className={`text-[18px] leading-snug text-[#1A1F36] ${
                           isUnseen ? "font-extrabold" : "font-medium"
@@ -199,6 +221,27 @@ export function AlertsSection({
                       >
                         <MessageCircle className="h-5 w-5" aria-hidden="true" />
                         <span>WhatsApp</span>
+                      </a>
+                    )}
+
+                    {!elderPhone && (
+                      <a
+                        href={`#${elderAnchorId}`}
+                        aria-label={`Add ${alert.elderName}'s number`}
+                        onClick={(e) => {
+                          const targetEl = document.getElementById(elderAnchorId);
+                          if (targetEl && typeof targetEl.scrollIntoView === "function") {
+                            e.preventDefault();
+                            targetEl.scrollIntoView({
+                              behavior: "smooth",
+                              block: "center",
+                            });
+                          }
+                        }}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 self-center px-2 text-[16px] font-bold text-[#2B3A8F] underline underline-offset-4 hover:text-[#1A1F36]"
+                      >
+                        <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Add {alert.elderName}&apos;s number</span>
                       </a>
                     )}
                   </div>

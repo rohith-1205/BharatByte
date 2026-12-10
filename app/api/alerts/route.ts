@@ -53,6 +53,7 @@ export async function GET(request: Request) {
     id: alert.id,
     elderName,
     kind: alert.kind,
+    // Always include elderId so the family dashboard matches contacts by ID, not name.
     elderId: alert.elderId,
     ...(alert.reason ? { reason: alert.reason } : {}),
     ...(alert.requestText ? { requestText: alert.requestText } : {}),

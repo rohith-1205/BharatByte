@@ -716,7 +716,7 @@ export default function FamilyPage() {
                 </p>
               </section>
             ) : (
-              <div className="space-y-4">
+              <div id="elders-section" className="space-y-4">
                 {pageState.data.elders.map((elder) => {
                   const statusBadge =
                     elder.status === "paired"
@@ -743,6 +743,7 @@ export default function FamilyPage() {
 
                   return (
                     <article
+                      id={`elder-card-${elder.id}`}
                       key={elder.id}
                       className="space-y-4 rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-6 shadow-sm"
                     >
