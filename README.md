@@ -56,7 +56,7 @@ Details: [`docs/family-security.md`](docs/family-security.md).
 
 ## Languages & voice
 
-- **Voice output:** Sarvam Bulbul with an in-memory cache; if unavailable, the browser's built-in voice; the text is always shown on screen.
+- **Voice output:** Sarvam API Bulbul with an in-memory cache; if unavailable, the browser's built-in voice; the text is always shown on screen.
 - **Voice input:** Sarvam Saaras (automatic language detection, code-mix mode). If Sarvam is missing or fails, the browser's speech recognition takes over, and a typed fallback is always available.
 - **Mixed speech:** Tanglish and Hinglish detection keeps AI screen-help replies in the language she spoke, even when the browser heard "English".
 
