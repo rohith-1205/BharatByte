@@ -176,6 +176,7 @@ describe("HomePage voice experience", () => {
     });
 
     // Switch language to Tamil during WhatsApp guide -> shows WhatsApp Tamil step (not Swiggy)
+    fireEvent.click(screen.getByRole("button", { name: /^Change language/ }));
     fireEvent.click(screen.getByRole("button", { name: "தமிழ்" }));
     expect(
       within(sheet).getByText(
@@ -208,6 +209,7 @@ describe("HomePage voice experience", () => {
     });
 
     // Switch language to Hindi during Uber guide -> shows Uber Hindi step (not Swiggy)
+    fireEvent.click(screen.getByRole("button", { name: /^Change language/ }));
     fireEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
     expect(
       within(sheet).getByText(/स्क्रीन पर 'Where to\?' दबाएँ/)
@@ -215,6 +217,7 @@ describe("HomePage voice experience", () => {
     expect(within(sheet).queryByText(/जगह के नाम पर टैप करें/)).toBeNull();
 
     // Switch language to English during Uber guide -> shows Uber English step
+    fireEvent.click(screen.getByRole("button", { name: /^Change language/ }));
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     expect(
       within(sheet).getByText(/Tap 'Where to\?' on the screen/)

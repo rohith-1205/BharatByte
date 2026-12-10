@@ -7,8 +7,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Globe, Link2, Trash2, Unlink } from "lucide-react";
-import { Badge, Button, Card, Menu, type BadgeTone, type MenuItem } from "@/components/ui";
+import { Globe, Link2, Trash2, Unlink, UserRound } from "lucide-react";
+import { Badge, Button, Card, IconTile, Menu, type BadgeTone, type MenuItem } from "@/components/ui";
 import type { FamilyElderSummary } from "@/lib/familyClient";
 
 const STATUS: Record<FamilyElderSummary["status"], { label: string; tone: BadgeTone }> = {
@@ -56,11 +56,13 @@ export function ParentCard({
   });
 
   return (
-    <Card as="article" id={`elder-card-${elder.id}`} className="space-y-4">
+    <Card as="article" id={`elder-card-${elder.id}`} tone="family" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
+        <div className="flex min-w-0 items-start gap-3">
+          <IconTile icon={UserRound} tone="family" />
+          <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[20px] font-bold text-ink">{elder.displayName}</h3>
+            <h3 className="text-[20px] font-semibold text-ink">{elder.displayName}</h3>
             <Badge tone={status.tone} size="sm">
               {status.label}
             </Badge>
@@ -70,6 +72,7 @@ export function ParentCard({
             <span>{languageLabel}</span>
           </p>
           {detailLine && <p className="text-[16px] text-muted">{detailLine}</p>}
+          </div>
         </div>
         <Menu triggerAriaLabel={`More actions for ${elder.displayName}`} items={menuItems} />
       </div>

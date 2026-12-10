@@ -29,7 +29,7 @@ export function SuccessCard({
       transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
       className={`${
         inline
-          ? "relative w-full rounded-card border border-line"
+          ? "relative w-full rounded-card border border-line border-l-4 border-l-success"
           : "absolute inset-x-0 bottom-0 z-40 rounded-t-card border-t border-line"
       } flex flex-col items-center gap-4 bg-surface p-6 text-center text-ink shadow-soft`}
     >

@@ -32,7 +32,7 @@ export function CallConfirmCard({
       aria-label={title}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-4 rounded-card border border-success bg-surface p-6 text-ink shadow-soft"
+      className="space-y-4 rounded-card border border-line border-l-4 border-l-success bg-surface p-6 text-ink shadow-soft"
     >
       <div className="space-y-1 text-center">
         <p className="text-[28px] leading-snug font-bold text-primary">

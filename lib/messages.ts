@@ -395,7 +395,7 @@ export const MESSAGES = {
   },
   notConnectedStatusPill: {
     en: "Not connected",
-    ta: "இணைக்கப்படவில்லை",
+    ta: "இணைப்பு இல்லை",
     hi: "जुड़े नहीं हैं",
   },
   connectedStatusPill: {
@@ -470,8 +470,9 @@ export const MESSAGES = {
   },
   // Elder app navigation and the About page (UI redesign)
   navHome: { en: "Home", ta: "முகப்பு", hi: "होम" },
-  navShowScreen: { en: "Show screen", ta: "திரை காட்டு", hi: "स्क्रीन दिखाएँ" },
-  navSettings: { en: "Settings", ta: "அமைப்புகள்", hi: "सेटिंग्स" },
+  navShowScreen: { en: "Screen", ta: "திரை", hi: "स्क्रीन" },
+  navFamily: { en: "Family", ta: "குடும்பம்", hi: "परिवार" },
+  navSettings: { en: "Settings", ta: "அமைப்பு", hi: "सेटिंग्स" },
   languageGroupLabel: { en: "Choose language", ta: "மொழியைத் தேர்ந்தெடுங்கள்", hi: "भाषा चुनें" },
   aboutTitle: { en: "About BharatByte", ta: "BharatByte பற்றி", hi: "BharatByte के बारे में" },
   aboutOpenBtn: { en: "About BharatByte", ta: "BharatByte பற்றி", hi: "BharatByte के बारे में" },
@@ -504,6 +505,8 @@ export const MESSAGES = {
   settingsVoiceSarvam: { en: "Voice: Sarvam", ta: "குரல்: Sarvam", hi: "आवाज़: Sarvam" },
   settingsVoiceBrowser: { en: "Voice: browser", ta: "குரல்: பிரவுசர்", hi: "आवाज़: ब्राउज़र" },
   settingsSave: { en: "Save Settings", ta: "சேமி", hi: "सेव करें" },
+  settingsDisplayTitle: { en: "Text size and pilot", ta: "எழுத்து அளவு, பைலட்", hi: "अक्षर का आकार और पायलट" },
+  settingsConnectTitle: { en: "Family connection", ta: "குடும்ப இணைப்பு", hi: "परिवार से जुड़ाव" },
   settingsBackBtn: { en: "Back to settings", ta: "அமைப்புகளுக்குத் திரும்பு", hi: "सेटिंग्स पर वापस" },
   tapToSpeakBtn: { en: "Tap to speak", ta: "பேச தொடுங்கள்", hi: "बोलने के लिए छुएँ" },
   listeningTapToStop: { en: "Listening... Tap to stop", ta: "கேட்கிறேன்... நிறுத்த தொடுங்கள்", hi: "सुन रहा हूँ... रोकने के लिए छुएँ" },

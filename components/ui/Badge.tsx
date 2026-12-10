@@ -1,11 +1,20 @@
 /**
  * Badge: a small rounded label for status ("Connected", "New", "Step 1 of 4").
  * Tones carry meaning only: neutral, primary, success, warning, danger, accent (current step).
+ * "band" and "bandFamily" are for pills sitting on the indigo header band.
  */
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-export type BadgeTone = "neutral" | "primary" | "success" | "warning" | "danger" | "accent";
+export type BadgeTone =
+  | "neutral"
+  | "primary"
+  | "success"
+  | "warning"
+  | "danger"
+  | "accent"
+  | "band"
+  | "bandFamily";
 
 const TONES: Record<BadgeTone, string> = {
   neutral: "border-line bg-page text-muted",
@@ -14,6 +23,8 @@ const TONES: Record<BadgeTone, string> = {
   warning: "border-warning/30 bg-warning-soft text-warning-ink",
   danger: "border-danger/30 bg-danger-soft text-danger-ink",
   accent: "border-accent bg-accent text-ink",
+  band: "border-white/25 bg-white/10 text-white",
+  bandFamily: "border-white/20 bg-success-strong text-white",
 };
 
 export function Badge({

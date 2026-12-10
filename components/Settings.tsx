@@ -7,9 +7,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ClipboardList, Info, Link2, Phone, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ClipboardList,
+  Info,
+  Languages,
+  Link2,
+  Phone,
+  ShieldAlert,
+  Type,
+  Users,
+} from "lucide-react";
 import { AboutBharatByte, HelplineLine } from "@/components/AboutBharatByte";
-import { Button, Sheet, Tabs } from "@/components/ui";
+import { Button, Card, IconTile, SectionTitle, Sheet, Tabs } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { MESSAGES } from "@/lib/messages";
 import { formatPhoneForDisplay } from "@/lib/phone";
@@ -38,7 +50,8 @@ const INPUT_CLASS =
   "text-ink hover:border-muted disabled:opacity-50";
 
 // One quiet group of settings: a soft panel with a hairline border.
-const GROUP_CLASS = "space-y-3 rounded-card border border-line bg-page p-4";
+// Each section is a white card; its tone (left border + icon tile) says what it is about.
+const GROUP_CLASS = "space-y-4";
 
 function sanitizePrefs(next: UserPrefs): UserPrefs {
   return {
@@ -106,8 +119,10 @@ export function Settings({
       ) : (
         <form onSubmit={handleSave} className="space-y-6 text-ink">
           {/* Language */}
-          <div className="space-y-2">
-            <p className="type-body font-bold">{MESSAGES.settingsLanguage[lang]}</p>
+          <Card tone="guide" padding="sm" className="space-y-3">
+            <SectionTitle icon={Languages} tone="guide" as="p">
+              {MESSAGES.settingsLanguage[lang]}
+            </SectionTitle>
             <Tabs
               options={LANG_OPTIONS}
               value={draft.lang}
@@ -115,14 +130,16 @@ export function Settings({
               groupLabel={MESSAGES.settingsLanguage[lang]}
               size="elder"
             />
-          </div>
+          </Card>
 
           {/* Family contacts: managed by the family when connected, typed in by hand otherwise */}
           {paired ? (
-            <div className={GROUP_CLASS}>
+            <Card tone="family" padding="sm" className={GROUP_CLASS}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="type-body font-bold">{MESSAGES.myFamilyTitle[lang]}</p>
-                <span className="rounded-full border border-success/30 bg-success-soft px-3 py-0.5 text-[18px] font-bold text-success-ink">
+                <SectionTitle icon={Users} tone="family" as="p">
+                  {MESSAGES.myFamilyTitle[lang]}
+                </SectionTitle>
+                <span className="inline-block rounded-control border border-success/30 bg-success-soft px-3 py-1 text-[18px] font-bold text-success-ink">
                   {MESSAGES.familyManagesContactsNote[lang]}
                 </span>
               </div>
@@ -134,7 +151,7 @@ export function Settings({
                   {contacts.map((contact) => (
                     <li
                       key={contact.id}
-                      className="rounded-control border border-line bg-surface px-4 py-3"
+                      className="rounded-control border border-line bg-page px-4 py-3"
                     >
                       <p className="type-body font-bold">
                         {contact.name}
@@ -148,10 +165,12 @@ export function Settings({
                   ))}
                 </ul>
               )}
-            </div>
+            </Card>
           ) : (
-            <div className={GROUP_CLASS}>
-              <p className="type-body font-bold">{MESSAGES.settingsContactTitle[lang]}</p>
+            <Card tone="family" padding="sm" className={GROUP_CLASS}>
+              <SectionTitle icon={Users} tone="family" as="p">
+                {MESSAGES.settingsContactTitle[lang]}
+              </SectionTitle>
 
               <div className="space-y-1">
                 <label htmlFor="settings-contact-name" className="block text-[20px] font-bold">
@@ -189,11 +208,14 @@ export function Settings({
                 />
                 <span>{MESSAGES.settingsContactConsent[lang]}</span>
               </label>
-            </div>
+            </Card>
           )}
 
           {/* Larger text (1.25x) and Pilot mode */}
-          <div className={GROUP_CLASS}>
+          <Card tone="guide" padding="sm" className={GROUP_CLASS}>
+            <SectionTitle icon={Type} tone="guide" as="p">
+              {MESSAGES.settingsDisplayTitle[lang]}
+            </SectionTitle>
             <label className="type-body flex min-h-[60px] cursor-pointer items-center justify-between gap-3 font-bold">
               <span>{MESSAGES.settingsLargerText[lang]}</span>
               <input
@@ -217,30 +239,39 @@ export function Settings({
             <Button href="/pilot" variant="secondary" size="elder" icon={ClipboardList} fullWidth>
               {MESSAGES.settingsPilotResults[lang]}
             </Button>
-          </div>
+          </Card>
 
           {/* Connecting this phone to the family */}
-          <div className={GROUP_CLASS}>
+          <Card tone="family" padding="sm" className={GROUP_CLASS}>
+            <SectionTitle icon={Link2} tone="family" as="p">
+              {MESSAGES.settingsConnectTitle[lang]}
+            </SectionTitle>
             {!paired && <p className="type-body text-muted">{MESSAGES.connectHelpUnpaired[lang]}</p>}
-            <Button href="/connect" variant="secondary" size="elder" icon={Link2} fullWidth>
+            <Button href="/connect" variant="family" size="elder" icon={Link2} fullWidth>
               {MESSAGES.settingsConnectLink[lang]}
             </Button>
             <Button href="/family" variant="ghost" icon={Users} fullWidth>
               {MESSAGES.settingsFamilyMemberLink[lang]}
             </Button>
-          </div>
+          </Card>
 
           {/* More: About page, practice screens, helpline */}
-          <div className={GROUP_CLASS}>
-            <p className="type-body font-bold">{MESSAGES.moreSectionTitle[lang]}</p>
+          <Card tone="guide" padding="sm" className={GROUP_CLASS}>
+            <SectionTitle icon={Info} tone="guide" as="p">
+              {MESSAGES.moreSectionTitle[lang]}
+            </SectionTitle>
             <Button variant="secondary" size="elder" icon={Info} fullWidth onClick={() => setShowAbout(true)}>
               {MESSAGES.aboutOpenBtn[lang]}
             </Button>
             <Button href="/practice" variant="ghost" icon={ArrowRight} fullWidth>
               {MESSAGES.practiceLink[lang]}
             </Button>
-            <HelplineLine lang={lang} />
-          </div>
+            {/* Scam helpline: red = safety */}
+            <div className="flex items-start gap-3 rounded-control border border-danger/25 bg-danger/5 p-3">
+              <IconTile icon={ShieldAlert} tone="safety" />
+              <HelplineLine lang={lang} />
+            </div>
+          </Card>
 
           {/* Which voice BharatByte is using right now */}
           <p role="status" className="text-[20px] text-muted">

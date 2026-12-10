@@ -19,7 +19,9 @@ import {
   MessageCircle,
   Phone,
 } from "lucide-react";
+import { BharatByteMark } from "@/components/BharatByteMark";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
+import { HeaderBand, IconTile } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { getMe } from "@/lib/elderClient";
 import { claimPairingCode } from "@/lib/familyClient";
@@ -118,24 +120,27 @@ function ConnectPageContent() {
   }
 
   return (
-    <main className="min-h-screen bg-page px-4 py-6 text-ink sm:py-10">
-      <div className="mx-auto max-w-[560px] space-y-5">
-        <header className="flex items-center justify-between">
-          <Link
-            href="/"
-            aria-label="Back to BharatByte"
-            className="inline-flex min-h-[60px] items-center gap-2 rounded-control px-3 py-2 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:bg-primary-soft"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            <span>BharatByte</span>
-          </Link>
-        </header>
+    <main className="min-h-screen bg-page text-ink">
+      {/* Indigo band with a white back link; the card below sits on its lower edge */}
+      <HeaderBand overlap maxWidth="max-w-[560px]">
+        <Link
+          href="/"
+          aria-label="Back to BharatByte"
+          className="inline-flex min-h-[60px] items-center gap-2 rounded-control pr-3 text-[20px] font-bold text-white transition-colors duration-150 ease-calm hover:bg-white/10"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          <BharatByteMark variant="light" className="h-8 w-8 shrink-0" />
+          <span>BharatByte</span>
+        </Link>
+      </HeaderBand>
+
+      <div className="relative z-10 mx-auto -mt-[32px] max-w-[560px] space-y-5 px-4 pb-10">
 
         {connectedState ? (
           <motion.section
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="space-y-6 rounded-card border border-line bg-surface p-6 text-center shadow-soft"
+            className="space-y-6 rounded-card border border-line border-l-4 border-l-success bg-surface p-6 text-center shadow-soft"
           >
             <CheckCircle2
               className="mx-auto h-16 w-16 text-success"
@@ -175,7 +180,7 @@ function ConnectPageContent() {
                       <a
                         href={telHref(contact.phone)}
                         aria-label={`${MESSAGES.callBtn[connectedState.language]} ${contact.name}`}
-                        className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
+                        className="inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-success-strong bg-surface px-4 py-3 text-[20px] font-bold text-success-ink transition-colors duration-150 ease-calm hover:bg-success-soft"
                       >
                         <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
                         <span>{MESSAGES.callBtn[connectedState.language]}</span>
@@ -214,13 +219,11 @@ function ConnectPageContent() {
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-6 rounded-card border border-line bg-surface p-6 shadow-soft sm:p-8"
+            className="space-y-6 rounded-card border border-line border-l-4 border-l-success bg-surface p-6 shadow-soft sm:p-8"
           >
-            <div className="flex items-start gap-3">
-              <HeartHandshake
-                className="mt-1 h-8 w-8 shrink-0 text-primary"
-                aria-hidden="true"
-              />
+            {/* Teal = family */}
+            <div className="flex flex-col items-start gap-3 sm:flex-row">
+              <IconTile icon={HeartHandshake} tone="family" />
               <h1 className="type-section text-ink">
                 Connect to your family / உங்கள் குடும்பத்துடன் இணையுங்கள் /
                 अपने परिवार से जुड़ें
@@ -273,7 +276,7 @@ function ConnectPageContent() {
                 type="submit"
                 disabled={submitting}
                 aria-label="Connect"
-                className="flex min-h-16 w-full items-center justify-center gap-3 rounded-control border border-primary bg-primary px-6 py-4 text-[22px] font-bold text-white transition-colors duration-150 ease-calm hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-16 w-full items-center justify-center gap-3 rounded-control border border-success-strong bg-success-strong px-6 py-4 text-[22px] font-bold text-white transition-colors duration-150 ease-calm hover:bg-success-ink disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>{submitting ? "..." : CONNECT_LABEL_TRILINGUAL}</span>

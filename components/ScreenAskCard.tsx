@@ -27,8 +27,10 @@ import {
   Square,
   Users,
   X,
+  ScanSearch,
 } from "lucide-react";
 import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
+import { IconTile } from "@/components/ui";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
@@ -362,13 +364,14 @@ export function ScreenAskCard({
   return (
     <section
       aria-label={MESSAGES.askAboutScreenTitle[lang]}
-      className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-soft"
+      className="space-y-4 rounded-card border border-line border-l-4 border-l-accent bg-surface p-4 shadow-soft sm:p-5"
     >
-      {/* Title and a one-line prompt */}
-      <div className="space-y-1">
-        <h2 className="type-section font-bold text-ink">
-          {MESSAGES.askAboutScreenTitle[lang]}
-        </h2>
+      {/* Saffron = screen help: tile + title, then a one-line prompt */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-3">
+          <IconTile icon={ScanSearch} tone="screen" />
+          <h2 className="type-section min-w-0 text-ink">{MESSAGES.askAboutScreenTitle[lang]}</h2>
+        </div>
         <p className="type-body text-muted">
           {MESSAGES.askAboutScreenVoicePrompt[lang]}
         </p>

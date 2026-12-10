@@ -102,8 +102,8 @@ export function SafetyCard({
       } flex flex-col gap-4 overflow-y-auto border-l-4 border-l-danger bg-surface p-5 text-ink shadow-soft`}
     >
       <div className="flex flex-col items-start gap-3 sm:flex-row">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger">
-          <ShieldAlert className="h-7 w-7" aria-hidden="true" />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-danger/10 text-danger-ink">
+          <ShieldAlert className="h-5 w-5" aria-hidden="true" />
         </span>
         <h2 className="type-body min-w-0 break-words font-bold text-danger-ink">
           {MESSAGES.safetyBase[lang]}

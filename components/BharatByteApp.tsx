@@ -1435,6 +1435,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           lang={engineState.lang}
           connectedFamilyName={paired ? connectedFamilyName : null}
           onSelectLang={applyLanguage}
+          overlap={!isPractice}
         />
 
         {isPractice ? (
@@ -1688,10 +1689,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             </div>
           </main>
         ) : (
-          <main className="pb-bottom-nav mx-auto w-full max-w-[560px] px-4 py-6">
+          <main className="pb-bottom-nav mx-auto w-full max-w-[560px] px-4 pt-0">
             <h1 className="sr-only">BharatByte</h1>
 
-            <div className="w-full space-y-6">
+            {/* The first card sits on the header band's lower edge (overlaps by 32px) */}
+            <div className="relative z-10 -mt-[32px] w-full space-y-6">
               {pilotSession && (
                 <PilotStatusBar
                   participantCode={pilotSession.participantCode}
@@ -1794,7 +1796,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             role="dialog"
             aria-modal="true"
             aria-label="On-device screen help dialog"
-            className="fixed inset-0 z-50 overflow-y-auto bg-page px-4 pb-6"
+            className="fixed inset-0 z-50 overflow-y-auto bg-page px-[12px] pb-6 sm:px-4"
           >
             {/* Spacer instead of top padding, so the sticky header sits flush at the top. */}
             <div className="h-6" aria-hidden="true" />

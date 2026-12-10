@@ -153,6 +153,7 @@ describe("Failure handling", () => {
     render(<PracticePage />);
 
     // Switch to Tamil (device only has en-US voice)
+    fireEvent.click(screen.getByRole("button", { name: /^Change language/ }));
     fireEvent.click(screen.getByRole("button", { name: "தமிழ்" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })

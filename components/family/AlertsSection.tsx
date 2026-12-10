@@ -84,9 +84,11 @@ export function AlertsSection({
       className="space-y-4 rounded-card border border-line bg-surface p-6 shadow-soft"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Bell className="h-5 w-5 text-primary" aria-hidden="true" />
-          <h2 className="text-[20px] font-bold text-ink">Alerts</h2>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-danger/10 text-danger-ink">
+            <Bell className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <h2 className="text-[20px] font-semibold text-ink">Alerts</h2>
           {unseenCount > 0 && (
             <span
               aria-label={`${unseenCount} unseen alerts`}
@@ -143,12 +145,12 @@ export function AlertsSection({
                 >
                   <div className="flex items-start gap-3">
                     <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${
                         isScam
-                          ? "bg-danger-soft text-danger"
+                          ? "bg-danger/10 text-danger-ink"
                           : isTeach
-                            ? "bg-primary-soft text-primary"
-                            : "bg-warning-soft text-warning"
+                            ? "bg-primary/10 text-primary"
+                            : "bg-warning/10 text-warning-ink"
                       }`}
                     >
                       {isScam ? (

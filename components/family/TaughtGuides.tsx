@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { BookOpen, Eye, History, Pencil, Trash2 } from "lucide-react";
-import { Badge, Button, Card, EmptyState } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, SectionTitle } from "@/components/ui";
 import type { FamilyElderSummary, FamilyGuideItem } from "@/lib/familyClient";
 
 export function TaughtGuides({
@@ -32,9 +32,11 @@ export function TaughtGuides({
   const canTeach = elder.status === "paired";
 
   return (
-    <Card as="section" aria-label={`Guides for ${elder.displayName}`} className="space-y-4">
+    <Card as="section" aria-label={`Guides for ${elder.displayName}`} tone="guide" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-[20px] font-bold text-ink">{elder.displayName}</h3>
+        <SectionTitle icon={BookOpen} tone="guide" as="h3" size="family">
+          {elder.displayName}
+        </SectionTitle>
         {canTeach && (
           <Button
             variant="primary"

@@ -89,7 +89,7 @@ export function AskFamilyToTeach({
         type="button"
         onClick={() => setPhase("preview")}
         aria-label={label}
-        className="mt-3 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-control border border-line bg-surface px-5 py-3 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
+        className="mt-3 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-control border border-success-strong bg-surface px-5 py-3 text-[20px] font-bold text-success-ink transition-colors duration-150 ease-calm hover:bg-success-soft"
       >
         <GraduationCap
           className="h-7 w-7 shrink-0 text-primary"

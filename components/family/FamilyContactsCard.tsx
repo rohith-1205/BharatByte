@@ -14,6 +14,7 @@ import {
   Phone,
   Plus,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -25,7 +26,7 @@ import {
   deleteFamilyContact,
   updateFamilyContact,
 } from "@/lib/familyClient";
-import { Badge, Button, EmptyState, Menu } from "@/components/ui";
+import { Badge, Button, EmptyState, IconTile, Menu } from "@/components/ui";
 import { formatPhoneForDisplay, normalizeIndianPhone } from "@/lib/phone";
 
 interface FamilyContactsCardProps {
@@ -163,14 +164,17 @@ export function FamilyContactsCard({
   return (
     <section
       aria-label="Your family contacts"
-      className="space-y-4 rounded-card border border-line bg-surface p-6 shadow-soft"
+      className="space-y-4 rounded-card border border-line border-l-4 border-l-success bg-surface p-6 shadow-soft"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-[20px] font-bold text-ink">Your family contacts</h2>
-          <p className="text-[16px] text-muted">
-            Only {elderLabel}&apos;s paired phone can see these numbers.
-          </p>
+        <div className="flex items-start gap-3">
+          <IconTile icon={Users} tone="family" />
+          <div className="space-y-1">
+            <h2 className="text-[20px] font-semibold text-ink">Your family contacts</h2>
+            <p className="text-[16px] text-muted">
+              Only {elderLabel}&apos;s paired phone can see these numbers.
+            </p>
+          </div>
         </div>
 
         {!formOpen && (

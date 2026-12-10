@@ -1,6 +1,7 @@
 /**
  * The one button for BharatByte. Variants: primary (indigo, one per card), secondary
- * (outline), ghost (quiet text), danger (destructive), warning (soft amber). Sizes: md
+ * (outline), ghost (quiet text), danger (destructive), warning (soft amber), family
+ * (filled teal), familyOutline (teal outline) and link (indigo text link). Sizes: md
  * (48px, family screens) and elder (64px, elder screens). Pass href to render a link.
  * Always an icon + a visible text label.
  */
@@ -8,7 +9,15 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "warning";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "danger"
+  | "warning"
+  | "family"
+  | "familyOutline"
+  | "link";
 export type ButtonSize = "md" | "elder";
 
 const BASE =
@@ -22,6 +31,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
   ghost: "border-transparent bg-transparent text-primary hover:bg-primary-soft",
   danger: "border-danger bg-surface text-danger-ink hover:bg-danger-soft",
   warning: "border-warning/40 bg-warning-soft text-warning-ink hover:border-warning",
+  // Teal = family (Tell my family, Connect, I'm done)
+  family: "border-success-strong bg-success-strong text-white hover:bg-success-ink hover:border-success-ink",
+  familyOutline: "border-success-strong bg-surface text-success-ink hover:bg-success-soft",
+  // Quiet indigo text link that still has a full-size tap target
+  link: "border-transparent bg-transparent text-primary underline underline-offset-4 hover:bg-primary-soft",
 };
 
 const SIZES: Record<ButtonSize, string> = {

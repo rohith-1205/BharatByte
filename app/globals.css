@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /*
- * BharatByte design tokens (Tailwind CSS v4 @theme). One calm palette for every screen:
- * warm off-white page, white surfaces, quiet hairline borders, ink text, indigo for
- * actions, saffron ONLY for the mic and the "tap here" ring, plus toned-down status colours.
+ * BharatByte design tokens (Tailwind CSS v4 @theme). Warm off-white page, white cards
+ * with a hairline border and one soft shadow, a deep indigo header band, and colour that
+ * means something: indigo = guides/steps, teal = family, saffron = mic and screen help,
+ * amber = help/caution, red = scam/safety (see components/ui/tones.ts).
  * Also: the 1.25x "Larger text" scale, elder/family type sizes, focus ring and reduced motion.
  */
 @theme {
@@ -18,12 +19,15 @@
   --color-primary: #2B3A8F;
   --color-primary-hover: #22307A;
   --color-primary-soft: #EEF0F8;
+  --color-primary-deep: #24306F; /* lower edge of the header band */
   --color-accent: #F28C28;
   --color-accent-hover: #E07B17;
+  --color-accent-ink: #9A4A00; /* saffron for icons/text on light tints (AA) */
 
   /* Status (ink variants keep text at WCAG AA on white and on the soft fills) */
   --color-success: #0E8F7E;
   --color-success-ink: #0A6B5F;
+  --color-success-strong: #0B7D6E; /* filled teal buttons: white text stays AA */
   --color-success-soft: #E7F4F1;
   --color-warning: #B26A00;
   --color-warning-ink: #7F4C00;
@@ -35,7 +39,7 @@
   /* Shape */
   --radius-card: 12px;
   --radius-control: 10px;
-  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 16px rgba(16, 24, 40, 0.06);
 
   /* Motion: one curve, two durations */
   --ease-calm: cubic-bezier(0.2, 0, 0, 1);
@@ -74,7 +78,7 @@ body {
 .type-section {
   font-size: calc(24px * var(--text-scale));
   line-height: 1.3;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .type-instruction {
@@ -126,8 +130,31 @@ textarea:focus-visible,
 .bg-danger button:focus-visible,
 .bg-danger a:focus-visible,
 .bg-primary button:focus-visible,
-.bg-primary a:focus-visible {
+.bg-primary a:focus-visible,
+.bb-band button:focus-visible,
+.bb-band a:focus-visible {
   outline-color: #FFFFFF;
+}
+
+/* Mic halo: one gentle, slow pulse while listening only (off for reduced motion) */
+@keyframes bb-halo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 8px rgba(242, 140, 40, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(242, 140, 40, 0.1);
+  }
+}
+
+.bb-halo-listening {
+  animation: bb-halo 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-halo-listening {
+    animation: none;
+  }
 }
 
 /* Room for the fixed elder bottom navigation, including the phone's safe area */

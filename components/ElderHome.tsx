@@ -1,8 +1,9 @@
 /**
- * Elder home shown at "/": a calm "not connected" banner when needed, the saffron
- * mic card (what was heard, with Edit), and the step card (Step X of Y, the
- * instruction, one primary Done and quiet secondary actions). Safety, family
- * hand-off and success cards replace the step card when they apply.
+ * Elder home shown at "/": the saffron mic hero (sits on the indigo header band; what
+ * was heard shows in a warm card below it), the indigo step card (Step X of Y, the
+ * instruction, one primary Done and secondary actions), the teal "not connected" card
+ * and the family actions. Safety, family hand-off and success cards replace the step
+ * card when they apply. Colour = meaning, see components/ui/tones.ts.
  */
 "use client";
 
@@ -21,6 +22,8 @@ import {
   Send,
   Users,
   Lightbulb,
+  ListChecks,
+  MessageCircle,
   X,
 } from "lucide-react";
 import { AvailableGuideChips } from "@/components/AvailableGuideChips";
@@ -29,7 +32,7 @@ import { FamilyHandoff, type HandoffSituation } from "@/components/FamilyHandoff
 import { SafetyCard } from "@/components/SafetyCard";
 import { SuccessCard } from "@/components/SuccessCard";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button, Card, IconTile, SectionTitle } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { EngineMode } from "@/lib/engine";
 import { formatDidYouSay, formatStepOf, MESSAGES } from "@/lib/messages";
@@ -195,21 +198,19 @@ export function ElderHome({
         />
       )}
 
-      {/* The saffron mic: the one bright thing on the screen */}
-      <Card as="section" className="flex flex-col items-center gap-4 text-center">
+      {/* The saffron mic hero: sits on the header band, a soft static halo; it pulses gently only while listening */}
+      <Card as="section" className="flex flex-col items-center gap-5 p-5 text-center">
         <button
           type="button"
           onClick={onMicTap}
           aria-label={isListening ? "Listening, tap to stop" : "Tap to speak"}
-          className={`flex min-h-[96px] w-full items-center justify-center gap-4 rounded-card border px-6 py-4 text-[calc(24px*var(--text-scale))] font-bold transition-colors duration-150 ease-calm active:translate-y-px ${
-            isListening
-              ? "border-primary bg-primary-soft text-primary ring-4 ring-accent"
-              : "border-accent bg-gradient-to-b from-accent to-accent-hover text-ink hover:to-accent"
+          className={`flex min-h-[96px] w-full items-center justify-center gap-4 rounded-card border border-accent bg-accent px-6 py-4 text-[calc(24px*var(--text-scale))] font-bold text-ink shadow-[0_0_0_8px_rgba(242,140,40,0.18)] transition-colors duration-150 ease-calm hover:bg-accent-hover active:translate-y-px ${
+            isListening ? "bb-halo-listening" : ""
           }`}
         >
           <span
             className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
-              isListening ? "bg-accent text-ink" : "bg-surface text-ink"
+              isListening ? "bg-ink text-white" : "bg-surface text-ink"
             }`}
           >
             <Mic className="h-8 w-8" aria-hidden="true" />
@@ -222,7 +223,7 @@ export function ElderHome({
         {/* Live listening / confirmation caption */}
         <div aria-live="polite" className="w-full space-y-3 text-left empty:hidden">
           {isListening && (
-            <div className="space-y-2 rounded-control border border-line bg-page p-4">
+            <div className="space-y-2 rounded-control border border-accent/30 bg-accent/10 p-4">
               <p className="type-body font-bold text-ink">
                 {interimCaption ||
                   listenNotice ||
@@ -253,7 +254,7 @@ export function ElderHome({
           {!isListening && editingHeard && (
             <form
               onSubmit={handleEditSubmit}
-              className="space-y-3 rounded-control border border-line bg-page p-4"
+              className="space-y-3 rounded-control border border-accent/30 bg-accent/10 p-4"
             >
               <label htmlFor="elder-caption-edit" className="sr-only">
                 Edit heard text
@@ -283,7 +284,7 @@ export function ElderHome({
           )}
 
           {!isListening && !editingHeard && pendingConfirm && (
-            <div className="space-y-3 rounded-control border border-line bg-page p-4">
+            <div className="space-y-3 rounded-control border border-accent/30 bg-accent/10 p-4">
               <p className="type-body font-bold text-ink">
                 {formatDidYouSay(lang, pendingConfirm.text)}
               </p>
@@ -318,7 +319,7 @@ export function ElderHome({
             !pendingConfirm &&
             !listenNotice &&
             lastHeardText && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-page px-4 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-accent/30 bg-accent/10 px-4 py-2">
                 <p className="type-body font-bold text-ink">
                   {MESSAGES.heardPrefix[lang]} {lastHeardText}
                 </p>
@@ -372,9 +373,10 @@ export function ElderHome({
           onRestart={onRestart}
         />
       ) : (
-        <Card as="section" aria-label="Conversation" className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={inGuide ? "accent" : "neutral"}>{progressLabel}</Badge>
+        <Card as="section" aria-label="Conversation" tone="guide" className="space-y-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <IconTile icon={inGuide ? ListChecks : MessageCircle} tone="guide" />
+            <Badge tone={inGuide ? "accent" : "primary"}>{progressLabel}</Badge>
             {familyBadge && <Badge tone="success">{familyBadge}</Badge>}
           </div>
 
@@ -461,12 +463,13 @@ export function ElderHome({
         <Card
           as="section"
           aria-label={MESSAGES.notConnectedTitle[lang]}
+          tone="family"
           className="space-y-4"
         >
-          <div className="space-y-1">
-            <p className="type-section font-bold text-ink">
+          <div className="space-y-2">
+            <SectionTitle icon={Link2} tone="family" as="p" stack>
               {MESSAGES.notConnectedTitle[lang]}
-            </p>
+            </SectionTitle>
             <p className="type-body text-muted">
               {disconnectedNotice
                 ? MESSAGES.noLongerConnectedSpoken[lang]
@@ -476,7 +479,7 @@ export function ElderHome({
           <Button
             href="/connect"
             aria-label={MESSAGES.connectBtn[lang]}
-            variant="secondary"
+            variant="family"
             size="elder"
             icon={Link2}
             fullWidth
@@ -490,11 +493,11 @@ export function ElderHome({
       <section aria-label="Quick help actions" className="space-y-3">
         <p className="type-body text-muted">{MESSAGES.tellFamilyHint[lang]}</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Button variant="secondary" size="elder" icon={Users} aria-label="Tell my family" onClick={onTellFamily}>
+          <Button variant="family" size="elder" icon={Users} aria-label="Tell my family" onClick={onTellFamily}>
             {MESSAGES.tellMyFamilyBtn[lang]}
           </Button>
           <Button
-            variant="ghost"
+            variant="link"
             size="elder"
             icon={BookOpen}
             aria-label="What can you help with?"

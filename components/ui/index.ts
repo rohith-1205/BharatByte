@@ -11,3 +11,7 @@ export { Menu, type MenuItem } from "@/components/ui/Menu";
 export { PageHeader } from "@/components/ui/PageHeader";
 export { Sheet } from "@/components/ui/Sheet";
 export { Tabs, type TabOption } from "@/components/ui/Tabs";
+export { IconTile } from "@/components/ui/IconTile";
+export { SectionTitle } from "@/components/ui/SectionTitle";
+export { TONE_BORDER, TONE_TILE, type Tone } from "@/components/ui/tones";
+export { HeaderBand } from "@/components/ui/HeaderBand";

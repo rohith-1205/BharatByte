@@ -140,13 +140,16 @@ export function FamilyHandoff({
       transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
       className={`${
         inline
-          ? "relative w-full rounded-card border-2 border-success"
-          : "absolute inset-x-0 bottom-0 z-40 max-h-[85%] rounded-t-3xl border-t-4 border-success"
-      } flex flex-col gap-4 overflow-y-auto bg-surface p-5 text-ink shadow-soft`}
+          ? "relative w-full rounded-card border border-line"
+          : "absolute inset-x-0 bottom-0 z-40 max-h-[85%] rounded-t-card border-t border-line"
+      } flex flex-col gap-4 overflow-y-auto border-l-4 border-l-success bg-surface p-5 text-ink shadow-soft`}
     >
+      {/* Teal = family */}
       <div className="flex items-center gap-3">
-        <MessageCircle className="h-7 w-7 text-success-ink" aria-hidden="true" />
-        <h2 className="text-[24px] font-bold text-primary">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-success/10 text-success-ink">
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <h2 className="text-[24px] font-semibold text-ink">
           Ask Family for Help
         </h2>
       </div>

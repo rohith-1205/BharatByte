@@ -4,12 +4,13 @@
  * server-backed contacts (stored in React memory only, cleared immediately on revoke),
  * each with large one-tap "Call" (tel:) and "WhatsApp" (wa.me) buttons, plus a
  * "Tell my family" shortcut and a confirmed "Disconnect from family".
+ * Teal = family: cards carry the teal left border and a teal icon tile.
  */
 "use client";
 
 import { useEffect, useState } from "react";
-import { Link2, MessageCircle, Phone, Unlink, Users, X } from "lucide-react";
-import { Badge, Button, Sheet } from "@/components/ui";
+import { Link2, MessageCircle, Phone, Unlink, UserRound, Users, X } from "lucide-react";
+import { Badge, Button, Card, SectionTitle, Sheet } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { unpairElder } from "@/lib/elderClient";
 import { MESSAGES } from "@/lib/messages";
@@ -91,43 +92,45 @@ export function MyFamilySheet({
     >
       <div className="space-y-5 text-ink">
         {!paired ? (
-          <div className="space-y-4">
+          <Card tone="family" className="space-y-4">
             <Badge tone="neutral" icon={Unlink}>
               {MESSAGES.notConnectedStatusPill[lang]}
             </Badge>
-            <p className="type-section font-bold">{MESSAGES.notConnectedTitle[lang]}</p>
+            <SectionTitle icon={Link2} tone="family" as="p" stack>
+              {MESSAGES.notConnectedTitle[lang]}
+            </SectionTitle>
             <p className="type-body text-muted">{MESSAGES.notConnectedBody[lang]}</p>
             <Button
               href="/connect"
               aria-label={MESSAGES.connectBtn[lang]}
-              variant="primary"
+              variant="family"
               size="elder"
               icon={Link2}
               fullWidth
             >
               {MESSAGES.connectBtn[lang]}
             </Button>
-          </div>
+          </Card>
         ) : (
           <>
             {/* Who this phone is connected to */}
-            <div className="space-y-1 rounded-card border border-line bg-page p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="type-section font-bold">
-                  {familyName || MESSAGES.myFamilyTitle[lang]}
-                </p>
+            <Card tone="family" padding="sm" className="space-y-2">
+              <SectionTitle icon={Users} tone="family" as="p">
+                {familyName || MESSAGES.myFamilyTitle[lang]}
+              </SectionTitle>
+              <div className="flex flex-wrap items-center gap-2 pl-[52px]">
                 <Badge tone="success">{MESSAGES.connectedStatusPill[lang]}</Badge>
+                {formattedDate && (
+                  <p className="type-body text-muted">
+                    {MESSAGES.connectedSincePrefix[lang]} {formattedDate}
+                  </p>
+                )}
               </div>
-              {formattedDate && (
-                <p className="type-body text-muted">
-                  {MESSAGES.connectedSincePrefix[lang]} {formattedDate}
-                </p>
-              )}
-            </div>
+            </Card>
 
             {onTellFamily && (
               <Button
-                variant="primary"
+                variant="family"
                 size="elder"
                 icon={Users}
                 aria-label="Tell my family"
@@ -148,13 +151,15 @@ export function MyFamilySheet({
             ) : (
               <ul className="space-y-3">
                 {contacts.map((contact) => (
-                  <li key={contact.id} className="space-y-3 rounded-card border border-line bg-surface p-4">
+                  <Card as="li" key={contact.id} tone="family" padding="sm" className="space-y-3">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="type-section font-bold">{contact.name}</p>
-                        {contact.relation && <Badge tone="primary">{contact.relation}</Badge>}
+                        <SectionTitle icon={UserRound} tone="family" as="p">
+                          {contact.name}
+                        </SectionTitle>
+                        {contact.relation && <Badge tone="success">{contact.relation}</Badge>}
                       </div>
-                      <p className="type-body tabular-nums text-muted">
+                      <p className="type-body pl-[52px] tabular-nums text-muted">
                         {formatPhoneForDisplay(contact.phone)}
                       </p>
                     </div>
@@ -163,7 +168,7 @@ export function MyFamilySheet({
                       <Button
                         href={telHref(contact.phone)}
                         aria-label={`${MESSAGES.callBtn[lang]} ${contact.name}`}
-                        variant="secondary"
+                        variant="familyOutline"
                         size="elder"
                         icon={Phone}
                       >
@@ -181,7 +186,7 @@ export function MyFamilySheet({
                         </Button>
                       )}
                     </div>
-                  </li>
+                  </Card>
                 ))}
               </ul>
             )}

@@ -14,6 +14,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Bell,
+  BookOpen,
   Check,
   Database,
   Plus,
@@ -38,7 +40,7 @@ import { RecoveryCodeCard } from "@/components/family/RecoveryCodeCard";
 import { SetLoginBanner } from "@/components/family/SetLoginBanner";
 import { TeachTaskModal } from "@/components/family/TeachTaskModal";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
-import { Badge, Button, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, HeaderBand, PageHeader } from "@/components/ui";
 import type { AlertView } from "@/lib/contracts";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import {
@@ -529,37 +531,35 @@ export default function FamilyPage() {
 
   return (
     <main className="family-ui min-h-screen bg-page text-ink">
-      {/* App header: logo, family name and the Account menu */}
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            aria-label="Back to BharatByte"
-            className="inline-flex min-h-11 items-center gap-2 rounded-control pr-2"
-          >
-            <BharatByteMark className="h-8 w-8 shrink-0" />
-            <span className="text-[20px] font-bold text-primary">BharatByte</span>
-          </Link>
-          {dashboard ? (
-            <div className="flex items-center gap-3">
-              <div className="hidden text-right sm:block">
-                <p className="text-[16px] font-bold text-ink">{dashboard.family.name}</p>
-                {dashboard.account?.email && (
-                  <p className="text-[14px] text-muted">{dashboard.account.email}</p>
-                )}
-              </div>
-              <AccountMenu
-                hasLogin={dashboard.account?.hasLogin ?? false}
-                onSignedOut={handleSignedOut}
-              />
+      {/* Indigo header band: white logo, family name and the Account menu */}
+      <HeaderBand>
+        <Link
+          href="/"
+          aria-label="Back to BharatByte"
+          className="inline-flex min-h-11 items-center gap-2 rounded-control pr-2"
+        >
+          <BharatByteMark variant="light" className="h-8 w-8 shrink-0" />
+          <span className="text-[20px] font-bold text-white">BharatByte</span>
+        </Link>
+        {dashboard ? (
+          <div className="ml-auto flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-[16px] font-bold text-white">{dashboard.family.name}</p>
+              {dashboard.account?.email && (
+                <p className="text-[14px] text-white/80">{dashboard.account.email}</p>
+              )}
             </div>
-          ) : (
-            <Badge tone="primary" icon={Users}>
-              Family Space
-            </Badge>
-          )}
-        </div>
-      </header>
+            <AccountMenu
+              hasLogin={dashboard.account?.hasLogin ?? false}
+              onSignedOut={handleSignedOut}
+            />
+          </div>
+        ) : (
+          <Badge tone="band" icon={Users} className="ml-auto">
+            Family Space
+          </Badge>
+        )}
+      </HeaderBand>
 
       <div
         className={`mx-auto max-w-[1120px] px-4 py-6 sm:px-6 ${
@@ -617,24 +617,42 @@ export default function FamilyPage() {
               {section === "overview" && (
                 <>
                   <PageHeader title="Overview" description="Alerts from your parents and a short summary." />
-                  <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {/* Three small tinted tiles: teal = family, red = alerts, indigo = guides */}
+                  <dl className="grid grid-cols-3 gap-2 sm:gap-3">
                     {[
                       {
                         label: "Parents connected",
                         value: `${dashboard.elders.filter((e) => e.status === "paired").length} of ${dashboard.elders.length}`,
+                        icon: Users,
+                        tile: "border-success/25 bg-success/10 text-success-ink",
                       },
-                      { label: "Unread alerts", value: String(unseenAlerts) },
+                      {
+                        label: "New alerts",
+                        value: String(unseenAlerts),
+                        icon: Bell,
+                        tile: "border-danger/25 bg-danger/10 text-danger-ink",
+                      },
                       {
                         label: "Guides taught",
                         value: String(
                           Object.values(guidesByElder).reduce((sum, list) => sum + list.length, 0)
                         ),
+                        icon: BookOpen,
+                        tile: "border-primary/20 bg-primary/10 text-primary",
                       },
                     ].map((item) => (
-                      <Card key={item.label} padding="sm">
-                        <dt className="text-[14px] font-medium text-muted">{item.label}</dt>
-                        <dd className="text-[22px] font-bold tabular-nums text-ink">{item.value}</dd>
-                      </Card>
+                      <div
+                        key={item.label}
+                        className={`flex min-w-0 flex-col gap-1 rounded-card border p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4 ${item.tile}`}
+                      >
+                        <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <div className="min-w-0">
+                          <dt className="text-[14px] font-semibold leading-tight">{item.label}</dt>
+                          <dd className="text-[22px] font-bold leading-tight tabular-nums text-ink">
+                            {item.value}
+                          </dd>
+                        </div>
+                      </div>
                     ))}
                   </dl>
 

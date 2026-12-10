@@ -716,17 +716,17 @@ export function ScreenHelp({
       aria-label="On-device screen help"
       className="mx-auto w-full max-w-[560px] space-y-4 rounded-card border border-line bg-surface p-4 text-ink shadow-soft sm:p-6"
     >
-      {/* Sticky header: title + Close on one row, then the privacy and step badges */}
-      <div className="sticky top-0 z-20 -mx-4 -mt-4 space-y-2 rounded-t-card border-b border-line bg-surface px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6">
+      {/* Sticky indigo header strip: white title + Close, then the privacy and step pills */}
+      <div className="bb-band sticky top-0 z-20 -mx-4 -mt-4 space-y-2 rounded-t-card bg-gradient-to-b from-primary to-primary-deep px-4 py-3 text-white sm:-mx-6 sm:-mt-6 sm:px-6">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="type-section min-w-0 font-bold text-ink">
+          <h2 className="min-w-0 text-[calc(22px*var(--text-scale))] font-semibold leading-tight text-white">
             {MESSAGES.screenHelpTitle[lang]}
           </h2>
           <button
             type="button"
             onClick={() => handleCloseScreenHelp(false)}
             aria-label="Close screen help"
-            className="inline-flex min-h-[60px] shrink-0 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-2 text-[20px] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft"
+            className="inline-flex min-h-[60px] shrink-0 items-center justify-center gap-2 rounded-control border border-white/30 bg-white/10 px-3 py-2 text-[20px] font-bold text-white transition-colors duration-150 ease-calm hover:bg-white/20"
           >
             <X className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>{MESSAGES.closeBtn[lang]}</span>
@@ -734,7 +734,7 @@ export function ScreenHelp({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="success" icon={ShieldCheck}>
+          <Badge tone="bandFamily" icon={ShieldCheck}>
             {MESSAGES.screenStaysOnPhone[lang]}
           </Badge>
           {activeGuide && phase === "ready" && (
@@ -742,7 +742,7 @@ export function ScreenHelp({
               <Badge tone="accent">
                 {formatStepOf(lang, syncedStepIndex + 1, activeGuide.steps.length)}
               </Badge>
-              <Badge tone="primary">
+              <Badge tone="band">
                 {cleanGuideTitle(
                   activeGuide.title[activeGuideLang] || activeGuide.title.en
                 )}
@@ -1077,7 +1077,7 @@ export function ScreenHelp({
                 type="button"
                 onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
                 aria-label="Tell me what you see"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors hover:border-primary hover:bg-primary-soft"
               >
                 <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Tell me what you see</span>
@@ -1112,7 +1112,7 @@ export function ScreenHelp({
                 type="button"
                 onClick={() => onDone?.(syncedStepIndex)}
                 aria-label="Done"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover hover:bg-primary-hover"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
               >
                 <Check className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Done</span>
@@ -1122,7 +1122,7 @@ export function ScreenHelp({
                 type="button"
                 onClick={handleRepeat}
                 aria-label="Repeat"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors hover:border-primary hover:bg-primary-soft"
               >
                 <RotateCcw className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Repeat</span>
@@ -1132,7 +1132,7 @@ export function ScreenHelp({
                 type="button"
                 onClick={() => onTellWhatYouSee?.(syncedStepIndex, joinedText)}
                 aria-label="Tell me what you see"
-                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
+                className="flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary transition-colors hover:border-primary hover:bg-primary-soft"
               >
                 <MessageSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
                 <span>Tell me what you see</span>

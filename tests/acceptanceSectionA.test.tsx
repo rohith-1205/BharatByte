@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 
 const ocrMocks = vi.hoisted(() => ({
   MAX_SCREENSHOT_SIDE: 2400,
@@ -75,8 +75,11 @@ describe("Section A acceptance checks", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(nav.className).toContain("fixed");
     expect(nav).toHaveTextContent("Home");
-    expect(nav).toHaveTextContent("Show screen");
-    expect(nav).toHaveTextContent("My family");
+    // Short one-line labels; the full names stay as the buttons' accessible names
+    expect(nav).toHaveTextContent("Screen");
+    expect(within(nav).getByRole("button", { name: "Show my screen" })).toBeInTheDocument();
+    expect(nav).toHaveTextContent("Family");
+    expect(within(nav).getByRole("button", { name: "My family" })).toBeInTheDocument();
     expect(nav).toHaveTextContent("Settings");
 
     const aside = screen.getByRole("complementary", { name: "About BharatByte" });
