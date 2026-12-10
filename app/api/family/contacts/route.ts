@@ -11,7 +11,7 @@ import {
 } from "@/lib/contracts/contacts";
 import { getDb } from "@/lib/db/client";
 import { familyContacts } from "@/lib/db/schema";
-import { getFamily } from "@/lib/security/auth";
+import { requireFamilySession } from "@/lib/security/familySession";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 import { checkRateLimit } from "@/lib/security/rateLimit";
@@ -27,10 +27,9 @@ export async function GET(request: Request) {
     return apiError("not_configured", "Family features need a database.", 503);
   }
 
-  const family = await getFamily(request, db);
-  if (!family) {
-    return apiError("unauthorized", "Family session required.", 401);
-  }
+  const auth = await requireFamilySession(request, db);
+  if (!auth.ok) return auth.response;
+  const family = auth.family;
 
   const rows = await db
     .select({
@@ -59,10 +58,9 @@ export async function POST(request: Request) {
     return apiError("not_configured", "Family features need a database.", 503);
   }
 
-  const family = await getFamily(request, db);
-  if (!family) {
-    return apiError("unauthorized", "Family session required.", 401);
-  }
+  const auth = await requireFamilySession(request, db);
+  if (!auth.ok) return auth.response;
+  const family = auth.family;
 
   const limit = checkRateLimit(
     `family-contacts:${family.id}`,

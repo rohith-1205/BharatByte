@@ -1,14 +1,23 @@
 /**
  * GET /api/family and POST /api/family
- * Creates or retrieves a family session (stored only as a SHA-256 key hash, with raw
- * key delivered exclusively in the HttpOnly bb_family cookie) and lists paired/unpaired elders.
+ * GET returns the logged-in family, its login status and its elders. It is the dashboard's
+ * first call, so it is also where an old raw family-key cookie is swapped for a session once.
+ * POST quickly creates a family without a login (older flow); the dashboard then asks the
+ * family to set an email and password. New families use POST /api/family/signup.
  */
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { elders, families } from "@/lib/db/schema";
-import { getFamily } from "@/lib/security/auth";
-import { setFamilyCookie } from "@/lib/security/cookies";
+import {
+  FAMILY_COOKIE_NAME,
+  readCookie,
+  setFamilyCookie,
+} from "@/lib/security/cookies";
+import {
+  createFamilySession,
+  requireFamilySession,
+} from "@/lib/security/familySession";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 import { hashKey, newKey } from "@/lib/security/keys";
@@ -25,10 +34,9 @@ export async function GET(request: Request) {
     return apiError("not_configured", "Family features need a database.", 503);
   }
 
-  const family = await getFamily(request, db);
-  if (!family) {
-    return apiError("unauthorized", "Family session required.", 401);
-  }
+  const auth = await requireFamilySession(request, db, { allowLegacyKey: true });
+  if (!auth.ok) return auth.response;
+  const family = auth.family;
 
   const elderRows = await db
     .select()
@@ -36,10 +44,15 @@ export async function GET(request: Request) {
     .where(eq(elders.familyId, family.id))
     .orderBy(asc(elders.createdAt));
 
-  return json({
+  const response = json({
     family: {
       id: family.id,
       name: family.name,
+    },
+    account: {
+      email: family.email ?? null,
+      // Old families made before logins existed must still set an email + password.
+      hasLogin: family.passwordHash !== null,
     },
     elders: elderRows.map((row) => ({
       id: row.id,
@@ -59,6 +72,11 @@ export async function GET(request: Request) {
         : null,
     })),
   });
+
+  // Refresh the 30-day cookie; after a legacy swap this writes the new session token.
+  const cookieToken = auth.newToken ?? readCookie(request, FAMILY_COOKIE_NAME);
+  if (cookieToken) setFamilyCookie(response, cookieToken);
+  return response;
 }
 
 export async function POST(request: Request) {
@@ -90,13 +108,13 @@ export async function POST(request: Request) {
   }
 
   // Reuse an already valid bb_family session instead of overwriting it.
-  const existing = await getFamily(request, db);
-  if (existing) {
-    return json({ id: existing.id, name: existing.name }, 200);
+  const existing = await requireFamilySession(request, db);
+  if (existing.ok) {
+    return json({ id: existing.family.id, name: existing.family.name }, 200);
   }
 
-  const rawKey = newKey();
-  const keyHash = hashKey(rawKey);
+  // The family key is random and never handed out; the browser gets a session token.
+  const keyHash = hashKey(newKey());
 
   const [created] = await db
     .insert(families)
@@ -106,7 +124,8 @@ export async function POST(request: Request) {
     })
     .returning({ id: families.id, name: families.name });
 
+  const { token } = await createFamilySession(db, created.id, request);
   const response = json({ id: created.id, name: created.name }, 201);
-  setFamilyCookie(response, rawKey);
+  setFamilyCookie(response, token);
   return response;
 }

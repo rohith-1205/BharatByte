@@ -43,6 +43,13 @@
       "when": 1796903147577,
       "tag": "0005_talented_maelstrom",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796990000000,
+      "tag": "0006_family_login",
+      "breakpoints": true
     }
   ]
 }

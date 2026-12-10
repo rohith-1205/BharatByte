@@ -23,6 +23,29 @@ export const families = pgTable("families", {
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
+  // Login fields (migration 0006). All null for old families that never set a login.
+  email: text("email").unique(), // stored lowercased and trimmed
+  passwordHash: text("password_hash"), // "scrypt$N$r$p$salt$hash"
+  recoveryHash: text("recovery_hash"), // SHA-256 of the one-time-shown recovery code
+  passwordUpdatedAt: timestamp("password_updated_at", { withTimezone: true }),
+});
+
+// One row per signed-in family browser. Only the SHA-256 of the cookie token is stored.
+export const familySessions = pgTable("family_sessions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  familyId: uuid("family_id")
+    .notNull()
+    .references(() => families.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  deviceLabel: text("device_label"),
 });
 
 export const elders = pgTable("elders", {
@@ -154,3 +177,4 @@ export type AlertRow = typeof alerts.$inferSelect;
 export type FamilyGuideRow = typeof familyGuides.$inferSelect;
 export type GuideVersionRow = typeof guideVersions.$inferSelect;
 export type FamilyContactRow = typeof familyContacts.$inferSelect;
+export type FamilySessionRow = typeof familySessions.$inferSelect;

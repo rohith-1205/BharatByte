@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { elders } from "@/lib/db/schema";
-import { getFamily } from "@/lib/security/auth";
+import { requireFamilySession } from "@/lib/security/familySession";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 
@@ -29,10 +29,9 @@ export async function POST(
     return apiError("not_configured", "Family features need a database.", 503);
   }
 
-  const family = await getFamily(request, db);
-  if (!family) {
-    return apiError("unauthorized", "Family session required.", 401);
-  }
+  const auth = await requireFamilySession(request, db);
+  if (!auth.ok) return auth.response;
+  const family = auth.family;
 
   const { id } = await context.params;
   if (!UuidSchema.safeParse(id).success) {

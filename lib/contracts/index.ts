@@ -8,3 +8,4 @@ export * from "@/lib/contracts/contacts";
 export * from "@/lib/contracts/screen";
 export * from "@/lib/contracts/teach";
 export * from "@/lib/contracts/errors";
+export * from "@/lib/contracts/account";

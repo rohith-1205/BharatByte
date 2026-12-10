@@ -67,6 +67,10 @@ export type FamilyElderSummary = z.infer<typeof FamilyElderSchema>;
 
 const FamilyDashboardSchema = z.object({
   family: FamilyIdentitySchema,
+  // Login status; hasLogin false means an older family that still needs an email + password.
+  account: z
+    .object({ email: z.string().nullable(), hasLogin: z.boolean() })
+    .optional(),
   elders: z.array(FamilyElderSchema),
 });
 
@@ -218,7 +222,7 @@ export async function requestContract<T>(
   return { ok: true, data: parsedData.data };
 }
 
-/** Creates or retrieves the current family account session via bb_family cookie. */
+/** Older quick-create of a family WITHOUT a login (the UI now uses signUpFamily). */
 export function createFamily(
   name: string
 ): Promise<ClientResult<FamilyIdentity>> {

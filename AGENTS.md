@@ -36,6 +36,7 @@
 - `lib/interpretSchema.ts` & `lib/interpretClient.ts`: Shared Zod schema for `/api/interpret` and client fallback caller.
 - `lib/llm/provider.ts`: Shared Anthropic (`claude-haiku-5-5`) / Gemini (`gemini-2.5-flash-lite`) text-only JSON helper used by `/api/screen/ask`.
 - `lib/screen/`: On-device OCR (`ocr.ts`), blackout (`blackout.ts`), target matching (`findTarget.ts`), step sync (`matchStepScreen.ts`), app/payment helpers (`detectApp.ts`), prioritized zone-tagged line builder (`screenLines.ts`), and text-only ask client (`askClient.ts`).
+- `lib/security/password.ts` & `lib/security/familySession.ts`: Family login (scrypt passwords, recovery codes, 30-day sliding sessions, `requireFamilySession` used by every family route); `lib/accountClient.ts` is the browser client; UI in `components/family/FamilyLogin.tsx`, `RecoveryCodeCard.tsx`, `AccountMenu.tsx`, `SetLoginBanner.tsx`.
 - `lib/prefs.ts`: Safe `try/catch` `localStorage` preferences helper (`UserPrefs`).
 - `lib/pilot.ts`: Anonymous Pilot mode session creator, turn counter (`recordPilotTurn`), summary calculator, and CSV serializer (`bharatbyte_pilot_sessions_v1`).
 - `lib/types.ts`: Shared `Lang`, `LocalText`, `ScreenName`, `Guide`, and `GuideStep` types.

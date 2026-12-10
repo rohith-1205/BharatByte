@@ -61,7 +61,7 @@ describe("Family & Connect UI flows", () => {
     window.localStorage.clear();
   });
 
-  it("/family: 401 shows setup screen and Create submits POST /api/family", async () => {
+  it("/family: 401 shows login, Create family account submits POST /api/family/signup", async () => {
     let signedIn = false;
     const fetchMock = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
       const path = String(url);
@@ -80,6 +80,7 @@ describe("Family & Connect UI flows", () => {
           new Response(
             JSON.stringify({
               family: { id: "fam-1", name: "Rohith's family" },
+              account: { email: "rohith@example.com", hasLogin: true },
               elders: [],
             }),
             { status: 200 }
@@ -87,11 +88,14 @@ describe("Family & Connect UI flows", () => {
         );
       }
 
-      if (path === "/api/family" && init?.method === "POST") {
+      if (path === "/api/family/signup" && init?.method === "POST") {
         signedIn = true;
         return Promise.resolve(
           new Response(
-            JSON.stringify({ id: "fam-1", name: "Rohith's family" }),
+            JSON.stringify({
+              family: { id: "fam-1", name: "Rohith's family" },
+              recoveryCode: "mango-river-lamp-tiger-42",
+            }),
             { status: 201 }
           )
         );
@@ -103,12 +107,27 @@ describe("Family & Connect UI flows", () => {
 
     render(<FamilyPage />);
 
-    expect(await screen.findByText("Set up your family")).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("Family name"), {
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Create family account" })
+    );
+    fireEvent.change(await screen.findByLabelText("Family name"), {
       target: { value: "Rohith's family" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "rohith@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "chai-and-dosa-2026" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create my family account" }));
+
+    expect(await screen.findByTestId("recovery-code")).toHaveTextContent(
+      "mango-river-lamp-tiger-42"
+    );
+    fireEvent.click(screen.getByLabelText("I have saved it"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continue to family dashboard" })
+    );
 
     expect(await screen.findByText("Rohith's family")).toBeInTheDocument();
     assertAllMutationsUseJson(

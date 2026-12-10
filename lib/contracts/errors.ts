@@ -12,6 +12,7 @@ export const ApiErrorCodeSchema = z.enum([
   "unsafe_guide",
   "not_configured",
   "bad_request",
+  "conflict",
 ]);
 
 export const ApiErrorSchema = z.object({

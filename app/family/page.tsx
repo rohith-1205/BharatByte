@@ -1,5 +1,7 @@
 /**
- * Family dashboard page (/family) for sons and daughters to set up their family,
+ * Family dashboard page (/family) for sons and daughters. Shows log in / create account
+ * when signed out, the one-time recovery code card, an Account menu, and a "secure your
+ * family" banner for older families without a login. Once in, they set up their family,
  * manage parent profiles, pair an elder's phone via QR or word code, revoke, or delete.
  * A "teach" alert's "Teach this" button opens the teach screen prefilled with the
  * elder's request; approving that guide marks the alert as seen.
@@ -28,18 +30,21 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { AccountMenu } from "@/components/family/AccountMenu";
 import { AlertsSection } from "@/components/family/AlertsSection";
 import { ElderPhoneControl } from "@/components/family/ElderPhoneControl";
 import { FamilyContactsCard } from "@/components/family/FamilyContactsCard";
 import { GuidePreviewModal } from "@/components/family/GuidePreviewModal";
+import { FamilyLogin } from "@/components/family/FamilyLogin";
 import { PairingScreen } from "@/components/family/PairingScreen";
+import { RecoveryCodeCard } from "@/components/family/RecoveryCodeCard";
+import { SetLoginBanner } from "@/components/family/SetLoginBanner";
 import { TeachTaskModal } from "@/components/family/TeachTaskModal";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
 import type { AlertView } from "@/lib/contracts";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import {
   addFamilyElder,
-  createFamily,
   deleteFamilyElder,
   getFamilyAlerts,
   getFamilyContacts,
@@ -181,10 +186,8 @@ function playSoftAlertChime(): void {
 export default function FamilyPage() {
   const [pageState, setPageState] = useState<FamilyPageState>({ view: "loading" });
 
-  // Setup state
-  const [familyNameInput, setFamilyNameInput] = useState("");
-  const [setupError, setSetupError] = useState<string | null>(null);
-  const [creatingFamily, setCreatingFamily] = useState(false);
+  // Recovery code to show ONCE after signup, set-login or recovery (never stored).
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
 
   // Add-parent modal state
   const [addOpen, setAddOpen] = useState(false);
@@ -361,7 +364,6 @@ export default function FamilyPage() {
   // True while any family action is waiting on the server (drives the slow notice).
   const familyActionBusy =
     pageState.view === "loading" ||
-    creatingFamily ||
     addingParent ||
     actionBusy ||
     busyAlertId !== null;
@@ -459,29 +461,15 @@ export default function FamilyPage() {
     });
   }
 
-  async function handleCreateFamily(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = familyNameInput.trim();
-    if (trimmed.length < 1 || trimmed.length > 60) {
-      setSetupError("Enter a family name between 1 and 60 characters.");
-      return;
-    }
-
-    setCreatingFamily(true);
-    setSetupError(null);
-    const res = await createFamily(trimmed);
-    setCreatingFamily(false);
-
-    if (!res.ok) {
-      if (res.status === 503 || res.code === "not_configured") {
-        setPageState({ view: "not_configured" });
-        return;
-      }
-      setSetupError(res.message);
-      return;
-    }
-
-    await loadDashboard();
+  /** After signing out (or being signed out): forget family data and show the login. */
+  function handleSignedOut() {
+    setAlerts([]);
+    setContacts([]);
+    setGuidesByElder({});
+    guidesLoadedForKeyRef.current = "";
+    knownAlertIdsRef.current = new Set();
+    alertsSeededRef.current = false;
+    setPageState({ view: "setup" });
   }
 
   async function handleAddParent(e: React.FormEvent) {
@@ -595,57 +583,13 @@ export default function FamilyPage() {
         )}
 
         {pageState.view === "setup" && (
-          <motion.section
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-3xl border-2 border-[#2B3A8F]/20 bg-white p-6 shadow-md sm:p-8"
-          >
-            <form onSubmit={handleCreateFamily} className="space-y-5">
-              <h1 className="text-[28px] leading-tight font-extrabold text-[#2B3A8F]">
-                Set up your family
-              </h1>
-              <p className="text-[18px] text-[#3B4256]">
-                Create a space so you can connect your parent&apos;s phone in
-                seconds with a QR or 3-word code.
-              </p>
-
-              <div>
-                <label
-                  htmlFor="family-name-input"
-                  className="mb-2 block text-[20px] font-extrabold text-[#1A1F36]"
-                >
-                  Family name
-                </label>
-                <input
-                  id="family-name-input"
-                  type="text"
-                  maxLength={60}
-                  value={familyNameInput}
-                  onChange={(e) => setFamilyNameInput(e.target.value)}
-                  placeholder="e.g. Rohith's family"
-                  className="min-h-[56px] w-full rounded-2xl border-2 border-[#2B3A8F]/30 bg-[#FFF8EE] px-4 text-[20px] font-semibold focus:border-[#2B3A8F] focus:outline-none"
-                />
-              </div>
-
-              {setupError && (
-                <p
-                  role="alert"
-                  className="rounded-xl bg-[#D7263D]/10 px-4 py-2 text-[18px] font-bold text-[#D7263D]"
-                >
-                  {setupError}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={creatingFamily}
-                className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F28C28] px-6 py-3 text-[22px] font-extrabold text-[#1A1F36] shadow-md transition hover:bg-[#e17e1d] disabled:opacity-60"
-              >
-                <Check className="h-6 w-6" aria-hidden="true" />
-                <span>{creatingFamily ? "Creating..." : "Create"}</span>
-              </button>
-            </form>
-          </motion.section>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+            <FamilyLogin
+              onLoggedIn={() => void loadDashboard()}
+              onRecoveryCode={setRecoveryCode}
+              onNotConfigured={() => setPageState({ view: "not_configured" })}
+            />
+          </motion.div>
         )}
 
         {pageState.view === "dashboard" && (
@@ -654,14 +598,29 @@ export default function FamilyPage() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-5"
           >
+            {pageState.data.account && !pageState.data.account.hasLogin && (
+              <SetLoginBanner onRecoveryCode={setRecoveryCode} />
+            )}
+
             <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-[#2B3A8F]/15 bg-white p-6 shadow-sm">
-              <div>
-                <p className="text-[14px] font-bold tracking-wide text-[#0E9F8E] uppercase">
-                  Family Dashboard
-                </p>
-                <h1 className="text-[28px] leading-tight font-extrabold text-[#2B3A8F]">
-                  {pageState.data.family.name}
-                </h1>
+              <div className="flex w-full flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-[14px] font-bold tracking-wide text-[#0E9F8E] uppercase">
+                    Family Dashboard
+                  </p>
+                  <h1 className="text-[28px] leading-tight font-extrabold text-[#2B3A8F]">
+                    {pageState.data.family.name}
+                  </h1>
+                  {pageState.data.account?.email && (
+                    <p className="text-[16px] font-semibold text-[#475569]">
+                      {pageState.data.account.email}
+                    </p>
+                  )}
+                </div>
+                <AccountMenu
+                  hasLogin={pageState.data.account?.hasLogin ?? false}
+                  onSignedOut={handleSignedOut}
+                />
               </div>
 
               <button
@@ -1239,6 +1198,15 @@ export default function FamilyPage() {
           appName={previewTarget.app}
           familyName={pageState.data.family.name}
           onClose={() => setPreviewTarget(null)}
+        />
+      )}
+      {recoveryCode && (
+        <RecoveryCodeCard
+          code={recoveryCode}
+          onContinue={() => {
+            setRecoveryCode(null);
+            void loadDashboard();
+          }}
         />
       )}
     </main>

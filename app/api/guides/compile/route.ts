@@ -22,7 +22,7 @@ import {
 import { compileGuideFromRules, splitSteps } from "@/lib/guides/compileRules";
 import { guideLint } from "@/lib/guides/guideLint";
 import { UuidSchema } from "@/lib/guides/serverHelpers";
-import { getFamily } from "@/lib/security/auth";
+import { requireFamilySession } from "@/lib/security/familySession";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 import { checkRateLimit } from "@/lib/security/rateLimit";
@@ -63,10 +63,9 @@ export async function POST(request: Request) {
     return apiError("not_configured", "Family features need a database.", 503);
   }
 
-  const family = await getFamily(request, db);
-  if (!family) {
-    return apiError("unauthorized", "Family session required.", 401);
-  }
+  const auth = await requireFamilySession(request, db);
+  if (!auth.ok) return auth.response;
+  const family = auth.family;
 
   const rl = checkRateLimit(`guides_compile:${family.id}`, 10, 60_000);
   if (!rl.allowed) {

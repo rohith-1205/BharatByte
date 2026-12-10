@@ -111,11 +111,12 @@ describe("Section B acceptance checks", () => {
         expect.anything()
       );
     });
+    // Wait for the first Hindi step itself; speak() may fire before it renders.
     expect(
-      screen.getByText(uberBookRideGuide.steps[0].instruction_text.hi)
+      await screen.findByText(uberBookRideGuide.steps[0].instruction_text.hi)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(uberBookRideGuide.steps[0].instruction_text.en)
+      await screen.findByText(uberBookRideGuide.steps[0].instruction_text.en)
     ).toBeInTheDocument();
   });
 

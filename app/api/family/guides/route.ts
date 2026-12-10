@@ -6,7 +6,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { elders, familyGuides, guideVersions } from "@/lib/db/schema";
 import { UuidSchema } from "@/lib/guides/serverHelpers";
-import { getFamily } from "@/lib/security/auth";
+import { requireFamilySession } from "@/lib/security/familySession";
 import { apiError, json } from "@/lib/security/http";
 
 export const runtime = "nodejs";
@@ -17,10 +17,9 @@ export async function GET(request: Request) {
     return apiError("not_configured", "Family features need a database.", 503);
   }
 
-  const family = await getFamily(request, db);
-  if (!family) {
-    return apiError("unauthorized", "Family session required.", 401);
-  }
+  const auth = await requireFamilySession(request, db);
+  if (!auth.ok) return auth.response;
+  const family = auth.family;
 
   const url = new URL(request.url);
   const elderIdParam = url.searchParams.get("elderId");

@@ -1,12 +1,14 @@
 /**
  * Cookie helpers for BharatByte family (bb_family) and elder (bb_elder) sessions.
- * All session cookies are HttpOnly, Secure, SameSite=Lax, Path=/, with 180-day lifetime.
+ * All session cookies are HttpOnly, Secure, SameSite=Lax, Path=/. The family cookie holds a
+ * login-session token and lasts 30 days; the elder phone cookie lasts 180 days.
  */
 import type { NextResponse } from "next/server";
 
 export const FAMILY_COOKIE_NAME = "bb_family";
 export const ELDER_COOKIE_NAME = "bb_elder";
 export const SESSION_COOKIE_MAX_AGE_SECONDS = 180 * 24 * 60 * 60;
+export const FAMILY_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 const BASE_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -15,11 +17,11 @@ const BASE_COOKIE_OPTIONS = {
   path: "/",
 };
 
-/** Sets the signed/opaque family session cookie on the response. */
-export function setFamilyCookie(response: NextResponse, rawKey: string): void {
-  response.cookies.set(FAMILY_COOKIE_NAME, rawKey, {
+/** Sets the family login-session token cookie (30 days) on the response. */
+export function setFamilyCookie(response: NextResponse, sessionToken: string): void {
+  response.cookies.set(FAMILY_COOKIE_NAME, sessionToken, {
     ...BASE_COOKIE_OPTIONS,
-    maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
+    maxAge: FAMILY_COOKIE_MAX_AGE_SECONDS,
   });
 }
 

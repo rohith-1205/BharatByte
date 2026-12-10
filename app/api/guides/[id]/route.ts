@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { familyGuides } from "@/lib/db/schema";
 import { findOwnedGuide } from "@/lib/guides/serverHelpers";
-import { getFamily } from "@/lib/security/auth";
+import { requireFamilySession } from "@/lib/security/familySession";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 
@@ -27,10 +27,9 @@ export async function DELETE(
     return apiError("not_configured", "Family features need a database.", 503);
   }
 
-  const family = await getFamily(request, db);
-  if (!family) {
-    return apiError("unauthorized", "Family session required.", 401);
-  }
+  const auth = await requireFamilySession(request, db);
+  if (!auth.ok) return auth.response;
+  const family = auth.family;
 
   const { id } = await context.params;
   const existing = await findOwnedGuide(db, family.id, id);
