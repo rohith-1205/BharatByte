@@ -29,7 +29,6 @@ import {
 } from "@/lib/messages";
 import { findBlackoutBoxes } from "@/lib/screen/blackout";
 import {
-  buildSafeScreenWords,
   detectScreenGuide,
   getGuideAppDisplayName,
   isPaymentTargetWord,
@@ -41,6 +40,8 @@ import {
   readScreenshot,
   type OcrDetectedWord,
 } from "@/lib/screen/ocr";
+import { buildScreenLines, type ScreenLine } from "@/lib/screen/screenLines";
+import { getWordBbox } from "@/lib/screen/types";
 import { speak } from "@/lib/speech";
 import type { Guide, Lang } from "@/lib/types";
 
@@ -240,7 +241,7 @@ export function ScreenHelp({
     "current" | "next" | "neither"
   >("current");
   const [detectedWords, setDetectedWords] = useState<OcrDetectedWord[]>([]);
-  const [safeScreenWords, setSafeScreenWords] = useState<string[]>([]);
+  const [screenLines, setScreenLines] = useState<ScreenLine[]>([]);
   const [detectedGuide, setDetectedGuide] = useState<Guide | null>(null);
   const [ocrMeta, setOcrMeta] = useState({ ms: 0, blackedOutCount: 0 });
   const [aiTargetWord, setAiTargetWord] = useState<string | null>(null);
@@ -315,7 +316,7 @@ export function ScreenHelp({
     setStatusNote(MESSAGES.readingYourScreen[lang]);
     setMatchResult(null);
     setDetectedWords([]);
-    setSafeScreenWords([]);
+    setScreenLines([]);
     setDetectedGuide(null);
     setAiTargetWord(null);
     setErrorMsg(null);
@@ -336,10 +337,17 @@ export function ScreenHelp({
 
         // Paint solid black over any 4-8 digit numbers before showing the canvas.
         const blackoutBoxes = findBlackoutBoxes(words);
+        const maxWordBottom = words.reduce((max, word) => {
+          const b = getWordBbox(word);
+          return Math.max(max, b.y1);
+        }, 0);
+        const imageHeight = offscreenCanvas
+          ? offscreenCanvas.height
+          : Math.max(800, maxWordBottom);
         const canvas = offscreenCanvas ?? document.createElement("canvas");
         if (!offscreenCanvas) {
           canvas.width = 400;
-          canvas.height = 800;
+          canvas.height = imageHeight;
         }
         const ctx =
           typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent)
@@ -362,10 +370,10 @@ export function ScreenHelp({
           .map((w) => w.text)
           .join(" ")
           .trim();
-        const safeWords = buildSafeScreenWords(words, blackoutBoxes);
+        const safeLines = buildScreenLines(words, blackoutBoxes, imageHeight);
 
         setDetectedWords(words);
-        setSafeScreenWords(safeWords);
+        setScreenLines(safeLines);
         setJoinedText(ocrJoined);
         setOcrMeta({ ms, blackedOutCount: blackoutBoxes.length });
 
@@ -513,10 +521,20 @@ export function ScreenHelp({
 
       setSpokenText(answer.replyText);
       setEnglishText(null);
-      setAiTargetWord(answer.targetWord);
+      setAiTargetWord(answer.targetText);
 
-      if (answer.targetWord) {
-        const aiFind = findTarget(detectedWords, [answer.targetWord]);
+      if (answer.targetText) {
+        let aiFind = findTarget(detectedWords, [answer.targetText]);
+        // If OCR split a ₹ price token (e.g. "Pay" and "₹205"), retry without the price.
+        if (aiFind.status !== "found" && answer.targetText.includes("₹")) {
+          const withoutPrice = answer.targetText
+            .replace(/₹\s*[\d,]+(?:\.\d+)?/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+          if (withoutPrice) {
+            aiFind = findTarget(detectedWords, [withoutPrice]);
+          }
+        }
         setMatchResult({
           status: aiFind.status,
           box: aiFind.box,
@@ -608,7 +626,7 @@ export function ScreenHelp({
 
           <ScreenAskCard
             lang={lang}
-            screenWords={safeScreenWords}
+            screenLines={screenLines}
             appName={
               detectedGuide ? getGuideAppDisplayName(detectedGuide) : null
             }
@@ -839,7 +857,7 @@ export function ScreenHelp({
             <ScreenAskCard
               compactActiveGuide
               lang={activeGuideLang}
-              screenWords={safeScreenWords}
+              screenLines={screenLines}
               appName={getGuideAppDisplayName(activeGuide)}
               llmAvailable={llmAvailable}
               sarvamAvailable={sarvamAvailable}

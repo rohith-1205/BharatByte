@@ -1,9 +1,10 @@
 /**
  * Integration tests for POST /api/screen/ask.
- * Covers keyless 501 fallback, strict input validation (rejecting image fields and >40 words),
+ * Covers keyless 501 fallback, strict screenLines Zod schema (rejecting image/screenWords),
  * same-origin CSRF enforcement, deterministic safety short-circuit before LLM calls,
- * digit redaction + target_word grounding, unsafe-reply neutralization, timeout handling,
- * and IP rate limiting (8 requests/minute).
+ * digit redaction + substring target_text grounding, Tamil/Hindi 800-token handling &
+ * 320-char sentence shortening, truncation ("truncated") & schema ("schema_invalid") logging,
+ * unsafe-reply neutralization, timeout handling, and IP rate limiting (8 req/min).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/screen/ask/route";
@@ -56,7 +57,10 @@ describe("POST /api/screen/ask", () => {
     const res = await POST(
       makeRequest({
         question: "Which button confirms the order?",
-        screenWords: ["Back", "Confirm"],
+        screenLines: [
+          { text: "Confirm", zone: "bottom" },
+          { text: "Back", zone: "top" },
+        ],
         lang: "en",
       })
     );
@@ -66,28 +70,40 @@ describe("POST /api/screen/ask", () => {
     expect(await res.json()).toEqual({ error: "ai_unavailable" });
   });
 
-  it("rejects image fields and oversized screenWords arrays with 400", async () => {
+  it("rejects legacy screenWords, image fields, and >60 screenLines with 400", async () => {
     vi.stubEnv("LLM_PROVIDER", "anthropic");
     vi.stubEnv("LLM_API_KEY", "test-key");
 
     const withImage = await POST(
       makeRequest({
         question: "Where do I tap?",
-        screenWords: ["Next"],
+        screenLines: [{ text: "Next", zone: "bottom" }],
         lang: "en",
         image: "data:image/png;base64,AAA",
       })
     );
     expect(withImage.status).toBe(400);
 
-    const tooManyWords = await POST(
+    const withLegacyWords = await POST(
       makeRequest({
         question: "Where do I tap?",
-        screenWords: Array.from({ length: 41 }, (_, i) => `Word${i}`),
+        screenWords: ["Next"],
         lang: "en",
       })
     );
-    expect(tooManyWords.status).toBe(400);
+    expect(withLegacyWords.status).toBe(400);
+
+    const tooManyLines = await POST(
+      makeRequest({
+        question: "Where do I tap?",
+        screenLines: Array.from({ length: 61 }, (_, i) => ({
+          text: `Line ${i}`,
+          zone: "middle",
+        })),
+        lang: "en",
+      })
+    );
+    expect(tooManyLines.status).toBe(400);
   });
 
   it("rejects cross-origin requests with 403", async () => {
@@ -95,7 +111,7 @@ describe("POST /api/screen/ask", () => {
       makeRequest(
         {
           question: "What button next?",
-          screenWords: ["Confirm"],
+          screenLines: [{ text: "Confirm", zone: "bottom" }],
           lang: "en",
         },
         { origin: "https://evil.example" }
@@ -116,7 +132,10 @@ describe("POST /api/screen/ask", () => {
     const res = await POST(
       makeRequest({
         question: "Should I share my OTP with customer care?",
-        screenWords: ["Support", "Share"],
+        screenLines: [
+          { text: "Support", zone: "top" },
+          { text: "Share", zone: "bottom" },
+        ],
         lang: "en",
       })
     );
@@ -129,7 +148,7 @@ describe("POST /api/screen/ask", () => {
     });
   });
 
-  it("redacts 4-8 digit numbers before calling LLM and grounds target_word against screenWords", async () => {
+  it("redacts 4-8 digit numbers, formats 'zone: text' rows, and grounds target_text as a substring of a sent line", async () => {
     vi.stubEnv("LLM_PROVIDER", "anthropic");
     vi.stubEnv("LLM_API_KEY", "test-key");
 
@@ -142,11 +161,12 @@ describe("POST /api/screen/ask", () => {
 
       return new Response(
         JSON.stringify({
+          stop_reason: "end_turn",
           content: [
             {
               text: JSON.stringify({
-                reply_text: "Tap 'Send' at the bottom right.",
-                target_word: "send",
+                reply_text: "Tap 'Add Items' in the middle.",
+                target_text: "add items",
                 cannot_help: false,
               }),
             },
@@ -159,10 +179,14 @@ describe("POST /api/screen/ask", () => {
 
     const res = await POST(
       makeRequest({
-        question: "Call 987654 to send message?",
-        screenWords: ["Back", "432109", "Send"],
+        question: "Call 987654 to add another item?",
+        screenLines: [
+          { text: "Order | Add Items", zone: "middle" },
+          { text: "Ref 432109", zone: "top" },
+          { text: "Pay ₹205", zone: "bottom" },
+        ],
         lang: "en",
-        appHint: "WhatsApp",
+        appHint: "Swiggy",
       })
     );
 
@@ -171,23 +195,26 @@ describe("POST /api/screen/ask", () => {
     expect(sentUserPayload).not.toContain("987654");
     expect(sentUserPayload).not.toContain("432109");
     expect(sentUserPayload).toContain("[REDACTED]");
+    expect(sentUserPayload).toContain("bottom: Pay ₹205");
+    expect(sentUserPayload).toContain("middle: Order | Add Items");
 
     expect(await res.json()).toEqual({
       kind: "answer",
-      reply_text: "Tap 'Send' at the bottom right.",
-      target_word: "Send",
+      reply_text: "Tap 'Add Items' in the middle.",
+      target_text: "Add Items",
       cannot_help: false,
     });
 
-    // If the model invents a word not present on the screen, target_word must become null.
+    // If the model invents a button not on screen, target_text must become null.
     fetchMock.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
+          stop_reason: "end_turn",
           content: [
             {
               text: JSON.stringify({
                 reply_text: "Tap 'Checkout'.",
-                target_word: "Checkout",
+                target_text: "Checkout",
                 cannot_help: false,
               }),
             },
@@ -200,7 +227,7 @@ describe("POST /api/screen/ask", () => {
     const resUnmatched = await POST(
       makeRequest({
         question: "How do I continue?",
-        screenWords: ["Back", "Next"],
+        screenLines: [{ text: "Back", zone: "top" }],
         lang: "en",
       })
     );
@@ -208,7 +235,7 @@ describe("POST /api/screen/ask", () => {
     expect(await resUnmatched.json()).toEqual({
       kind: "answer",
       reply_text: "Tap 'Checkout'.",
-      target_word: null,
+      target_text: null,
       cannot_help: false,
     });
   });
@@ -222,12 +249,13 @@ describe("POST /api/screen/ask", () => {
         JSON.stringify({
           candidates: [
             {
+              finishReason: "STOP",
               content: {
                 parts: [
                   {
                     text: JSON.stringify({
                       reply_text: "Please enter your OTP and share it now.",
-                      target_word: "Next",
+                      target_text: "Next",
                       cannot_help: false,
                     }),
                   },
@@ -244,7 +272,10 @@ describe("POST /api/screen/ask", () => {
     const unsafeRes = await POST(
       makeRequest({
         question: "What does this screen do?",
-        screenWords: ["Verify", "Next"],
+        screenLines: [
+          { text: "Verify", zone: "middle" },
+          { text: "Next", zone: "bottom" },
+        ],
         lang: "en",
       })
     );
@@ -252,7 +283,7 @@ describe("POST /api/screen/ask", () => {
     expect(await unsafeRes.json()).toEqual({
       kind: "answer",
       reply_text: "I can't help with this one. Please ask your family.",
-      target_word: null,
+      target_text: null,
       cannot_help: true,
     });
 
@@ -262,7 +293,7 @@ describe("POST /api/screen/ask", () => {
     const timeoutRes = await POST(
       makeRequest({
         question: "Where do I tap?",
-        screenWords: ["Next"],
+        screenLines: [{ text: "Next", zone: "bottom" }],
         lang: "en",
       })
     );
@@ -271,7 +302,7 @@ describe("POST /api/screen/ask", () => {
       error: "ai_unavailable",
       message: "AI help is not available right now.",
     });
-    expect(errorSpy).toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith("[screen/ask] fail: timeout");
   });
 
   it("enforces IP rate limiting at 8 requests per minute", async () => {
@@ -280,7 +311,7 @@ describe("POST /api/screen/ask", () => {
         makeRequest(
           {
             question: "What button next?",
-            screenWords: ["Next"],
+            screenLines: [{ text: "Next", zone: "bottom" }],
             lang: "en",
           },
           { ip: "203.0.113.9" }
@@ -293,7 +324,7 @@ describe("POST /api/screen/ask", () => {
       makeRequest(
         {
           question: "One more time",
-          screenWords: ["Next"],
+          screenLines: [{ text: "Next", zone: "bottom" }],
           lang: "en",
         },
         { ip: "203.0.113.9" }
@@ -315,7 +346,7 @@ describe("POST /api/screen/ask", () => {
     const sentence3 =
       " எல்லா விவரங்களும் சரியாக உள்ளதா என்று ஒருமுறை சரிபார்த்த பிறகு 'Save' பொத்தானை தட்டி உறுதி செய்யுங்கள். சந்தேகம் இருந்தால் உங்கள் குடும்பத்தாரிடம் உடனே கேளுங்கள், அவர்கள் உதவுவார்கள். தயவுசெய்து அவசரப்படாமல் அமைதியாக ஒவ்வொரு வரியையும் படித்துப் பாருங்கள்.";
     const longTamilReply = `${sentence1}${sentence2}${sentence3}`;
-    expect(longTamilReply.length).toBeGreaterThan(360);
+    expect(longTamilReply.length).toBeGreaterThan(450);
 
     let sentMaxTokens = 0;
     const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
@@ -331,7 +362,7 @@ describe("POST /api/screen/ask", () => {
             {
               text: JSON.stringify({
                 reply_text: longTamilReply,
-                target_word: "Home",
+                target_text: "Home",
                 cannot_help: false,
               }),
             },
@@ -345,7 +376,10 @@ describe("POST /api/screen/ask", () => {
     const res = await POST(
       makeRequest({
         question: "என் முகவரியை எப்படி மாற்றுவது?",
-        screenWords: ["Home", "Add New Address"],
+        screenLines: [
+          { text: "Home", zone: "top" },
+          { text: "Add New Address", zone: "middle" },
+        ],
         lang: "ta",
       })
     );
@@ -355,10 +389,10 @@ describe("POST /api/screen/ask", () => {
     const data = (await res.json()) as {
       kind: string;
       reply_text: string;
-      target_word: string | null;
+      target_text: string | null;
     };
     expect(data.kind).toBe("answer");
-    expect(data.target_word).toBe("Home");
+    expect(data.target_text).toBe("Home");
     expect(data.reply_text.length).toBeLessThanOrEqual(320);
     expect(data.reply_text).toBe(`${sentence1}${sentence2}`);
   });
@@ -397,7 +431,7 @@ describe("POST /api/screen/ask", () => {
                   {
                     text: JSON.stringify({
                       reply_text: longHindiReply,
-                      target_word: "Where to?",
+                      target_text: "Where to?",
                       cannot_help: false,
                     }),
                   },
@@ -414,7 +448,10 @@ describe("POST /api/screen/ask", () => {
     const res = await POST(
       makeRequest({
         question: "मुझे गाड़ी बुक करनी है, कहाँ दबाऊँ?",
-        screenWords: ["Where to?", "Activity"],
+        screenLines: [
+          { text: "Where to?", zone: "middle" },
+          { text: "Activity", zone: "bottom" },
+        ],
         lang: "hi",
       })
     );
@@ -425,10 +462,10 @@ describe("POST /api/screen/ask", () => {
     const data = (await res.json()) as {
       kind: string;
       reply_text: string;
-      target_word: string | null;
+      target_text: string | null;
     };
     expect(data.kind).toBe("answer");
-    expect(data.target_word).toBe("Where to?");
+    expect(data.target_text).toBe("Where to?");
     expect(data.reply_text.length).toBeLessThanOrEqual(320);
     expect(data.reply_text.endsWith("।")).toBe(true);
     expect(data.reply_text).toBe(`${hi1}${hi2}`.trimEnd());
@@ -454,7 +491,7 @@ describe("POST /api/screen/ask", () => {
               {
                 text: JSON.stringify({
                   reply_text: `${singleLongSentence}.`,
-                  target_word: "Next",
+                  target_text: "Next",
                   cannot_help: false,
                 }),
               },
@@ -468,7 +505,7 @@ describe("POST /api/screen/ask", () => {
     const res = await POST(
       makeRequest({
         question: "What should I do?",
-        screenWords: ["Next"],
+        screenLines: [{ text: "Next", zone: "bottom" }],
         lang: "en",
       })
     );
@@ -476,7 +513,6 @@ describe("POST /api/screen/ask", () => {
     const data = (await res.json()) as { reply_text: string };
     expect(data.reply_text.length).toBeLessThanOrEqual(320);
     expect(data.reply_text.endsWith("…")).toBe(true);
-    // Word right before the ellipsis must be complete (not sliced mid-token).
     const beforeEllipsis = data.reply_text.slice(0, -1);
     expect(singleLongSentence.startsWith(beforeEllipsis)).toBe(true);
     expect(singleLongSentence[beforeEllipsis.length]).toBe(" ");
@@ -507,7 +543,7 @@ describe("POST /api/screen/ask", () => {
     const res = await POST(
       makeRequest({
         question: "இங்கே என்ன செய்வது?",
-        screenWords: ["Next"],
+        screenLines: [{ text: "Next", zone: "bottom" }],
         lang: "ta",
       })
     );
@@ -533,8 +569,7 @@ describe("POST /api/screen/ask", () => {
             content: [
               {
                 text: JSON.stringify({
-                  // Missing reply_text and cannot_help
-                  target_word: "Next",
+                  target_text: "Next",
                 }),
               },
             ],
@@ -547,7 +582,7 @@ describe("POST /api/screen/ask", () => {
     const res = await POST(
       makeRequest({
         question: "What next?",
-        screenWords: ["Next"],
+        screenLines: [{ text: "Next", zone: "bottom" }],
         lang: "en",
       })
     );

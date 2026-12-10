@@ -34,6 +34,7 @@ import { loadPrefs } from "@/lib/prefs";
 import { redact } from "@/lib/redact";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
 import { askAboutScreen } from "@/lib/screen/askClient";
+import type { ScreenLine, ScreenZone } from "@/lib/screen/screenLines";
 import { isRecognitionSupported, listenOnce, speak } from "@/lib/speech";
 import { stopAllAudio } from "@/lib/stopAll";
 import { prepareTeachRequestText } from "@/lib/teachRequest";
@@ -41,13 +42,13 @@ import type { Lang } from "@/lib/types";
 
 export interface ScreenAiAnswer {
   replyText: string;
-  targetWord: string | null;
+  targetText: string | null;
   cannotHelp: boolean;
 }
 
 export interface ScreenAskCardProps {
   lang: Lang;
-  screenWords: string[];
+  screenLines: ScreenLine[];
   appName?: string | null;
   llmAvailable: boolean;
   sarvamAvailable: boolean;
@@ -64,7 +65,7 @@ type AskPhase = "idle" | "ai_preview" | "ai_sending" | "ai_done" | "ai_error";
 
 export function ScreenAskCard({
   lang,
-  screenWords,
+  screenLines,
   appName = null,
   llmAvailable,
   sarvamAvailable,
@@ -160,7 +161,7 @@ export function ScreenAskCard({
     setPhase("ai_sending");
     const outcome = await askAboutScreen({
       question,
-      screenWords,
+      screenLines,
       appName,
       lang,
     });
@@ -181,7 +182,7 @@ export function ScreenAskCard({
     setPhase("ai_done");
     onAiAnswer?.({
       replyText: outcome.replyText,
-      targetWord: outcome.targetWord,
+      targetText: outcome.targetText,
       cannotHelp: outcome.cannotHelp,
     });
   }
@@ -248,7 +249,7 @@ export function ScreenAskCard({
           <AiPreviewBox
             lang={lang}
             question={question}
-            screenWords={screenWords}
+            screenLines={screenLines}
             sending={phase === "ai_sending"}
             onSend={() => void handleSendToAi()}
             onCancel={() => setPhase("idle")}
@@ -412,7 +413,7 @@ export function ScreenAskCard({
             <AiPreviewBox
               lang={lang}
               question={question}
-              screenWords={screenWords}
+              screenLines={screenLines}
               sending={phase === "ai_sending"}
               onSend={() => void handleSendToAi()}
               onCancel={() => setPhase("idle")}
@@ -458,10 +459,22 @@ export function ScreenAskCard({
   );
 }
 
+const ZONE_BADGE_STYLES: Record<ScreenZone, string> = {
+  top: "bg-[#EEF0FF] text-[#2B3A8F]",
+  middle: "bg-[#F1F5F9] text-[#334155]",
+  bottom: "bg-[#E6FBF7] text-[#065E53]",
+};
+
+function getZoneLabel(zone: ScreenZone, lang: Lang): string {
+  if (zone === "top") return MESSAGES.zoneTop[lang];
+  if (zone === "bottom") return MESSAGES.zoneBottom[lang];
+  return MESSAGES.zoneMiddle[lang];
+}
+
 interface AiPreviewBoxProps {
   lang: Lang;
   question: string;
-  screenWords: string[];
+  screenLines: ScreenLine[];
   sending: boolean;
   onSend: () => void;
   onCancel: () => void;
@@ -470,7 +483,7 @@ interface AiPreviewBoxProps {
 function AiPreviewBox({
   lang,
   question,
-  screenWords,
+  screenLines,
   sending,
   onSend,
   onCancel,
@@ -489,14 +502,33 @@ function AiPreviewBox({
       </div>
 
       <div className="rounded-xl border border-[#2B3A8F]/20 bg-white px-4 py-3">
-        <p className="mb-1 text-[16px] font-bold uppercase tracking-wide text-[#475569]">
+        <p className="mb-2 text-[16px] font-bold uppercase tracking-wide text-[#475569]">
           {MESSAGES.sendWordsLabel[lang]}
         </p>
-        <p className="text-[18px] font-medium text-[#1A1F36] break-words">
-          {screenWords.length > 0
-            ? screenWords.join(" · ")
-            : MESSAGES.screenWordsNone[lang]}
-        </p>
+        {screenLines.length > 0 ? (
+          <ul
+            aria-label={MESSAGES.sendWordsLabel[lang]}
+            className="max-h-56 space-y-1.5 overflow-y-auto pr-1"
+          >
+            {screenLines.map((line, idx) => (
+              <li
+                key={`${line.zone}-${idx}-${line.text}`}
+                className="flex items-start gap-2 rounded-lg bg-[#FFF8EE]/70 px-2.5 py-1.5 text-[18px] font-medium text-[#1A1F36]"
+              >
+                <span
+                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[13px] font-extrabold ${ZONE_BADGE_STYLES[line.zone]}`}
+                >
+                  {getZoneLabel(line.zone, lang)}
+                </span>
+                <span className="break-words">{line.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[18px] font-medium text-[#475569]">
+            {MESSAGES.screenWordsNone[lang]}
+          </p>
+        )}
       </div>
 
       <SlowActionNotice busy={sending} lang={lang} />

@@ -22,15 +22,25 @@ const SCREEN_ASK_RATE_LIMIT = 8;
 const SCREEN_ASK_WINDOW_MS = 60_000;
 const SAFE_FALLBACK_REPLY = "I can't help with this one. Please ask your family.";
 
-// Grounded elder-assistant system prompt; returns only JSON with reply_text, target_word, cannot_help.
+// Grounded elder-assistant system prompt; returns only JSON with reply_text, target_text, cannot_help.
 const SCREEN_ASK_SYSTEM_PROMPT =
-  "You help an elderly Indian person use a phone app. You get their question and the list of words visible on their screen. Answer in the requested language (en, ta = simple Tamil, hi = simple Hindi) in at most 2 short, warm sentences. Keep reply_text under 200 characters. Use simple, everyday words. Keep English button names in quotes exactly as on screen. Name at most ONE button to tap next as target_word, copied exactly from the screen words, or null. Never ask for or mention OTP, PIN, password, CVV or bank details. Never tell them to install an app, share their screen, or send money to a person. If the screen is not enough to help, set cannot_help true and suggest asking family.\nReturn ONLY JSON: {reply_text, target_word, cannot_help}.";
+  "You help an elderly Indian person use a phone app. Answer in the requested language (en, ta = simple Tamil, hi = simple Hindi) in at most 2 short, warm sentences. Keep reply_text under 200 characters. Use simple, everyday words. " +
+  "You get the lines of text on the screen, each with its zone (top, middle, bottom). Find the ONE button that does what they asked. Buttons are usually short lines; payment and checkout buttons are usually at the bottom. Say where it is in simple words ('the green button at the bottom that says \"Pay ₹205\"'). Lines like 'quantity: − 1 +' are quantity buttons: tell them to tap + to add one more or − to remove one. 'Customize' changes an item's options. '[address hidden]' is the delivery address. Only say you cannot see it if no line fits. " +
+  "Keep English button names in quotes exactly as on screen. Copy target_text from ONE line on the screen (either the whole line or a part of it, like \"Pay ₹205\" or \"Add Items\"), or null. Never ask for or mention OTP, PIN, password, CVV or bank details. Never tell them to install an app, share their screen, or send money to a person. If unsafe or the screen is not enough to help, set cannot_help true and suggest asking family.\n" +
+  "Return ONLY JSON: {reply_text, target_text, cannot_help}.";
 
-// Strict schema rejects any unexpected fields (for example an "image" field).
+const ScreenLineInputSchema = z
+  .object({
+    text: z.string().trim().min(1).max(60),
+    zone: z.enum(["top", "middle", "bottom"]),
+  })
+  .strict();
+
+// Strict schema rejects any unexpected fields (for example an "image" or "screenWords" field).
 const ScreenAskRequestSchema = z
   .object({
     question: z.string().trim().min(1).max(200),
-    screenWords: z.array(z.string().trim().min(1).max(40)).max(40),
+    screenLines: z.array(ScreenLineInputSchema).max(60),
     lang: z.enum(["en", "ta", "hi"]),
     appHint: z.string().trim().min(1).max(30).optional(),
   })
@@ -39,9 +49,32 @@ const ScreenAskRequestSchema = z
 const ScreenAskOutputSchema = z.object({
   // Allow up to 800 chars from the model, then trim cleanly to 320 chars after safety checks.
   reply_text: z.string().trim().min(1).max(800),
-  target_word: z.string().trim().min(1).max(60).nullable(),
+  target_text: z.string().trim().min(1).max(60).nullable(),
   cannot_help: z.boolean(),
 });
+
+/**
+ * Keeps target_text only when it is a case-insensitive substring of one sent line
+ * (preserving the line's exact casing), otherwise returns null.
+ */
+function groundTargetText(
+  requestedTarget: string | null,
+  safeLines: readonly { text: string }[]
+): string | null {
+  if (!requestedTarget) return null;
+  const needle = requestedTarget.trim();
+  if (!needle) return null;
+  const needleLower = needle.toLowerCase();
+
+  for (const line of safeLines) {
+    const idx = line.text.toLowerCase().indexOf(needleLower);
+    if (idx !== -1) {
+      const slice = line.text.slice(idx, idx + needle.length);
+      return slice.toLowerCase() === needleLower ? slice : needle;
+    }
+  }
+  return null;
+}
 
 /**
  * Shortens a reply to at most maxLen characters without breaking words:
@@ -109,18 +142,23 @@ export async function POST(request: Request) {
     return apiError("bad_request", "Invalid screen question request.", 400);
   }
 
-  // Re-redact user question and visible words before safety check or optional LLM call.
+  // Re-redact user question and visible lines before safety check or optional LLM call.
   const safeQuestion = redact(parsedReq.data.question).slice(0, 200);
-  const safeWords = parsedReq.data.screenWords
-    .map((word) => redact(word).trim().slice(0, 40))
-    .filter((word) => word.length > 0)
-    .slice(0, 40);
+  const safeLines = parsedReq.data.screenLines
+    .map((line) => ({
+      text: redact(line.text).replace(/\s+/g, " ").trim().slice(0, 60),
+      zone: line.zone,
+    }))
+    .filter((line) => line.text.length > 0)
+    .slice(0, 60);
   const safeAppHint = parsedReq.data.appHint
     ? redact(parsedReq.data.appHint).slice(0, 30)
     : undefined;
 
   // Safety always runs deterministically in code before any AI call.
-  const safety = checkSafety(`${safeQuestion} ${safeWords.join(" ")}`);
+  const safety = checkSafety(
+    `${safeQuestion} ${safeLines.map((line) => line.text).join(" ")}`
+  );
   if (safety.risky) {
     return json({ kind: "safety", reason: safety.reason }, 200);
   }
@@ -134,7 +172,7 @@ export async function POST(request: Request) {
       system: SCREEN_ASK_SYSTEM_PROMPT,
       user: JSON.stringify({
         question: safeQuestion,
-        screenWords: safeWords,
+        lines: safeLines.map((line) => `${line.zone}: ${line.text}`),
         lang: parsedReq.data.lang,
         ...(safeAppHint ? { appHint: safeAppHint } : {}),
       }),
@@ -159,7 +197,7 @@ export async function POST(request: Request) {
         {
           kind: "answer",
           reply_text: SAFE_FALLBACK_REPLY,
-          target_word: null,
+          target_text: null,
           cannot_help: true,
         },
         200
@@ -171,19 +209,17 @@ export async function POST(request: Request) {
       SCREEN_ASK_MAX_DISPLAY_CHARS
     );
 
-    // Server-side grounding: target_word must match one of the sent screenWords (case-insensitive).
-    const requestedTarget = parsedReply.data.target_word;
-    const groundedTarget = requestedTarget
-      ? (safeWords.find(
-          (word) => word.toLowerCase() === requestedTarget.toLowerCase()
-        ) ?? null)
-      : null;
+    // Server-side grounding: target_text must be a substring of one sent line (case-insensitive).
+    const groundedTarget = groundTargetText(
+      parsedReply.data.target_text,
+      safeLines
+    );
 
     return json(
       {
         kind: "answer",
         reply_text: displayReply,
-        target_word: groundedTarget,
+        target_text: groundedTarget,
         cannot_help: parsedReply.data.cannot_help,
       },
       200

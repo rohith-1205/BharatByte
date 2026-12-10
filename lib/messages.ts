@@ -254,9 +254,24 @@ export const MESSAGES = {
     hi: "मैं आपका सवाल और स्क्रीन के शब्द भेजूँगा। तस्वीर नहीं भेजूँगा।",
   },
   sendWordsLabel: {
-    en: "Words on screen",
-    ta: "திரையில் உள்ள சொற்கள்",
-    hi: "स्क्रीन पर शब्द",
+    en: "WORDS ON SCREEN",
+    ta: "திரையில் உள்ள வரிகள்",
+    hi: "स्क्रीन पर पंक्तियाँ",
+  },
+  zoneTop: {
+    en: "Top",
+    ta: "மேல்",
+    hi: "ऊपर",
+  },
+  zoneMiddle: {
+    en: "Middle",
+    ta: "நடு",
+    hi: "बीच",
+  },
+  zoneBottom: {
+    en: "Bottom",
+    ta: "கீழ்",
+    hi: "नीचे",
   },
   aiHelpUnavailable: {
     en: "AI help is not available right now.",

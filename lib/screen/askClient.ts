@@ -1,11 +1,12 @@
 /**
  * Client helper for POST /api/screen/ask.
- * Sends ONLY the redacted question, sanitized screen words (no coordinates, no image),
- * optional appName, and language, and maps server outcomes cleanly for ScreenHelp.
+ * Sends ONLY the redacted question, prioritized screenLines (text + zone, never coordinates or images),
+ * optional appHint, and language, and maps server outcomes cleanly for ScreenHelp.
  */
 import { z } from "zod";
 import { fetchJson } from "@/lib/net";
 import type { SafetyReason } from "@/lib/safety";
+import type { ScreenLine } from "@/lib/screen/screenLines";
 import type { Lang } from "@/lib/types";
 
 const ScreenAskClientResponseSchema = z.discriminatedUnion("kind", [
@@ -16,7 +17,7 @@ const ScreenAskClientResponseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("answer"),
     reply_text: z.string(),
-    target_word: z.string().nullable(),
+    target_text: z.string().nullable(),
     cannot_help: z.boolean(),
   }),
 ]);
@@ -26,14 +27,14 @@ export type AskScreenOutcome =
   | {
       kind: "answer";
       replyText: string;
-      targetWord: string | null;
+      targetText: string | null;
       cannotHelp: boolean;
     }
   | { kind: "unavailable" };
 
 export interface AskScreenRequestInput {
   question: string;
-  screenWords: string[];
+  screenLines: ScreenLine[];
   appName?: string | null;
   lang: Lang;
 }
@@ -50,7 +51,7 @@ export async function askAboutScreen(
     const trimmedAppHint = input.appName?.trim().slice(0, 30);
     const payload = {
       question: input.question.trim().slice(0, 200),
-      screenWords: input.screenWords,
+      screenLines: input.screenLines,
       lang: input.lang,
       ...(trimmedAppHint ? { appHint: trimmedAppHint } : {}),
     };
@@ -77,7 +78,7 @@ export async function askAboutScreen(
     return {
       kind: "answer",
       replyText: parsed.data.reply_text,
-      targetWord: parsed.data.target_word,
+      targetText: parsed.data.target_text,
       cannotHelp: parsed.data.cannot_help,
     };
   } catch {
