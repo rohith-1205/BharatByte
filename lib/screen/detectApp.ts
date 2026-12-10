@@ -6,8 +6,11 @@
  *    and caps the shared word list to 40 short deduplicated strings.
  *  - isPaymentTargetWord: flags payment-related buttons for extra caution.
  */
+import type { GuideStepV2 } from "@/lib/contracts/guide";
 import { APP_DISPLAY_NAMES } from "@/lib/messages";
+import { normalize } from "@/lib/normalize";
 import { redact } from "@/lib/redact";
+import { findTarget } from "@/lib/screen/findTarget";
 import { getWordBbox, type OcrBox, type OcrWord } from "@/lib/screen/types";
 import type { Guide } from "@/lib/types";
 
@@ -18,83 +21,97 @@ const DIGIT_SENSITIVE_PATTERN = /^\d{4,8}$/;
 const PAYMENT_TARGET_PATTERN =
   /pay|payment|transfer|send money|upi|place order/i;
 
-function normalizeText(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
 function boxesOverlap(a: OcrBox, b: OcrBox): boolean {
   const noOverlap =
     a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0;
   return !noOverlap;
 }
 
-/**
- * Counts how many distinct keywords, target words, or the app name for a guide
- * appear inside the OCR screen text.
- */
-function scoreGuideAgainstScreen(joinedLower: string, guide: Guide): number {
-  const seen = new Set<string>();
-  let score = 0;
-
-  const appLower = normalizeText(guide.app_name || guide.app_id);
-  if (appLower && joinedLower.includes(appLower)) {
-    seen.add(`app:${appLower}`);
-    score += 1;
-  }
-
-  for (const step of guide.steps) {
-    for (const kw of step.expected_screen_keywords) {
-      const needle = normalizeText(kw);
-      if (needle.length < 2 || seen.has(needle)) continue;
-      if (joinedLower.includes(needle)) {
-        seen.add(needle);
-        score += 1;
-      }
-    }
-    for (const targetWord of step.target_words ?? []) {
-      const needle = normalizeText(targetWord);
-      if (needle.length < 2 || seen.has(needle)) continue;
-      if (joinedLower.includes(needle)) {
-        seen.add(needle);
-        score += 1;
-      }
-    }
-  }
-
-  return score;
+export interface DetectedScreenGuide {
+  guide: Guide;
+  stepIndex: number;
 }
 
 /**
- * Picks a clearly matching guide from OCR words (requires >= 2 distinct keyword
- * hits and a strict lead over the runner-up so ambiguous screens never guess).
+ * Counts how many distinct normalized expected_screen_keywords from a step appear
+ * inside the normalized OCR text.
+ */
+function countDistinctStepKeywords(
+  normalizedOcr: string,
+  keywords: readonly string[]
+): number {
+  const uniqueKeywords = new Set<string>();
+  for (const kw of keywords) {
+    const normKw = normalize(kw);
+    if (normKw.length >= 2) {
+      uniqueKeywords.add(normKw);
+    }
+  }
+
+  let hits = 0;
+  for (const kw of uniqueKeywords) {
+    if (normalizedOcr.includes(kw)) {
+      hits += 1;
+    }
+  }
+  return hits;
+}
+
+/**
+ * Suggests a guide + starting step ONLY when the screenshot genuinely matches one
+ * of that guide's step screens: requires >= 2 distinct expected_screen_keywords on
+ * the SAME step AND that step's target_words found on screen (status === "found").
+ * Generic app names alone (e.g. "Swiggy", "Home" on a cart screen) never trigger it.
  */
 export function detectScreenGuide(
   words: readonly OcrWord[],
   guides: readonly Guide[]
-): Guide | null {
-  const joinedLower = normalizeText(words.map((w) => w.text).join(" "));
-  if (!joinedLower) return null;
+): DetectedScreenGuide | null {
+  const normalizedOcr = normalize(words.map((w) => w.text).join(" "));
+  if (!normalizedOcr) return null;
 
-  let bestGuide: Guide | null = null;
+  let bestMatch: DetectedScreenGuide | null = null;
   let bestScore = 0;
-  let runnerUpScore = 0;
+  let tiedDifferentGuide = false;
 
   for (const guide of guides) {
-    const score = scoreGuideAgainstScreen(joinedLower, guide);
-    if (score > bestScore) {
-      runnerUpScore = bestScore;
-      bestScore = score;
-      bestGuide = guide;
-    } else if (score > runnerUpScore) {
-      runnerUpScore = score;
+    let bestStepForGuide: DetectedScreenGuide | null = null;
+    let bestStepScore = 0;
+
+    for (let stepIndex = 0; stepIndex < guide.steps.length; stepIndex += 1) {
+      const step = guide.steps[stepIndex];
+      const keywords = step.expected_screen_keywords ?? [];
+      const hits = countDistinctStepKeywords(normalizedOcr, keywords);
+      if (hits < 2) continue;
+
+      const targetWords = (step as GuideStepV2).target_words ?? [];
+      if (targetWords.length === 0) continue;
+
+      const targetFind = findTarget(words, targetWords);
+      if (targetFind.status !== "found") continue;
+
+      if (hits > bestStepScore) {
+        bestStepScore = hits;
+        bestStepForGuide = { guide, stepIndex };
+      }
+    }
+
+    if (!bestStepForGuide) continue;
+
+    if (bestStepScore > bestScore) {
+      bestScore = bestStepScore;
+      bestMatch = bestStepForGuide;
+      tiedDifferentGuide = false;
+    } else if (bestStepScore === bestScore) {
+      tiedDifferentGuide = true;
     }
   }
 
-  if (!bestGuide || bestScore < 2 || bestScore === runnerUpScore) {
+  if (!bestMatch || tiedDifferentGuide) {
     return null;
   }
 
-  return bestGuide;
+  return bestMatch;
 }
 
 /**

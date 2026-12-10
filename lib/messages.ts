@@ -483,19 +483,60 @@ export function formatScreenConfirmReply(
 }
 
 /**
- * Formats the auto-detected app suggestion shown on /screen when OCR words
- * clearly match one of the available guides.
+ * Formats the step-aware screen suggestion shown on /screen when OCR matches a
+ * guide step screen + target button before any question is asked.
  */
-export function formatScreenGuideSuggestion(
+export function formatScreenStepSuggestion(
   lang: Lang,
+  screen: ScreenName,
   appName: string,
   taskTitle: string
 ): string {
+  const stepScreenName = SCREEN_NAMES[screen]?.[lang] ?? SCREEN_NAMES.real_app[lang];
   if (lang === "ta") {
-    return `இது ${appName} போலத் தெரிகிறது. ${taskTitle}?`;
+    return `இது ${appName}-இன் ${stepScreenName} போலத் தெரிகிறது. இங்கிருந்து '${taskTitle}' தொடரவா?`;
   }
   if (lang === "hi") {
-    return `यह ${appName} जैसा लग रहा है। ${taskTitle}?`;
+    return `यह ${appName} की ${stepScreenName} जैसी लग रही है। यहीं से '${taskTitle}' आगे बढ़ाएँ?`;
   }
-  return `This looks like ${appName}. ${taskTitle}?`;
+  return `This looks like the ${stepScreenName} in ${appName}. Continue '${taskTitle}' from here?`;
+}
+
+/**
+ * Formats the card shown when a family-taught guide matches the elder's question.
+ */
+export function formatFamilyTaughtGuide(lang: Lang, cleanTitle: string): string {
+  if (lang === "ta") {
+    return `உங்கள் குடும்பம் இதைச் சொல்லிக் கொடுத்தது: ${cleanTitle}`;
+  }
+  if (lang === "hi") {
+    return `आपके परिवार ने यह सिखाया है: ${cleanTitle}`;
+  }
+  return `Your family taught you this: ${cleanTitle}`;
+}
+
+/**
+ * Formats the card shown when an official guide matches the elder's question.
+ */
+export function formatOfficialMatchGuide(lang: Lang, cleanTitle: string): string {
+  if (lang === "ta") {
+    return `இதற்கு என்னிடம் வழிகாட்டி உள்ளது: ${cleanTitle}`;
+  }
+  if (lang === "hi") {
+    return `मेरे पास इसके लिए एक गाइड है: ${cleanTitle}`;
+  }
+  return `I have a guide for this: ${cleanTitle}`;
+}
+
+/**
+ * Formats the collapsed toggle label listing all available guides at the bottom.
+ */
+export function formatSeeAllGuides(lang: Lang, count: number): string {
+  if (lang === "ta") {
+    return `அனைத்து வழிகாட்டிகளும் (${count})`;
+  }
+  if (lang === "hi") {
+    return `सभी गाइड देखें (${count})`;
+  }
+  return `See all guides (${count})`;
 }

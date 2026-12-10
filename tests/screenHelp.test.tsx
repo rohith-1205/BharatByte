@@ -3,7 +3,7 @@
  * automatic step synchronization via screen keywords, guide selection, and strict no-upload privacy.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const ocrMocks = vi.hoisted(() => ({
   MAX_SCREENSHOT_SIDE: 2400,
@@ -320,11 +320,11 @@ describe("ScreenHelp", () => {
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
   });
 
-  it("runs OCR, renders Ask about this screen, and shows the 3 guide buttons when there is no active guide", async () => {
+  it("runs OCR, renders Ask about this screen, and keeps all guides collapsed behind 'See all guides (3)' until tapped", async () => {
     ocrMocks.readScreenshot.mockResolvedValue({
       words: [
         { text: "123456", confidence: 90, box: { x: 10, y: 10, width: 60, height: 24 } },
-        { text: "Unknown", confidence: 88, box: { x: 20, y: 80, width: 80, height: 24 } },
+        { text: "Unknown", confidence: 88, box: { x: 20, y: 140, width: 80, height: 24 } },
       ],
       ms: 210,
     });
@@ -347,9 +347,15 @@ describe("ScreenHelp", () => {
     expect(
       screen.getByText(/1 sensitive number hidden/)
     ).toBeInTheDocument();
+
+    const seeAllBtn = screen.getByRole("button", { name: "See all guides (3)" });
+    expect(seeAllBtn).toHaveAttribute("aria-expanded", "false");
     expect(
-      screen.getByText("Which task do you need help with?")
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Change Swiggy Delivery Address" })
+    ).toBeNull();
+
+    fireEvent.click(seeAllBtn);
+    expect(seeAllBtn).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.getByRole("button", { name: "Change Swiggy Delivery Address" })
     ).toBeInTheDocument();

@@ -1610,29 +1610,33 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
               llmAvailable={llmConnected}
               sarvamAvailable={sarvamConnected}
               paired={paired}
-              onSelectGuide={(guideId) => {
+              onSelectGuide={(guideId, startStepIndex = 0) => {
                 const selected = getGuideById(guideId);
                 if (!selected) return;
                 const guideLang =
                   selected.source === "family" && selected.languages?.[0]
                     ? selected.languages[0]
                     : engineState.lang;
-                const firstStep = selected.steps[0];
+                const clamped = Math.max(
+                  0,
+                  Math.min(startStepIndex, selected.steps.length - 1)
+                );
+                const startStep = selected.steps[clamped] ?? selected.steps[0];
                 setEngineState((prev) => ({
                   ...prev,
                   lang: guideLang,
                   mode: "guiding",
                   guideId: selected.guide_id,
-                  stepIndex: 0,
+                  stepIndex: clamped,
                   failCount: 0,
                   mismatchCount: 0,
                 }));
-                setUiScreen(firstStep.screen);
-                setHighlightTarget(firstStep.target);
-                setDisplayText(firstStep.instruction_text[guideLang]);
+                setUiScreen(startStep.screen);
+                setHighlightTarget(startStep.target);
+                setDisplayText(startStep.instruction_text[guideLang]);
                 setDisplayEnglishText(
                   guideLang !== "en"
-                    ? firstStep.instruction_text.en
+                    ? startStep.instruction_text.en
                     : null
                 );
                 setSheetOpen(true);

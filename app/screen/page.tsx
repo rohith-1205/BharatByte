@@ -201,14 +201,17 @@ function ScreenPageContent() {
             llmAvailable={llmAvailable}
             sarvamAvailable={sarvamAvailable}
             paired={paired}
-            onSelectGuide={(guideId) => {
+            onSelectGuide={(guideId, startStepIndex = 0) => {
               const selected = getGuideById(guideId) ?? null;
+              const clamped = selected
+                ? Math.max(0, Math.min(startStepIndex, selected.steps.length - 1))
+                : 0;
               setActiveGuide(selected);
-              setStepIndex(0);
+              setStepIndex(clamped);
               if (selected) {
                 saveActiveGuide({
                   guideId: selected.guide_id,
-                  stepIndex: 0,
+                  stepIndex: clamped,
                   lang,
                 });
               }

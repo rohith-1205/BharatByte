@@ -15,10 +15,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Check,
+  GraduationCap,
   Keyboard,
   Link2,
   MessageSquare,
   Mic,
+  Play,
   Send,
   Sparkles,
   Square,
@@ -29,11 +31,21 @@ import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
-import { formatSafetyReply, MESSAGES } from "@/lib/messages";
+import {
+  cleanGuideTitle,
+  suggestGuideForQuestion,
+} from "@/lib/guides/suggestForQuestion";
+import {
+  formatFamilyTaughtGuide,
+  formatOfficialMatchGuide,
+  formatSafetyReply,
+  MESSAGES,
+} from "@/lib/messages";
 import { loadPrefs } from "@/lib/prefs";
 import { redact } from "@/lib/redact";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
 import { askAboutScreen } from "@/lib/screen/askClient";
+import { getGuideAppDisplayName } from "@/lib/screen/detectApp";
 import type { ScreenLine, ScreenZone } from "@/lib/screen/screenLines";
 import { isRecognitionSupported, listenOnce, speak } from "@/lib/speech";
 import { stopAllAudio } from "@/lib/stopAll";
@@ -59,6 +71,8 @@ export interface ScreenAskCardProps {
   compactActiveGuide?: boolean;
   onAiAnswer?: (answer: ScreenAiAnswer) => void;
   onTellWhatYouSee?: () => void;
+  onSelectGuide?: (guideId: string, stepIndex?: number) => void;
+  onQuestionStateChange?: (hasQuestion: boolean) => void;
 }
 
 type AskPhase = "idle" | "ai_preview" | "ai_sending" | "ai_done" | "ai_error";
@@ -74,6 +88,8 @@ export function ScreenAskCard({
   compactActiveGuide = false,
   onAiAnswer,
   onTellWhatYouSee,
+  onSelectGuide,
+  onQuestionStateChange,
 }: ScreenAskCardProps) {
   const [question, setQuestion] = useState(
     initialQuestion ? redact(initialQuestion).slice(0, 150) : ""
@@ -102,6 +118,7 @@ export function ScreenAskCard({
       setSafetyReason(safety.reason);
       setQuestion("");
       setPhase("idle");
+      onQuestionStateChange?.(false);
       void speak(formatSafetyReply(lang, safety.reason), lang).catch(() => {});
       return;
     }
@@ -110,6 +127,7 @@ export function ScreenAskCard({
     setQuestion(safeText);
     setPhase("idle");
     setAiReply(null);
+    onQuestionStateChange?.(true);
   }
 
   async function handleMicTap() {
@@ -189,6 +207,10 @@ export function ScreenAskCard({
 
   const familyPromptRaw = appName ? `On ${appName}: ${question}` : question;
   const teachRequest = question ? prepareTeachRequestText(familyPromptRaw) : null;
+  const questionGuide =
+    question && !safetyReason && !compactActiveGuide
+      ? suggestGuideForQuestion(question, lang)
+      : null;
 
   if (showWhatsappHandoff) {
     const prefs = loadPrefs();
@@ -375,12 +397,67 @@ export function ScreenAskCard({
         </form>
       )}
 
-      {/* Question captured -> offer AI + Family options */}
+      {/* Question captured -> optional matching guide card + AI / Family options */}
       {question && !safetyReason && (
         <div className="space-y-4">
           <div className="rounded-2xl border-2 border-[#2B3A8F]/20 bg-[#FFF8EE] px-4 py-3">
             <p className="text-[22px] font-bold text-[#1A1F36]">{question}</p>
           </div>
+
+          {questionGuide && (() => {
+            const rawTitle =
+              questionGuide.title[lang] || questionGuide.title.en || "";
+            const cleanedTitle = cleanGuideTitle(rawTitle);
+            const isFamily = questionGuide.source === "family";
+            return (
+              <div
+                data-testid="question-guide-suggestion"
+                className={`space-y-3 rounded-2xl border-2 p-4 shadow-sm ${
+                  isFamily
+                    ? "border-[#0E9F8E] bg-[#E6FBF7]"
+                    : "border-[#2B3A8F]/30 bg-[#EEF0FF]"
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    {isFamily ? (
+                      <GraduationCap
+                        className="mt-0.5 h-6 w-6 shrink-0 text-[#0E9F8E]"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Sparkles
+                        className="mt-0.5 h-6 w-6 shrink-0 text-[#2B3A8F]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <p className="text-[20px] leading-snug font-extrabold text-[#1A1F36]">
+                      {isFamily
+                        ? formatFamilyTaughtGuide(lang, cleanedTitle)
+                        : formatOfficialMatchGuide(lang, cleanedTitle)}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-white px-3 py-0.5 text-[14px] font-bold text-[#2B3A8F]">
+                    {getGuideAppDisplayName(questionGuide)}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onSelectGuide?.(questionGuide.guide_id, 0)}
+                  aria-label={`${MESSAGES.startGuideBtn[lang]} ${cleanedTitle}`}
+                  className={`flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[20px] font-extrabold shadow-sm transition ${
+                    isFamily
+                      ? "bg-[#0E9F8E] text-[#062B27] hover:brightness-95"
+                      : "bg-[#2B3A8F] text-white hover:brightness-110"
+                  }`}
+                >
+                  <Play className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  <span>{MESSAGES.startGuideBtn[lang]}</span>
+                </button>
+              </div>
+            );
+          })()}
 
           {phase === "ai_done" && aiReply && (
             <div className="rounded-2xl border-2 border-[#0E9F8E] bg-[#E6FBF7] p-4">

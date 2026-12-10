@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  ChevronDown,
   MessageSquare,
   Play,
   RotateCcw,
@@ -22,9 +23,10 @@ import { ScreenAskCard, type ScreenAiAnswer } from "@/components/ScreenAskCard";
 import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
 import { getMe } from "@/lib/elderClient";
 import { getAllGuides } from "@/lib/guides";
+import { cleanGuideTitle } from "@/lib/guides/suggestForQuestion";
 import {
-  formatScreenGuideSuggestion,
-  GUIDE_CHOICE_LABELS,
+  formatScreenStepSuggestion,
+  formatSeeAllGuides,
   MESSAGES,
 } from "@/lib/messages";
 import { findBlackoutBoxes } from "@/lib/screen/blackout";
@@ -32,6 +34,7 @@ import {
   detectScreenGuide,
   getGuideAppDisplayName,
   isPaymentTargetWord,
+  type DetectedScreenGuide,
 } from "@/lib/screen/detectApp";
 import { findTarget } from "@/lib/screen/findTarget";
 import { matchStepScreen } from "@/lib/screen/matchStepScreen";
@@ -54,7 +57,7 @@ export interface ScreenHelpProps {
   llmAvailable?: boolean;
   sarvamAvailable?: boolean;
   paired?: boolean;
-  onSelectGuide?: (guideId: string) => void;
+  onSelectGuide?: (guideId: string, stepIndex?: number) => void;
   onStepSynced?: (newStepIndex: number) => void;
   onNotSure?: (syncedStepIndex: number, joinedOcrText: string) => void;
   onDone?: (syncedStepIndex: number) => void;
@@ -242,7 +245,10 @@ export function ScreenHelp({
   >("current");
   const [detectedWords, setDetectedWords] = useState<OcrDetectedWord[]>([]);
   const [screenLines, setScreenLines] = useState<ScreenLine[]>([]);
-  const [detectedGuide, setDetectedGuide] = useState<Guide | null>(null);
+  const [detectedMatch, setDetectedMatch] =
+    useState<DetectedScreenGuide | null>(null);
+  const [hasCapturedQuestion, setHasCapturedQuestion] = useState(false);
+  const [allGuidesOpen, setAllGuidesOpen] = useState(false);
   const [ocrMeta, setOcrMeta] = useState({ ms: 0, blackedOutCount: 0 });
   const [aiTargetWord, setAiTargetWord] = useState<string | null>(null);
   const [joinedText, setJoinedText] = useState("");
@@ -317,7 +323,9 @@ export function ScreenHelp({
     setMatchResult(null);
     setDetectedWords([]);
     setScreenLines([]);
-    setDetectedGuide(null);
+    setDetectedMatch(null);
+    setHasCapturedQuestion(false);
+    setAllGuidesOpen(false);
     setAiTargetWord(null);
     setErrorMsg(null);
     preparedCanvasRef.current = null;
@@ -377,10 +385,10 @@ export function ScreenHelp({
         setJoinedText(ocrJoined);
         setOcrMeta({ ms, blackedOutCount: blackoutBoxes.length });
 
-        // Idle mode: show the blacked-out screenshot + guide suggestion + "Ask about this screen".
+        // Idle mode: show the blacked-out screenshot + step-aware suggestion (if any) + "Ask about this screen".
         if (!guide) {
           const suggested = detectScreenGuide(words, getAllGuides());
-          setDetectedGuide(suggested);
+          setDetectedMatch(suggested);
           setMatchResult({
             status: words.length === 0 ? "no_text" : "not_found",
             confidence: 0,
@@ -561,9 +569,6 @@ export function ScreenHelp({
   const hasRing = matchResult?.status === "found" && Boolean(matchResult.box);
   const showPaymentWarning = isPaymentTargetWord(aiTargetWord);
   const allGuides = getAllGuides();
-  const remainingGuides = detectedGuide
-    ? allGuides.filter((g) => g.guide_id !== detectedGuide.guide_id)
-    : allGuides;
   const activeStep = activeGuide
     ? activeGuide.steps[syncedStepIndex] ?? activeGuide.steps[0]
     : null;
@@ -628,7 +633,7 @@ export function ScreenHelp({
             lang={lang}
             screenLines={screenLines}
             appName={
-              detectedGuide ? getGuideAppDisplayName(detectedGuide) : null
+              detectedMatch ? getGuideAppDisplayName(detectedMatch.guide) : null
             }
             llmAvailable={llmAvailable}
             sarvamAvailable={sarvamAvailable}
@@ -637,76 +642,98 @@ export function ScreenHelp({
             onTellWhatYouSee={() =>
               onTellWhatYouSee?.(syncedStepIndex, joinedText)
             }
+            onSelectGuide={onSelectGuide}
+            onQuestionStateChange={setHasCapturedQuestion}
           />
 
-          {/* Auto-detected guide suggestion + compact chips for any remaining guides */}
-          <div className="space-y-3 rounded-2xl border-2 border-[#2B3A8F]/15 bg-white p-5 shadow-sm">
-            {detectedGuide ? (
-              <div className="space-y-3 rounded-2xl border-2 border-[#0E9F8E] bg-[#E6FBF7] p-4">
-                <p className="text-[22px] leading-snug font-extrabold text-[#1A1F36]">
-                  {formatScreenGuideSuggestion(
-                    lang,
-                    getGuideAppDisplayName(detectedGuide),
-                    detectedGuide.title[lang]
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onSelectGuide?.(detectedGuide.guide_id)}
-                  aria-label={`${MESSAGES.startGuideBtn[lang]} ${detectedGuide.title[lang]}`}
-                  className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-[#0E9F8E] px-5 py-3 text-[20px] font-extrabold text-[#062B27] shadow-sm transition hover:brightness-95"
-                >
-                  <Play className="h-6 w-6 shrink-0" aria-hidden="true" />
-                  <span>{MESSAGES.startGuideBtn[lang]}</span>
-                </button>
-              </div>
-            ) : (
-              <>
-                <h2 className="text-[24px] leading-snug font-extrabold text-[#2B3A8F]">
-                  {MESSAGES.whichTaskPrompt[lang]}
-                </h2>
-                {lang !== "en" && (
-                  <p className="text-[18px] font-medium text-[#475569]">
-                    {MESSAGES.whichTaskPrompt.en}
-                  </p>
+          {/* Before any question: show ONLY the matched step-screen suggestion if detectScreenGuide found one. */}
+          {!hasCapturedQuestion && detectedMatch && (
+            <div
+              data-testid="screen-step-suggestion"
+              className="space-y-3 rounded-2xl border-2 border-[#0E9F8E] bg-[#E6FBF7] p-4 shadow-sm"
+            >
+              <p className="text-[22px] leading-snug font-extrabold text-[#1A1F36]">
+                {formatScreenStepSuggestion(
+                  lang,
+                  detectedMatch.guide.steps[detectedMatch.stepIndex]?.screen ??
+                    "real_app",
+                  getGuideAppDisplayName(detectedMatch.guide),
+                  cleanGuideTitle(
+                    detectedMatch.guide.title[lang] ||
+                      detectedMatch.guide.title.en
+                  )
                 )}
-              </>
-            )}
-
-            {detectedGuide && remainingGuides.length > 0 && (
-              <p className="text-[20px] font-bold text-[#2B3A8F]">
-                {MESSAGES.orChooseTaskPrompt[lang]}
               </p>
-            )}
-
-            <div className="space-y-3">
-              {remainingGuides.map((guide) => {
-                const label =
-                  GUIDE_CHOICE_LABELS[guide.guide_id]?.[lang] ??
-                  guide.title[lang];
-                return (
-                  <button
-                    key={guide.guide_id}
-                    type="button"
-                    onClick={() => onSelectGuide?.(guide.guide_id)}
-                    aria-label={guide.title[lang]}
-                    className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#2B3A8F] bg-white px-5 py-3 text-left text-[20px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
-                  >
-                    <span className="inline-flex items-center gap-3">
-                      <Sparkles
-                        className="h-6 w-6 shrink-0 text-[#F28C28]"
-                        aria-hidden="true"
-                      />
-                      <span>{guide.title[lang]}</span>
-                    </span>
-                    <span className="text-sm font-bold text-[#0E9F8E]">
-                      {label !== guide.title[lang] ? "" : MESSAGES.startGuideBtn[lang]}
-                    </span>
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={() =>
+                  onSelectGuide?.(
+                    detectedMatch.guide.guide_id,
+                    detectedMatch.stepIndex
+                  )
+                }
+                aria-label={`${MESSAGES.startGuideBtn[lang]} ${cleanGuideTitle(
+                  detectedMatch.guide.title[lang] ||
+                    detectedMatch.guide.title.en
+                )}`}
+                className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-[#0E9F8E] px-5 py-3 text-[20px] font-extrabold text-[#062B27] shadow-sm transition hover:brightness-95"
+              >
+                <Play className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>{MESSAGES.startGuideBtn[lang]}</span>
+              </button>
             </div>
-          </div>
+          )}
+
+          {/* Collapsed by default at the very bottom: "See all guides (N)" */}
+          {allGuides.length > 0 && (
+            <div className="pt-1">
+              <button
+                type="button"
+                aria-expanded={allGuidesOpen}
+                aria-label={formatSeeAllGuides(lang, allGuides.length)}
+                onClick={() => setAllGuidesOpen((prev) => !prev)}
+                className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 text-[18px] font-bold text-[#2B3A8F] underline-offset-4 hover:bg-[#2B3A8F]/5 hover:underline"
+              >
+                <ChevronDown
+                  className={`h-5 w-5 shrink-0 transition-transform ${
+                    allGuidesOpen ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{formatSeeAllGuides(lang, allGuides.length)}</span>
+              </button>
+
+              {allGuidesOpen && (
+                <div className="mt-3 space-y-3 rounded-2xl border-2 border-[#2B3A8F]/15 bg-white p-4 shadow-sm">
+                  {allGuides.map((guide) => {
+                    const displayTitle = cleanGuideTitle(
+                      guide.title[lang] || guide.title.en
+                    );
+                    return (
+                      <button
+                        key={guide.guide_id}
+                        type="button"
+                        onClick={() => onSelectGuide?.(guide.guide_id, 0)}
+                        aria-label={displayTitle}
+                        className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#2B3A8F] bg-white px-5 py-3 text-left text-[20px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+                      >
+                        <span className="inline-flex items-center gap-3">
+                          <Sparkles
+                            className="h-6 w-6 shrink-0 text-[#F28C28]"
+                            aria-hidden="true"
+                          />
+                          <span>{displayTitle}</span>
+                        </span>
+                        <span className="text-sm font-bold text-[#0E9F8E]">
+                          {MESSAGES.startGuideBtn[lang]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {showDebugWords && (
             <details

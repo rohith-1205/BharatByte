@@ -1,20 +1,20 @@
 /**
  * UI tests for the generic "Ask about this screen" flow inside ScreenHelp:
- *  - Runs local OCR first on idle screenshots, blacks out 4-8 digit numbers,
- *    and shows "Ask about this screen" alongside guide choices.
- *  - Auto-detects Uber / Swiggy screenshots from OCR words and starts that guide.
- *  - Shows a scrollable line-by-line WORDS ON SCREEN preview with zone badges before
- *    sending { question, screenLines, lang } to /api/screen/ask (never images/addresses).
+ *  - Step-aware screen suggestions (Swiggy CART does not suggest address guide;
+ *    Swiggy "Select your location" suggests continuing at step_02).
+ *  - Question-based suggestions (family-taught guide with stripped "On <App>:"/"?" title
+ *    and app badge; unrelated question hides screen suggestion and keeps "See all guides (N)" collapsed).
+ *  - Scrollable WORDS ON SCREEN preview with zone badges before calling /api/screen/ask.
  *  - Gates "Ask BharatByte AI" on llmAvailable and "Ask my family" on paired.
- *  - For a Swiggy cart fixture with target_text "Pay ₹205", rings the button and shows
- *    the payment caution note.
- *  - Offers "Ask BharatByte AI" pre-filled with simple_text on active-guide fallback.
+ *  - Swiggy cart fixture with target_text "Pay ₹205" rings button + shows payment note.
+ *  - Active-guide fallback offers pre-filled "Ask BharatByte AI".
  */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ScreenHelp } from "@/components/ScreenHelp";
-import { getGuideById } from "@/lib/guides";
+import type { GuideV2 } from "@/lib/contracts/guide";
+import { getGuideById, setFamilyGuides } from "@/lib/guides";
 import type { ScreenLine } from "@/lib/screen/screenLines";
 
 const ocrMocks = vi.hoisted(() => ({
@@ -40,30 +40,91 @@ vi.mock("@/lib/speech", () => ({
 
 const dummyBlob = new Blob(["fake-image-bytes"], { type: "image/png" });
 
+function makeFamilyPaymentGuide(): GuideV2 {
+  return {
+    app_id: "swiggy",
+    guide_id: "fam_swiggy_payment",
+    guide_version: "1.0",
+    source: "family",
+    languages: ["en"],
+    title: { en: "On Swiggy: How to make payment?" },
+    start_phrases: ["On Swiggy: How to make payment?", "make payment", "swiggy"],
+    steps: [
+      {
+        step_id: "step_01",
+        screen: "real_app",
+        target: null,
+        target_words: ["Pay ₹205"],
+        instruction_text: { en: "Tap 'Pay ₹205' at the bottom." },
+        simple_text: { en: "Tap 'Pay ₹205'." },
+        expected_screen_keywords: ["Pay"],
+        completion_signal: "user_says_done",
+        next_step: null,
+      },
+    ],
+  };
+}
+
 describe("ScreenHelp Ask-about-screen UI", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setFamilyGuides([]);
     speechMocks.speak.mockResolvedValue(undefined);
     speechMocks.isRecognitionSupported.mockReturnValue(true);
   });
 
   afterEach(() => {
     cleanup();
+    setFamilyGuides([]);
     vi.unstubAllGlobals();
   });
 
-  it("auto-detects Uber or Swiggy screenshots from OCR words and starts that guide", async () => {
-    const onSelectGuide = vi.fn();
+  it("does NOT suggest 'Change Swiggy Delivery Address' on a Swiggy cart screenshot", async () => {
     ocrMocks.readScreenshot.mockResolvedValueOnce({
       words: [
-        { text: "Plan your ride", confidence: 95, box: { x: 20, y: 120, width: 160, height: 28 } },
-        { text: "Pickup now", confidence: 92, box: { x: 20, y: 180, width: 120, height: 24 } },
-        { text: "For me", confidence: 90, box: { x: 160, y: 180, width: 80, height: 24 } },
+        { text: "Swiggy", confidence: 94, box: { x: 20, y: 120, width: 80, height: 24 } },
+        { text: "Home", confidence: 94, box: { x: 30, y: 160, width: 60, height: 24 } },
+        { text: "Add", confidence: 92, box: { x: 40, y: 460, width: 50, height: 28 } },
+        { text: "Items", confidence: 92, box: { x: 100, y: 460, width: 65, height: 28 } },
+        { text: "Pay", confidence: 94, box: { x: 40, y: 710, width: 60, height: 42 } },
+        { text: "₹205", confidence: 93, box: { x: 108, y: 710, width: 80, height: 42 } },
       ],
       ms: 190,
     });
 
-    const { rerender } = render(
+    render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={false}
+        paired={false}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    expect(screen.queryByTestId("screen-step-suggestion")).toBeNull();
+    expect(screen.queryByText(/Change Swiggy Delivery Address/)).toBeNull();
+  });
+
+  it("suggests Swiggy address guide on 'Select your location' screenshot and starts at step_02", async () => {
+    const onSelectGuide = vi.fn();
+    ocrMocks.readScreenshot.mockResolvedValueOnce({
+      words: [
+        { text: "Select", confidence: 95, box: { x: 20, y: 120, width: 70, height: 24 } },
+        { text: "your", confidence: 95, box: { x: 95, y: 120, width: 45, height: 24 } },
+        { text: "location", confidence: 95, box: { x: 145, y: 120, width: 80, height: 24 } },
+        { text: "Saved", confidence: 92, box: { x: 20, y: 200, width: 60, height: 24 } },
+        { text: "addresses", confidence: 92, box: { x: 86, y: 200, width: 95, height: 24 } },
+        { text: "Add", confidence: 93, box: { x: 30, y: 300, width: 42, height: 26 } },
+        { text: "New", confidence: 93, box: { x: 78, y: 300, width: 45, height: 26 } },
+        { text: "Address", confidence: 93, box: { x: 128, y: 300, width: 85, height: 26 } },
+      ],
+      ms: 175,
+    });
+
+    render(
       <ScreenHelp
         imageBlob={dummyBlob}
         activeGuide={null}
@@ -75,38 +136,113 @@ describe("ScreenHelp Ask-about-screen UI", () => {
       />
     );
 
-    expect(
-      await screen.findByText("This looks like Uber. Book an Uber Ride?")
-    ).toBeInTheDocument();
+    const suggestion = await screen.findByTestId("screen-step-suggestion");
+    expect(suggestion).toHaveTextContent(
+      "This looks like the saved addresses screen in Swiggy. Continue 'Change Swiggy Delivery Address' from here?"
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: "Start Book an Uber Ride" }));
-    expect(onSelectGuide).toHaveBeenCalledWith("uber_book_ride");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Start Change Swiggy Delivery Address" })
+    );
+    expect(onSelectGuide).toHaveBeenCalledWith("swiggy_change_address", 1);
+  });
+
+  it("shows family guide card 'Your family taught you this: How to make payment' when question matches and hides screen suggestion", async () => {
+    setFamilyGuides([makeFamilyPaymentGuide()]);
+    const onSelectGuide = vi.fn();
 
     ocrMocks.readScreenshot.mockResolvedValueOnce({
       words: [
-        { text: "Food", confidence: 94, box: { x: 20, y: 180, width: 60, height: 24 } },
-        { text: "Instamart", confidence: 94, box: { x: 100, y: 180, width: 90, height: 24 } },
-        { text: "Dineout", confidence: 91, box: { x: 200, y: 180, width: 80, height: 24 } },
+        { text: "Select", confidence: 95, box: { x: 20, y: 120, width: 70, height: 24 } },
+        { text: "your", confidence: 95, box: { x: 95, y: 120, width: 45, height: 24 } },
+        { text: "location", confidence: 95, box: { x: 145, y: 120, width: 80, height: 24 } },
+        { text: "Saved", confidence: 92, box: { x: 20, y: 200, width: 60, height: 24 } },
+        { text: "addresses", confidence: 92, box: { x: 86, y: 200, width: 95, height: 24 } },
+        { text: "Add", confidence: 93, box: { x: 30, y: 300, width: 42, height: 26 } },
+        { text: "New", confidence: 93, box: { x: 78, y: 300, width: 45, height: 26 } },
+        { text: "Address", confidence: 93, box: { x: 128, y: 300, width: 85, height: 26 } },
       ],
       ms: 175,
     });
 
-    rerender(
+    render(
       <ScreenHelp
-        imageBlob={new Blob(["second-image"], { type: "image/png" })}
+        imageBlob={dummyBlob}
         activeGuide={null}
         stepIndex={0}
         lang="en"
-        llmAvailable={false}
+        llmAvailable={true}
         paired={false}
         onSelectGuide={onSelectGuide}
       />
     );
 
+    expect(await screen.findByTestId("screen-step-suggestion")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+    fireEvent.change(
+      screen.getByPlaceholderText("Type what you want to do here"),
+      { target: { value: "how to make payment" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    // Screen suggestion hides once question is captured; family guide card renders above AI/Family buttons.
+    await waitFor(() => {
+      expect(screen.queryByTestId("screen-step-suggestion")).toBeNull();
+    });
+    const card = await screen.findByTestId("question-guide-suggestion");
+    expect(card).toHaveTextContent(
+      "Your family taught you this: How to make payment"
+    );
+    expect(card).toHaveTextContent("Swiggy");
+    expect(card).not.toHaveTextContent("On Swiggy:");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Start How to make payment" })
+    );
+    expect(onSelectGuide).toHaveBeenCalledWith("fam_swiggy_payment", 0);
+  });
+
+  it("shows no guide card for an unrelated question and expands 'See all guides (3)' only on tap", async () => {
+    ocrMocks.readScreenshot.mockResolvedValueOnce({
+      words: [
+        { text: "Settings", confidence: 90, box: { x: 20, y: 120, width: 90, height: 24 } },
+      ],
+      ms: 150,
+    });
+
+    render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={false}
+        paired={false}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+    fireEvent.change(
+      screen.getByPlaceholderText("Type what you want to do here"),
+      { target: { value: "How do I increase font size" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(screen.queryByTestId("question-guide-suggestion")).toBeNull();
+    expect(screen.queryByTestId("screen-step-suggestion")).toBeNull();
+
+    const seeAllBtn = screen.getByRole("button", { name: "See all guides (3)" });
+    expect(seeAllBtn).toHaveAttribute("aria-expanded", "false");
     expect(
-      await screen.findByText(
-        "This looks like Swiggy. Change Swiggy Delivery Address?"
-      )
+      screen.queryByRole("button", { name: "Book an Uber Ride" })
+    ).toBeNull();
+
+    fireEvent.click(seeAllBtn);
+    expect(seeAllBtn).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("button", { name: "Book an Uber Ride" })
     ).toBeInTheDocument();
   });
 
