@@ -9,7 +9,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, GraduationCap, Send, X } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, GraduationCap, Link2, Send, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { AlertSendFailed } from "@/components/AlertSendFailed";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
@@ -27,6 +28,7 @@ interface AskFamilyToTeachProps {
 
 /** Where the elder is in the ask-to-teach flow. */
 type Phase = "offer" | "preview" | "sending" | "sent" | "failed";
+type FailureKind = "unauthorized" | "bad_request" | "network";
 
 export function AskFamilyToTeach({
   lang,
@@ -35,11 +37,24 @@ export function AskFamilyToTeach({
 }: AskFamilyToTeachProps) {
   const label = buttonLabel ?? MESSAGES.askFamilyToTeachBtn[lang];
   const [phase, setPhase] = useState<Phase>("offer");
+  const [failureKind, setFailureKind] = useState<FailureKind>("network");
 
   async function handleSend() {
     setPhase("sending");
     const res = await sendAlert({ kind: "teach", requestText });
-    setPhase(res.ok ? "sent" : "failed");
+    if (res.ok) {
+      setPhase("sent");
+      return;
+    }
+
+    if (res.status === 401) {
+      setFailureKind("unauthorized");
+    } else if (res.status === 400) {
+      setFailureKind("bad_request");
+    } else {
+      setFailureKind("network");
+    }
+    setPhase("failed");
   }
 
   // 1) Done: calm confirmation in teal.
@@ -101,7 +116,37 @@ export function AskFamilyToTeach({
 
       <SlowActionNotice busy={isSending} lang={lang} />
 
-      {phase === "failed" && (
+      {phase === "failed" && failureKind === "unauthorized" && (
+        <div
+          role="alert"
+          className="space-y-3 rounded-2xl border-2 border-[#F28C28] bg-[#FFF2DF] p-4"
+        >
+          <p className="text-[20px] leading-snug font-bold text-[#1A1F36]">
+            {MESSAGES.teachNotConnectedError[lang]}
+          </p>
+          <Link
+            href="/connect"
+            aria-label={MESSAGES.connectAgainBtn[lang]}
+            className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[20px] font-extrabold text-white shadow"
+          >
+            <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span>{MESSAGES.connectAgainBtn[lang]}</span>
+          </Link>
+        </div>
+      )}
+
+      {phase === "failed" && failureKind === "bad_request" && (
+        <div
+          role="alert"
+          className="rounded-2xl border-2 border-[#F28C28] bg-[#FFF2DF] p-4"
+        >
+          <p className="text-[20px] leading-snug font-bold text-[#1A1F36]">
+            {MESSAGES.teachBadRequestError[lang]}
+          </p>
+        </div>
+      )}
+
+      {phase === "failed" && failureKind === "network" && (
         <AlertSendFailed
           lang={lang}
           whatsappMessage={`${MESSAGES.askFamilyToTeachBtn[lang]}: ${requestText}`}

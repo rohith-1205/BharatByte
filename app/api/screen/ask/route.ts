@@ -12,6 +12,7 @@ import { checkSafety } from "@/lib/safety";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import type { Lang } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -25,9 +26,17 @@ const SAFE_FALLBACK_REPLY = "I can't help with this one. Please ask your family.
 // Grounded elder-assistant system prompt; returns only JSON with reply_text, target_text, cannot_help.
 const SCREEN_ASK_SYSTEM_PROMPT =
   "You help an elderly Indian person use a phone app. Answer in the requested language (en, ta = simple Tamil, hi = simple Hindi) in at most 2 short, warm sentences. Keep reply_text under 200 characters. Use simple, everyday words. " +
+  "Reply in the SAME language and script as the question (lang tells you which: ta = Tamil script, hi = Hindi in Devanagari). Keep button names in English inside quotes exactly as on screen, e.g. '+ Add Items' பட்டனைத் தட்டுங்கள். " +
   "You get the lines of text on the screen, each with its zone (top, middle, bottom). Find the ONE button that does what they asked. Buttons are usually short lines; payment and checkout buttons are usually at the bottom. Say where it is in simple words ('the green button at the bottom that says \"Pay ₹205\"'). Lines like 'quantity: − 1 +' are quantity buttons: tell them to tap + to add one more or − to remove one. 'Customize' changes an item's options. '[address hidden]' is the delivery address. Only say you cannot see it if no line fits. " +
-  "Keep English button names in quotes exactly as on screen. Copy target_text from ONE line on the screen (either the whole line or a part of it, like \"Pay ₹205\" or \"Add Items\"), or null. Never ask for or mention OTP, PIN, password, CVV or bank details. Never tell them to install an app, share their screen, or send money to a person. If unsafe or the screen is not enough to help, set cannot_help true and suggest asking family.\n" +
+  "Copy target_text from ONE line on the screen (either the whole line or a part of it, like \"Pay ₹205\" or \"Add Items\"), or null. Never ask for or mention OTP, PIN, password, CVV or bank details. Never tell them to install an app, share their screen, or send money to a person. If unsafe or the screen is not enough to help, set cannot_help true and suggest asking family.\n" +
   "Return ONLY JSON: {reply_text, target_text, cannot_help}.";
+
+/** True when a non-English request got a reply missing the expected native script. */
+function needsLanguageScriptRetry(text: string, lang: Lang): boolean {
+  if (lang === "ta") return !/[\u0B80-\u0BFF]/.test(text);
+  if (lang === "hi") return !/[\u0900-\u097F]/.test(text);
+  return false;
+}
 
 const ScreenLineInputSchema = z
   .object({
@@ -167,15 +176,18 @@ export async function POST(request: Request) {
     return json({ error: "ai_unavailable" }, 501);
   }
 
+  const deadlineMs = Date.now() + SCREEN_ASK_TIMEOUT_MS;
+  const userPayloadJson = JSON.stringify({
+    question: safeQuestion,
+    lines: safeLines.map((line) => `${line.zone}: ${line.text}`),
+    lang: parsedReq.data.lang,
+    ...(safeAppHint ? { appHint: safeAppHint } : {}),
+  });
+
   try {
     const rawReply = await callLlmJson({
       system: SCREEN_ASK_SYSTEM_PROMPT,
-      user: JSON.stringify({
-        question: safeQuestion,
-        lines: safeLines.map((line) => `${line.zone}: ${line.text}`),
-        lang: parsedReq.data.lang,
-        ...(safeAppHint ? { appHint: safeAppHint } : {}),
-      }),
+      user: userPayloadJson,
       maxTokens: SCREEN_ASK_MAX_TOKENS,
       timeoutMs: SCREEN_ASK_TIMEOUT_MS,
     });
@@ -190,9 +202,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const safeReplyText = redact(parsedReply.data.reply_text);
-    const replySafety = checkSafety(safeReplyText);
-    if (replySafety.risky) {
+    let chosenReply = parsedReply.data;
+    const safeInitialReply = redact(chosenReply.reply_text);
+    const initialSafety = checkSafety(safeInitialReply);
+    if (initialSafety.risky) {
       return json(
         {
           kind: "answer",
@@ -204,14 +217,49 @@ export async function POST(request: Request) {
       );
     }
 
+    // Safety net: if the model replied in English for a Tamil/Hindi request, retry ONCE
+    // within the remaining 8s budget; if retry fails or stays English, fall back to original.
+    if (needsLanguageScriptRetry(safeInitialReply, parsedReq.data.lang)) {
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs > 200) {
+        const languageWord = parsedReq.data.lang === "ta" ? "Tamil" : "Hindi";
+        try {
+          const retryRaw = await callLlmJson({
+            system: `${SCREEN_ASK_SYSTEM_PROMPT} Your reply must be in ${languageWord}.`,
+            user: userPayloadJson,
+            maxTokens: SCREEN_ASK_MAX_TOKENS,
+            timeoutMs: remainingMs,
+          });
+          const retryParsed = ScreenAskOutputSchema.safeParse(retryRaw);
+          if (retryParsed.success) {
+            const retrySafe = redact(retryParsed.data.reply_text);
+            if (checkSafety(retrySafe).risky) {
+              return json(
+                {
+                  kind: "answer",
+                  reply_text: SAFE_FALLBACK_REPLY,
+                  target_text: null,
+                  cannot_help: true,
+                },
+                200
+              );
+            }
+            chosenReply = retryParsed.data;
+          }
+        } catch {
+          // Keep the validated English reply rather than failing the request.
+        }
+      }
+    }
+
     const displayReply = shortenReply(
-      safeReplyText,
+      redact(chosenReply.reply_text),
       SCREEN_ASK_MAX_DISPLAY_CHARS
     );
 
     // Server-side grounding: target_text must be a substring of one sent line (case-insensitive).
     const groundedTarget = groundTargetText(
-      parsedReply.data.target_text,
+      chosenReply.target_text,
       safeLines
     );
 
@@ -220,7 +268,7 @@ export async function POST(request: Request) {
         kind: "answer",
         reply_text: displayReply,
         target_text: groundedTarget,
-        cannot_help: parsedReply.data.cannot_help,
+        cannot_help: chosenReply.cannot_help,
       },
       200
     );

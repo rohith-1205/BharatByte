@@ -170,6 +170,51 @@ describe("Teach alerts API (/api/alerts kind: teach)", () => {
     expect(JSON.stringify(list)).not.toContain("98765432");
   });
 
+  it("accepts exact Tamil teach alert and 80-char Tamil/Hindi texts for a paired elder", async () => {
+    const { familyCookie, elderCookie } = await setupPairedElder(
+      "Selvam Family",
+      "Amma",
+    );
+
+    const exactTamil = "On Swiggy: மேலும் நிறைய உணவுகளை எப்படி add செய்வது?";
+    expect(exactTamil.length).toBeLessThanOrEqual(80);
+    const resExact = await postAlert(
+      makePost(
+        `${ORIGIN}/api/alerts`,
+        { kind: "teach", requestText: exactTamil },
+        elderCookie,
+      ),
+    );
+    expect([200, 201]).toContain(resExact.status);
+
+    // 80-char Tamil and 80-char Hindi strings must also be accepted cleanly.
+    const tamil80 = "தமிழ் ".repeat(14).trim().slice(0, 80);
+    const hindi80 = "हिंदी ".repeat(14).trim().slice(0, 80);
+    expect(tamil80.length).toBeLessThanOrEqual(80);
+    expect(hindi80.length).toBeLessThanOrEqual(80);
+
+    const resTa80 = await postAlert(
+      makePost(
+        `${ORIGIN}/api/alerts`,
+        { kind: "teach", requestText: tamil80 },
+        elderCookie,
+      ),
+    );
+    expect([200, 201]).toContain(resTa80.status);
+
+    const resHi80 = await postAlert(
+      makePost(
+        `${ORIGIN}/api/alerts`,
+        { kind: "teach", requestText: hindi80 },
+        elderCookie,
+      ),
+    );
+    expect([200, 201]).toContain(resHi80.status);
+
+    const list = await listAlerts(familyCookie);
+    expect(list.some((a) => a.requestText === exactTamil)).toBe(true);
+  });
+
   it("rejects safety matches, over-long text, and request_text on other kinds", async () => {
     const { familyCookie, elderCookie } = await setupPairedElder(
       "Rao Family",

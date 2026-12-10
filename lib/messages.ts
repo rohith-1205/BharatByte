@@ -313,6 +313,21 @@ export const MESSAGES = {
     ta: "திரையில் என்ன தெரிகிறது என்று சொல்",
     hi: "स्क्रीन पर क्या दिख रहा है बताओ",
   },
+  teachNotConnectedError: {
+    en: "This phone is not connected to your family. Connect again.",
+    ta: "இந்த போன் உங்கள் குடும்பத்துடன் இணைக்கப்படவில்லை. மீண்டும் இணையுங்கள்.",
+    hi: "यह फोन आपके परिवार से जुड़ा नहीं है। फिर से जुड़ें।",
+  },
+  connectAgainBtn: {
+    en: "Connect again",
+    ta: "மீண்டும் இணைக்கவும்",
+    hi: "फिर से जुड़ें",
+  },
+  teachBadRequestError: {
+    en: "I couldn't send that message. Try saying it in a shorter way.",
+    ta: "அந்தச் செய்தியை அனுப்ப முடியவில்லை. சிறியதாகச் சொல்லிப் பாருங்கள்.",
+    hi: "यह संदेश नहीं भेजा जा सका। थोड़ा छोटा बोलकर कोशिश करें।",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {

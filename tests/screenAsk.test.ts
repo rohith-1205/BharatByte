@@ -593,4 +593,107 @@ describe("POST /api/screen/ask", () => {
     });
     expect(errorSpy).toHaveBeenCalledWith("[screen/ask] fail: schema_invalid");
   });
+
+  it("retries ONCE when lang is 'ta' and reply has no Tamil characters (and falls back to English if retry fails)", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("LLM_API_KEY", "test-key");
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            stop_reason: "end_turn",
+            content: [
+              {
+                text: JSON.stringify({
+                  reply_text: "Tap 'Add Items' in the middle.",
+                  target_text: "Add Items",
+                  cannot_help: false,
+                }),
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            stop_reason: "end_turn",
+            content: [
+              {
+                text: JSON.stringify({
+                  reply_text: "'Add Items' பொத்தானை நடுவில் தட்டுங்கள்.",
+                  target_text: "Add Items",
+                  cannot_help: false,
+                }),
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      makeRequest({
+        question: "மேலும் உணவுகளை எப்படி சேர்ப்பது?",
+        screenLines: [{ text: "Add Items", zone: "middle" }],
+        lang: "ta",
+      })
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const secondBody = JSON.parse(
+      String((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body)
+    ) as { system?: string };
+    expect(secondBody.system).toContain("Your reply must be in Tamil.");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      kind: "answer",
+      reply_text: "'Add Items' பொத்தானை நடுவில் தட்டுங்கள்.",
+      target_text: "Add Items",
+      cannot_help: false,
+    });
+
+    // If the single retry fails, return the English reply cleanly (status 200) instead of 502.
+    fetchMock.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            stop_reason: "end_turn",
+            content: [
+              {
+                text: JSON.stringify({
+                  reply_text: "Tap 'Add Items' in the middle.",
+                  target_text: "Add Items",
+                  cannot_help: false,
+                }),
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(new Response("error", { status: 500 }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const fallbackRes = await POST(
+      makeRequest({
+        question: "எதை தட்ட வேண்டும்?",
+        screenLines: [{ text: "Add Items", zone: "middle" }],
+        lang: "ta",
+      })
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fallbackRes.status).toBe(200);
+    expect(await fallbackRes.json()).toEqual({
+      kind: "answer",
+      reply_text: "Tap 'Add Items' in the middle.",
+      target_text: "Add Items",
+      cannot_help: false,
+    });
+  });
 });

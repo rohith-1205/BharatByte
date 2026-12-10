@@ -523,9 +523,10 @@ export function ScreenHelp({
   const handleAiAnswer = useCallback(
     (answer: ScreenAiAnswer) => {
       const replyLang: Lang =
-        activeGuide?.source === "family" && activeGuide.languages?.[0]
+        answer.replyLang ??
+        (activeGuide?.source === "family" && activeGuide.languages?.[0]
           ? activeGuide.languages[0]
-          : lang;
+          : lang);
 
       setSpokenText(answer.replyText);
       setEnglishText(null);

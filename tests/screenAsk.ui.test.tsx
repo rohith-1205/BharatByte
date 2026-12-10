@@ -524,4 +524,146 @@ describe("ScreenHelp Ask-about-screen UI", () => {
       await screen.findByText("Tap 'Enter' to add a location.")
     ).toBeInTheDocument();
   });
+
+  it("when app lang is 'en' and elder asks a Tamil question, sends lang 'ta' and speaks reply in 'ta'", async () => {
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "Add", confidence: 93, box: { x: 40, y: 420, width: 50, height: 28 } },
+        { text: "Items", confidence: 92, box: { x: 96, y: 420, width: 65, height: 28 } },
+      ],
+      ms: 195,
+    });
+
+    const fetchMock = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          kind: "answer",
+          reply_text: "'Add Items' பொத்தானைத் தட்டுங்கள்.",
+          target_text: "Add Items",
+          cannot_help: false,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={true}
+        paired={false}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+    fireEvent.change(
+      screen.getByPlaceholderText("Type what you want to do here"),
+      { target: { value: "மேலும் நிறைய உணவுகளை எப்படி add செய்வது?" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    await screen.findByTestId("screen-ai-preview");
+
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(
+      await screen.findByText("'Add Items' பொத்தானைத் தட்டுங்கள்.")
+    ).toBeInTheDocument();
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as { lang: string };
+    expect(body.lang).toBe("ta");
+    expect(speechMocks.speak).toHaveBeenCalledWith(
+      "'Add Items' பொத்தானைத் தட்டுங்கள்.",
+      "ta"
+    );
+  });
+
+  it("Ask my family shows specific failure messages for 401 (reconnect), 400 (shorter), and 5xx (network)", async () => {
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "Add", confidence: 92, box: { x: 40, y: 460, width: 50, height: 28 } },
+        { text: "Items", confidence: 92, box: { x: 100, y: 460, width: 65, height: 28 } },
+      ],
+      ms: 170,
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: { code: "unauthorized", message: "Elder device is not signed in." },
+          }),
+          { status: 401, headers: { "content-type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: { code: "bad_request", message: "Invalid alert payload." },
+          }),
+          { status: 400, headers: { "content-type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(new Response("down", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={false}
+        sarvamAvailable={false}
+        paired={true}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+    fireEvent.change(
+      screen.getByPlaceholderText("Type what you want to do here"),
+      { target: { value: "மேலும் நிறைய உணவுகளை எப்படி add செய்வது?" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    // 401 -> reconnect prompt + /connect link
+    fireEvent.click(screen.getByRole("button", { name: "Ask my family" }));
+    await screen.findByTestId("teach-preview-text");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(
+      await screen.findByText(
+        "This phone is not connected to your family. Connect again."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Connect again" })
+    ).toHaveAttribute("href", "/connect");
+
+    // Cancel and retry -> 400 -> shorter message hint
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask my family" }));
+    await screen.findByTestId("teach-preview-text");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(
+      await screen.findByText(
+        "I couldn't send that message. Try saying it in a shorter way."
+      )
+    ).toBeInTheDocument();
+
+    // Cancel and retry -> 500 -> fallback "Couldn't reach your family." + Try again
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask my family" }));
+    await screen.findByTestId("teach-preview-text");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(
+      await screen.findByText("Couldn't reach your family.")
+    ).toBeInTheDocument();
+  });
 });

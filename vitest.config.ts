@@ -12,6 +12,7 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     globals: true,
     testTimeout: 15000,
+    hookTimeout: 25000,
     coverage: {
       provider: "v8",
     },

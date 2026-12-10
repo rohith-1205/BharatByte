@@ -42,6 +42,7 @@ import {
   MESSAGES,
 } from "@/lib/messages";
 import { loadPrefs } from "@/lib/prefs";
+import { detectQuestionLang } from "@/lib/questionLang";
 import { redact } from "@/lib/redact";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
 import { askAboutScreen } from "@/lib/screen/askClient";
@@ -56,6 +57,7 @@ export interface ScreenAiAnswer {
   replyText: string;
   targetText: string | null;
   cannotHelp: boolean;
+  replyLang: Lang;
 }
 
 export interface ScreenAskCardProps {
@@ -94,6 +96,9 @@ export function ScreenAskCard({
   const [question, setQuestion] = useState(
     initialQuestion ? redact(initialQuestion).slice(0, 150) : ""
   );
+  const [replyLang, setReplyLang] = useState<Lang>(() =>
+    initialQuestion ? detectQuestionLang(initialQuestion, lang) : lang
+  );
   const [typingOpen, setTypingOpen] = useState(false);
   const [draftText, setDraftText] = useState("");
   const [isListening, setIsListening] = useState(false);
@@ -105,11 +110,13 @@ export function ScreenAskCard({
 
   useEffect(() => {
     if (initialQuestion) {
-      setQuestion(redact(initialQuestion).slice(0, 150));
+      const cleanedInitial = redact(initialQuestion).slice(0, 150);
+      setQuestion(cleanedInitial);
+      setReplyLang(detectQuestionLang(cleanedInitial, lang));
     }
-  }, [initialQuestion]);
+  }, [initialQuestion, lang]);
 
-  function acceptQuestion(rawText: string) {
+  function acceptQuestion(rawText: string, sttLang: Lang | null = null) {
     const safeText = redact(rawText).replace(/\s+/g, " ").trim().slice(0, 150);
     if (!safeText) return;
 
@@ -117,6 +124,7 @@ export function ScreenAskCard({
     if (safety.risky) {
       setSafetyReason(safety.reason);
       setQuestion("");
+      setReplyLang(lang);
       setPhase("idle");
       onQuestionStateChange?.(false);
       void speak(formatSafetyReply(lang, safety.reason), lang).catch(() => {});
@@ -125,6 +133,7 @@ export function ScreenAskCard({
 
     setSafetyReason(null);
     setQuestion(safeText);
+    setReplyLang(detectQuestionLang(safeText, lang, sttLang));
     setPhase("idle");
     setAiReply(null);
     onQuestionStateChange?.(true);
@@ -163,13 +172,13 @@ export function ScreenAskCard({
       return;
     }
 
-    acceptQuestion(cleaned);
+    acceptQuestion(cleaned, result.detectedLang ?? null);
   }
 
   function handleDraftSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!draftText.trim()) return;
-    acceptQuestion(draftText);
+    acceptQuestion(draftText, null);
     setTypingOpen(false);
     setDraftText("");
   }
@@ -181,7 +190,7 @@ export function ScreenAskCard({
       question,
       screenLines,
       appName,
-      lang,
+      lang: replyLang,
     });
 
     if (outcome.kind === "safety") {
@@ -202,6 +211,7 @@ export function ScreenAskCard({
       replyText: outcome.replyText,
       targetText: outcome.targetText,
       cannotHelp: outcome.cannotHelp,
+      replyLang,
     });
   }
 
