@@ -13,6 +13,7 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ScreenHelp } from "@/components/ScreenHelp";
+import { loadActiveGuide, saveActiveGuide } from "@/lib/activeGuide";
 import type { GuideV2 } from "@/lib/contracts/guide";
 import { getGuideById, setFamilyGuides } from "@/lib/guides";
 import type { ScreenLine } from "@/lib/screen/screenLines";
@@ -665,5 +666,245 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     expect(
       await screen.findByText("Couldn't reach your family.")
     ).toBeInTheDocument();
+  });
+
+  it("Close button and 'I'm done' close ScreenHelp and remove the screenshot canvas", async () => {
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "Add", confidence: 92, box: { x: 40, y: 420, width: 50, height: 28 } },
+        { text: "Items", confidence: 92, box: { x: 96, y: 420, width: 65, height: 28 } },
+      ],
+      ms: 180,
+    });
+
+    const onClose1 = vi.fn();
+    const { unmount } = render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={false}
+        sarvamAvailable={false}
+        paired={false}
+        onClose={onClose1}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    expect(
+      screen.getByLabelText("Screenshot with sensitive numbers blacked out")
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close screen help" }));
+    expect(onClose1).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByLabelText("Screenshot with sensitive numbers blacked out")
+    ).toBeNull();
+    expect(speechMocks.speak).toHaveBeenCalledWith(
+      "Okay. Tap Show my screen whenever you need me.",
+      "en"
+    );
+    unmount();
+
+    const onClose2 = vi.fn();
+    render(
+      <ScreenHelp
+        imageBlob={new Blob(["second"], { type: "image/png" })}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={false}
+        sarvamAvailable={false}
+        paired={false}
+        onClose={onClose2}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    fireEvent.click(screen.getByRole("button", { name: "I'm done" }));
+    expect(onClose2).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByLabelText("Screenshot with sensitive numbers blacked out")
+    ).toBeNull();
+  });
+
+  it("Escape key and popstate close ScreenHelp", async () => {
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "Add", confidence: 92, box: { x: 40, y: 420, width: 50, height: 28 } },
+      ],
+      ms: 160,
+    });
+
+    const onCloseEsc = vi.fn();
+    const { unmount } = render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={false}
+        sarvamAvailable={false}
+        paired={false}
+        onClose={onCloseEsc}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onCloseEsc).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByLabelText("Screenshot with sensitive numbers blacked out")
+    ).toBeNull();
+    unmount();
+
+    const onClosePop = vi.fn();
+    render(
+      <ScreenHelp
+        imageBlob={new Blob(["popstate-blob"], { type: "image/png" })}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={false}
+        sarvamAvailable={false}
+        paired={false}
+        onClose={onClosePop}
+      />
+    );
+
+    await screen.findByText("Ask about this screen");
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(onClosePop).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByLabelText("Screenshot with sensitive numbers blacked out")
+    ).toBeNull();
+  });
+
+  it("voice/text exit ('வேலை முடிந்தது. எப்படி வெளியே செல்வது?', 'बंद करो', 'I'm done') closes ScreenHelp with zero /api/screen/ask call, while 'how do I pay' still calls AI", async () => {
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "Pay", confidence: 94, box: { x: 40, y: 710, width: 60, height: 42 } },
+      ],
+      ms: 170,
+    });
+
+    const fetchMock = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          kind: "answer",
+          reply_text: "Tap 'Pay' at the bottom.",
+          target_text: "Pay",
+          cannot_help: false,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    for (const phrase of [
+      "வேலை முடிந்தது. எப்படி வெளியே செல்வது?",
+      "बंद करो",
+      "I'm done",
+    ]) {
+      const onClose = vi.fn();
+      const { unmount } = render(
+        <ScreenHelp
+          imageBlob={new Blob([phrase], { type: "image/png" })}
+          activeGuide={null}
+          stepIndex={0}
+          lang="en"
+          llmAvailable={true}
+          sarvamAvailable={false}
+          paired={true}
+          onClose={onClose}
+        />
+      );
+
+      await screen.findByText("Ask about this screen");
+      fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+      fireEvent.change(
+        screen.getByPlaceholderText("Type what you want to do here"),
+        { target: { value: phrase } }
+      );
+      fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(
+        screen.queryByLabelText("Screenshot with sensitive numbers blacked out")
+      ).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+      unmount();
+    }
+
+    // Legitimate question "how do I pay" still reaches /api/screen/ask via preview -> Send.
+    render(
+      <ScreenHelp
+        imageBlob={new Blob(["pay"], { type: "image/png" })}
+        activeGuide={null}
+        stepIndex={0}
+        lang="en"
+        llmAvailable={true}
+        sarvamAvailable={false}
+        paired={false}
+      />
+    );
+    await screen.findByText("Ask about this screen");
+    fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+    fireEvent.change(
+      screen.getByPlaceholderText("Type what you want to do here"),
+      { target: { value: "how do I pay" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    await screen.findByTestId("screen-ai-preview");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(
+      await screen.findByText("Tap 'Pay' at the bottom.")
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("closing ScreenHelp during an active guide preserves the saved active guide", async () => {
+    const swiggy = getGuideById("swiggy_change_address")!;
+    saveActiveGuide({
+      guideId: swiggy.guide_id,
+      stepIndex: 1,
+      lang: "ta",
+    });
+
+    ocrMocks.readScreenshot.mockResolvedValue({
+      words: [
+        { text: "Add", confidence: 93, box: { x: 30, y: 200, width: 42, height: 26 } },
+        { text: "New", confidence: 93, box: { x: 78, y: 200, width: 45, height: 26 } },
+        { text: "Address", confidence: 93, box: { x: 128, y: 200, width: 85, height: 26 } },
+      ],
+      ms: 190,
+    });
+
+    const onClose = vi.fn();
+    render(
+      <ScreenHelp
+        imageBlob={dummyBlob}
+        activeGuide={swiggy}
+        stepIndex={1}
+        lang="ta"
+        llmAvailable={false}
+        sarvamAvailable={false}
+        paired={false}
+        onClose={onClose}
+      />
+    );
+
+    await screen.findByRole("button", { name: "Done" });
+    fireEvent.click(screen.getByRole("button", { name: "Close screen help" }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const saved = loadActiveGuide();
+    expect(saved).not.toBeNull();
+    expect(saved?.guideId).toBe(swiggy.guide_id);
+    expect(saved?.stepIndex).toBe(1);
+    expect(saved?.lang).toBe("ta");
   });
 });

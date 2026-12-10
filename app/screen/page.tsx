@@ -265,6 +265,11 @@ function ScreenPageContent() {
               }
               router.push("/?stuck=1");
             }}
+            onClose={() => {
+              setImageBlob(null);
+              // Keep activeGuide saved in localStorage so the elder can resume later.
+              setTimeout(() => router.replace("/"), 0);
+            }}
           />
         )}
       </div>

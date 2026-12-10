@@ -328,6 +328,21 @@ export const MESSAGES = {
     ta: "அந்தச் செய்தியை அனுப்ப முடியவில்லை. சிறியதாகச் சொல்லிப் பாருங்கள்.",
     hi: "यह संदेश नहीं भेजा जा सका। थोड़ा छोटा बोलकर कोशिश करें।",
   },
+  closeBtn: {
+    en: "Close",
+    ta: "மூடு",
+    hi: "बंद करें",
+  },
+  imDoneBtn: {
+    en: "I'm done",
+    ta: "முடிந்தது",
+    hi: "हो गया",
+  },
+  screenHelpClosed: {
+    en: "Okay. Tap Show my screen whenever you need me.",
+    ta: "சரி. தேவைப்படும்போது 'Show my screen' ஐத் தட்டுங்கள்.",
+    hi: "ठीक है। जब भी ज़रूरत हो, 'Show my screen' दबाइए।",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {

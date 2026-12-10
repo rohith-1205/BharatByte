@@ -1759,6 +1759,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   engineState.lang
                 );
               }}
+              onClose={() => {
+                setScreenHelpBlob(null);
+                setScreenshotError(null);
+              }}
             />
           </div>
         )}

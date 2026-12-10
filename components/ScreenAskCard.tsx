@@ -31,6 +31,7 @@ import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
+import { detectCommand } from "@/lib/commands";
 import {
   cleanGuideTitle,
   suggestGuideForQuestion,
@@ -75,6 +76,7 @@ export interface ScreenAskCardProps {
   onTellWhatYouSee?: () => void;
   onSelectGuide?: (guideId: string, stepIndex?: number) => void;
   onQuestionStateChange?: (hasQuestion: boolean) => void;
+  onExit?: () => void;
 }
 
 type AskPhase = "idle" | "ai_preview" | "ai_sending" | "ai_done" | "ai_error";
@@ -92,6 +94,7 @@ export function ScreenAskCard({
   onTellWhatYouSee,
   onSelectGuide,
   onQuestionStateChange,
+  onExit,
 }: ScreenAskCardProps) {
   const [question, setQuestion] = useState(
     initialQuestion ? redact(initialQuestion).slice(0, 150) : ""
@@ -119,6 +122,19 @@ export function ScreenAskCard({
   function acceptQuestion(rawText: string, sttLang: Lang | null = null) {
     const safeText = redact(rawText).replace(/\s+/g, " ").trim().slice(0, 150);
     if (!safeText) return;
+
+    // Leave screen help right away on voice/typed exit or done intents (before AI/buttons).
+    const cmd = detectCommand(safeText);
+    if (cmd === "exit" || cmd === "done") {
+      setSafetyReason(null);
+      setQuestion("");
+      setReplyLang(lang);
+      setPhase("idle");
+      setAiReply(null);
+      onQuestionStateChange?.(false);
+      onExit?.();
+      return;
+    }
 
     const safety = checkSafety(safeText);
     if (safety.risky) {

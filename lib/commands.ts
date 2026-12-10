@@ -18,6 +18,7 @@ export type Command =
 export const COMMAND_PHRASES: Record<Command, string[]> = {
   done: [
     "done",
+    "i'm done",
     "finished",
     "ok done",
     "all done",
@@ -143,6 +144,7 @@ export const COMMAND_PHRASES: Record<Command, string[]> = {
     "main page",
     "stop",
     "cancel",
+    "close",
     "exit",
     "quit",
     "leave it",
@@ -156,9 +158,12 @@ export const COMMAND_PHRASES: Record<Command, string[]> = {
     "band karo",
     "வேண்டாம்",
     "போதும்",
+    "வெளியே",
     "बस",
     "रहने दो",
     "छोड़ो",
+    "बंद करो",
+    "बाहर",
   ],
 };
 

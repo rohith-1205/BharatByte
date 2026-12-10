@@ -18,6 +18,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import { ScreenAskCard, type ScreenAiAnswer } from "@/components/ScreenAskCard";
 import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
@@ -46,6 +47,7 @@ import {
 import { buildScreenLines, type ScreenLine } from "@/lib/screen/screenLines";
 import { getWordBbox } from "@/lib/screen/types";
 import { speak } from "@/lib/speech";
+import { stopAllAudio } from "@/lib/stopAll";
 import type { Guide, Lang } from "@/lib/types";
 
 export interface ScreenHelpProps {
@@ -64,12 +66,16 @@ export interface ScreenHelpProps {
   onGoBackStep?: (previousStepIndex: number) => void;
   onBackToGuide?: (syncedStepIndex: number) => void;
   onTellWhatYouSee?: (syncedStepIndex: number, joinedOcrText: string) => void;
+  onClose?: () => void;
 }
 
 type HelpPhase = "select_guide" | "reading" | "ready" | "error";
 
 /** Decodes and scales an image Blob onto an offscreen canvas (skipping jsdom mocks cleanly). */
-async function drawScaledScreenshot(blob: Blob): Promise<HTMLCanvasElement | null> {
+async function drawScaledScreenshot(
+  blob: Blob,
+  trackedUrls?: Set<string>
+): Promise<HTMLCanvasElement | null> {
   if (
     typeof window === "undefined" ||
     typeof document === "undefined" ||
@@ -83,12 +89,15 @@ async function drawScaledScreenshot(blob: Blob): Promise<HTMLCanvasElement | nul
 
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const objectUrl = URL.createObjectURL(blob);
+    trackedUrls?.add(objectUrl);
     const image = new Image();
     image.onload = () => {
+      trackedUrls?.delete(objectUrl);
       URL.revokeObjectURL(objectUrl);
       resolve(image);
     };
     image.onerror = () => {
+      trackedUrls?.delete(objectUrl);
       URL.revokeObjectURL(objectUrl);
       reject(new Error("Could not decode the screenshot."));
     };
@@ -222,9 +231,13 @@ export function ScreenHelp({
   onGoBackStep,
   onBackToGuide,
   onTellWhatYouSee,
+  onClose,
 }: ScreenHelpProps) {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const preparedCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+  const pushedHistoryRef = useRef(false);
+  const closingRef = useRef(false);
   const runIdRef = useRef(0);
   const stepIndexRef = useRef(stepIndex);
   stepIndexRef.current = stepIndex;
@@ -232,8 +245,11 @@ export function ScreenHelp({
   const callbacksRef = useRef({
     onStepSynced,
     onNotSure,
+    onClose,
   });
-  callbacksRef.current = { onStepSynced, onNotSure };
+  callbacksRef.current = { onStepSynced, onNotSure, onClose };
+
+  const [closed, setClosed] = useState(false);
 
   const [phase, setPhase] = useState<HelpPhase>("reading");
   const [progress, setProgress] = useState(0);
@@ -338,7 +354,7 @@ export function ScreenHelp({
             setProgress(pct);
             if (note) setStatusNote(note);
           }),
-          drawScaledScreenshot(imageBlob).catch(() => null),
+          drawScaledScreenshot(imageBlob, objectUrlsRef.current).catch(() => null),
         ]);
 
         if (runId !== runIdRef.current) return;
@@ -515,6 +531,100 @@ export function ScreenHelp({
     }
   }, [canvasRevision, matchResult, phase]);
 
+  const handleCloseScreenHelp = useCallback(
+    (fromPopstate = false) => {
+      if (closingRef.current) return;
+      closingRef.current = true;
+
+      for (const url of objectUrlsRef.current) {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // ignore
+        }
+      }
+      objectUrlsRef.current.clear();
+
+      if (preparedCanvasRef.current) {
+        preparedCanvasRef.current.width = 0;
+        preparedCanvasRef.current.height = 0;
+        preparedCanvasRef.current = null;
+      }
+      if (displayCanvasRef.current) {
+        displayCanvasRef.current.width = 0;
+        displayCanvasRef.current.height = 0;
+      }
+
+      stopAllAudio();
+      void speak(MESSAGES.screenHelpClosed[lang], lang).catch(() => {});
+
+      if (!fromPopstate && pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        if (typeof window !== "undefined" && window.history.state?.bbScreenHelp) {
+          window.history.back();
+        }
+      } else {
+        pushedHistoryRef.current = false;
+      }
+
+      setClosed(true);
+      callbacksRef.current.onClose?.();
+    },
+    [lang]
+  );
+
+  const closeHandlerRef = useRef(handleCloseScreenHelp);
+  closeHandlerRef.current = handleCloseScreenHelp;
+
+  // Push one history entry so Android Back (popstate) and Escape close ScreenHelp cleanly.
+  useEffect(() => {
+    closingRef.current = false;
+    setClosed(false);
+
+    if (
+      typeof window !== "undefined" &&
+      typeof window.history?.pushState === "function"
+    ) {
+      try {
+        window.history.pushState(
+          { ...(window.history.state ?? {}), bbScreenHelp: true },
+          "",
+          window.location.href
+        );
+        pushedHistoryRef.current = true;
+      } catch {
+        pushedHistoryRef.current = false;
+      }
+    }
+
+    function onPopState() {
+      if (closingRef.current) return;
+      pushedHistoryRef.current = false;
+      closeHandlerRef.current(true);
+    }
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeHandlerRef.current(false);
+      }
+    }
+
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("keydown", onKeyDown);
+      if (!closingRef.current && pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        if (window.history.state?.bbScreenHelp) {
+          window.history.back();
+        }
+      }
+    };
+  }, [imageBlob]);
+
   const handleRepeat = useCallback(() => {
     if (!spokenText) return;
     void speak(spokenText, lang).catch(() => {});
@@ -578,23 +688,37 @@ export function ScreenHelp({
       ? activeGuide.languages[0]
       : lang;
 
+  if (closed) return null;
+
   return (
     <section
       aria-label="On-device screen help"
       className="mx-auto w-full max-w-xl space-y-4 rounded-3xl border-2 border-[#2B3A8F]/20 bg-[#FFF8EE] p-4 text-[#1A1F36] shadow-lg sm:p-6"
     >
-      {/* Privacy trust header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full bg-[#0E9F8E]/15 px-4 py-1.5 text-sm font-extrabold text-[#065E53]">
-          <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          <span>Stays on your phone</span>
-        </span>
-
-        {activeGuide && phase === "ready" && (
-          <span className="rounded-full bg-[#F28C28] px-3.5 py-1 text-sm font-extrabold text-[#1A1F36]">
-            Step {syncedStepIndex + 1} of {activeGuide.steps.length}
+      {/* Sticky top bar: stays visible while scrolling so Close is always one tap away */}
+      <div className="sticky top-0 z-20 -mx-4 -mt-4 flex flex-wrap items-center justify-between gap-2 rounded-t-3xl border-b border-[#2B3A8F]/15 bg-[#FFF8EE]/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:-mt-6 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#0E9F8E]/15 px-3.5 py-1.5 text-sm font-extrabold text-[#065E53]">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            <span>Stays on your phone</span>
           </span>
-        )}
+
+          {activeGuide && phase === "ready" && (
+            <span className="rounded-full bg-[#F28C28] px-3.5 py-1 text-sm font-extrabold text-[#1A1F36]">
+              Step {syncedStepIndex + 1} of {activeGuide.steps.length}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handleCloseScreenHelp(false)}
+          aria-label="Close screen help"
+          className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#2B3A8F]/30 bg-white px-4 py-2 text-[20px] font-extrabold text-[#2B3A8F] shadow-sm transition hover:bg-[#2B3A8F]/5"
+        >
+          <X className="h-6 w-6 shrink-0" aria-hidden="true" />
+          <span>{MESSAGES.closeBtn[lang]}</span>
+        </button>
       </div>
 
       {/* No active guide (OCR already ran): redacted canvas, auto-detected app, Ask card, and guide chips */}
@@ -645,6 +769,7 @@ export function ScreenHelp({
             }
             onSelectGuide={onSelectGuide}
             onQuestionStateChange={setHasCapturedQuestion}
+            onExit={() => handleCloseScreenHelp(false)}
           />
 
           {/* Before any question: show ONLY the matched step-screen suggestion if detectScreenGuide found one. */}
@@ -895,6 +1020,7 @@ export function ScreenHelp({
               onTellWhatYouSee={() =>
                 onTellWhatYouSee?.(syncedStepIndex, joinedText)
               }
+              onExit={() => handleCloseScreenHelp(false)}
             />
           )}
 
@@ -1004,6 +1130,19 @@ export function ScreenHelp({
           )}
         </div>
       )}
+
+      {/* Always-reachable exit button at the bottom of the screen-help view */}
+      <div className="pt-2">
+        <button
+          type="button"
+          onClick={() => handleCloseScreenHelp(false)}
+          aria-label={MESSAGES.imDoneBtn[lang]}
+          className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#0E9F8E] bg-white px-5 py-3 text-[20px] font-extrabold text-[#065E53] shadow-sm transition hover:bg-[#0E9F8E]/10"
+        >
+          <Check className="h-6 w-6 shrink-0" aria-hidden="true" />
+          <span>{MESSAGES.imDoneBtn[lang]}</span>
+        </button>
+      </div>
     </section>
   );
 }
