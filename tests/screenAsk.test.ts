@@ -303,4 +303,259 @@ describe("POST /api/screen/ask", () => {
     const body = (await limited.json()) as { error?: { code?: string } };
     expect(body.error?.code).toBe("rate_limited");
   });
+
+  it("accepts a ~500-char Tamil reply, sends max_tokens 800, and shortens cleanly at a sentence end (<= 320 chars)", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("LLM_API_KEY", "test-key");
+
+    const sentence1 =
+      "முதலில் மேலே உள்ள 'Home' பொத்தானை மெதுவாகத் தட்டுங்கள். அடுத்து வரும் திரையில் உங்கள் முகவரியைத் தேர்ந்தெடுக்கவும்.";
+    const sentence2 =
+      " பழைய முகவரி சரியாக இல்லையென்றால் கீழே உள்ள 'Add New Address' என்பதை அழுத்தி புதிய வீட்டு முகவரியை சேர்க்கலாம்.";
+    const sentence3 =
+      " எல்லா விவரங்களும் சரியாக உள்ளதா என்று ஒருமுறை சரிபார்த்த பிறகு 'Save' பொத்தானை தட்டி உறுதி செய்யுங்கள். சந்தேகம் இருந்தால் உங்கள் குடும்பத்தாரிடம் உடனே கேளுங்கள், அவர்கள் உதவுவார்கள். தயவுசெய்து அவசரப்படாமல் அமைதியாக ஒவ்வொரு வரியையும் படித்துப் பாருங்கள்.";
+    const longTamilReply = `${sentence1}${sentence2}${sentence3}`;
+    expect(longTamilReply.length).toBeGreaterThan(360);
+
+    let sentMaxTokens = 0;
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const parsedBody = JSON.parse(String(init?.body ?? "{}")) as {
+        max_tokens?: number;
+      };
+      sentMaxTokens = parsedBody.max_tokens ?? 0;
+
+      return new Response(
+        JSON.stringify({
+          stop_reason: "end_turn",
+          content: [
+            {
+              text: JSON.stringify({
+                reply_text: longTamilReply,
+                target_word: "Home",
+                cannot_help: false,
+              }),
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      makeRequest({
+        question: "என் முகவரியை எப்படி மாற்றுவது?",
+        screenWords: ["Home", "Add New Address"],
+        lang: "ta",
+      })
+    );
+
+    expect(sentMaxTokens).toBe(800);
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as {
+      kind: string;
+      reply_text: string;
+      target_word: string | null;
+    };
+    expect(data.kind).toBe("answer");
+    expect(data.target_word).toBe("Home");
+    expect(data.reply_text.length).toBeLessThanOrEqual(320);
+    expect(data.reply_text).toBe(`${sentence1}${sentence2}`);
+  });
+
+  it("accepts a ~500-char Hindi reply, sets Gemini maxOutputTokens 800, and cuts cleanly at Devanagari danda (।)", async () => {
+    vi.stubEnv("LLM_PROVIDER", "gemini");
+    vi.stubEnv("LLM_API_KEY", "test-key");
+
+    const hi1 =
+      "सबसे ऊपर दिख रहे 'Where to?' बॉक्स पर आराम से टैप करें और अपनी जगह का नाम लिखें। ";
+    const hi2 =
+      "लिस्ट में जो सही पता दिखाई दे उसे चुन लें ताकि गाड़ी आपके घर के पास समय पर आ सके और आपको इंतज़ार न करना पड़े। ";
+    const hi3 =
+      "अगर स्क्रीन पर किराया और गाड़ी की जानकारी साफ़ न दिखे या कोई शंका हो, तो आगे बढ़ने से पहले अपने परिवार से बात करें और उनसे पूछ लें कि कौन सा विकल्प चुनना सही रहेगा। जल्दीबाज़ी बिल्कुल न करें, आराम से हर शब्द देखकर ही अगला कदम बढ़ाएँ और ज़रूरत पड़े तो घर वालों की मदद लें।";
+    const longHindiReply = `${hi1}${hi2}${hi3}`;
+    expect(longHindiReply.length).toBeGreaterThan(450);
+
+    let generationConfig: {
+      maxOutputTokens?: number;
+      responseMimeType?: string;
+    } = {};
+
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const parsedBody = JSON.parse(String(init?.body ?? "{}")) as {
+        generationConfig?: { maxOutputTokens?: number; responseMimeType?: string };
+      };
+      generationConfig = parsedBody.generationConfig ?? {};
+
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              finishReason: "STOP",
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      reply_text: longHindiReply,
+                      target_word: "Where to?",
+                      cannot_help: false,
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      makeRequest({
+        question: "मुझे गाड़ी बुक करनी है, कहाँ दबाऊँ?",
+        screenWords: ["Where to?", "Activity"],
+        lang: "hi",
+      })
+    );
+
+    expect(generationConfig.maxOutputTokens).toBe(800);
+    expect(generationConfig.responseMimeType).toBe("application/json");
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as {
+      kind: string;
+      reply_text: string;
+      target_word: string | null;
+    };
+    expect(data.kind).toBe("answer");
+    expect(data.target_word).toBe("Where to?");
+    expect(data.reply_text.length).toBeLessThanOrEqual(320);
+    expect(data.reply_text.endsWith("।")).toBe(true);
+    expect(data.reply_text).toBe(`${hi1}${hi2}`.trimEnd());
+  });
+
+  it("cuts cleanly at a word boundary with ellipsis when a long reply has no sentence end before 320 chars", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("LLM_API_KEY", "test-key");
+
+    const singleLongSentence = Array.from(
+      { length: 65 },
+      (_, idx) => `word${idx}`
+    ).join(" ");
+    expect(singleLongSentence.length).toBeGreaterThan(420);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            stop_reason: "end_turn",
+            content: [
+              {
+                text: JSON.stringify({
+                  reply_text: `${singleLongSentence}.`,
+                  target_word: "Next",
+                  cannot_help: false,
+                }),
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await POST(
+      makeRequest({
+        question: "What should I do?",
+        screenWords: ["Next"],
+        lang: "en",
+      })
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { reply_text: string };
+    expect(data.reply_text.length).toBeLessThanOrEqual(320);
+    expect(data.reply_text.endsWith("…")).toBe(true);
+    // Word right before the ellipsis must be complete (not sliced mid-token).
+    const beforeEllipsis = data.reply_text.slice(0, -1);
+    expect(singleLongSentence.startsWith(beforeEllipsis)).toBe(true);
+    expect(singleLongSentence[beforeEllipsis.length]).toBe(" ");
+  });
+
+  it("returns 502 and logs 'truncated' when provider hits max_tokens / MAX_TOKENS", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("LLM_API_KEY", "test-key");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            stop_reason: "max_tokens",
+            content: [
+              {
+                text: '{"reply_text": "முதலில் மேலே உள்ள பட்டனை',
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await POST(
+      makeRequest({
+        question: "இங்கே என்ன செய்வது?",
+        screenWords: ["Next"],
+        lang: "ta",
+      })
+    );
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      error: "ai_unavailable",
+      message: "AI help is not available right now.",
+    });
+    expect(errorSpy).toHaveBeenCalledWith("[screen/ask] fail: truncated");
+  });
+
+  it("returns 502 and logs 'schema_invalid' when LLM JSON fails ScreenAskOutputSchema", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("LLM_API_KEY", "test-key");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            stop_reason: "end_turn",
+            content: [
+              {
+                text: JSON.stringify({
+                  // Missing reply_text and cannot_help
+                  target_word: "Next",
+                }),
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await POST(
+      makeRequest({
+        question: "What next?",
+        screenWords: ["Next"],
+        lang: "en",
+      })
+    );
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      error: "ai_unavailable",
+      message: "AI help is not available right now.",
+    });
+    expect(errorSpy).toHaveBeenCalledWith("[screen/ask] fail: schema_invalid");
+  });
 });

@@ -16,10 +16,19 @@ export interface LlmJsonCallOptions {
   timeoutMs: number;
 }
 
+export type LlmErrorCode =
+  | "truncated"
+  | "json_invalid"
+  | "empty_reply"
+  | "timeout"
+  | `provider_http_${number}`
+  | "error";
+
 export class LlmProviderError extends Error {
   constructor(
     readonly provider: SupportedLlmProvider,
     readonly status: number | null,
+    readonly code: LlmErrorCode,
     message: string
   ) {
     super(message);
@@ -83,18 +92,46 @@ async function callAnthropicJson(
     throw new LlmProviderError(
       "anthropic",
       response.status,
+      `provider_http_${response.status}`,
       `anthropic HTTP ${response.status}`
     );
   }
 
   const data = (await response.json()) as {
+    stop_reason?: string;
     content?: Array<{ text?: string }>;
   };
-  const rawText = data.content?.find((b) => typeof b.text === "string")?.text;
-  if (!rawText) {
-    throw new LlmProviderError("anthropic", 200, "Empty anthropic response");
+
+  // Detect token truncation before JSON.parse so logs clearly report "truncated".
+  if (data.stop_reason === "max_tokens") {
+    throw new LlmProviderError(
+      "anthropic",
+      200,
+      "truncated",
+      "anthropic output truncated at max_tokens"
+    );
   }
-  return parseModelJson(rawText);
+
+  const rawText = data.content?.find((b) => typeof b.text === "string")?.text;
+  if (!rawText || !rawText.trim()) {
+    throw new LlmProviderError(
+      "anthropic",
+      200,
+      "empty_reply",
+      "Empty anthropic response"
+    );
+  }
+
+  try {
+    return parseModelJson(rawText);
+  } catch {
+    throw new LlmProviderError(
+      "anthropic",
+      200,
+      "json_invalid",
+      "Invalid JSON from anthropic"
+    );
+  }
 }
 
 async function callGeminiJson(
@@ -132,20 +169,48 @@ async function callGeminiJson(
     throw new LlmProviderError(
       "gemini",
       response.status,
+      `provider_http_${response.status}`,
       `gemini HTTP ${response.status}`
     );
   }
 
   const data = (await response.json()) as {
     candidates?: Array<{
+      finishReason?: string;
       content?: { parts?: Array<{ text?: string }> };
     }>;
   };
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) {
-    throw new LlmProviderError("gemini", 200, "Empty gemini response");
+
+  // Detect token truncation before JSON.parse so logs clearly report "truncated".
+  if (data.candidates?.[0]?.finishReason === "MAX_TOKENS") {
+    throw new LlmProviderError(
+      "gemini",
+      200,
+      "truncated",
+      "gemini output truncated at MAX_TOKENS"
+    );
   }
-  return parseModelJson(rawText);
+
+  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawText || !rawText.trim()) {
+    throw new LlmProviderError(
+      "gemini",
+      200,
+      "empty_reply",
+      "Empty gemini response"
+    );
+  }
+
+  try {
+    return parseModelJson(rawText);
+  } catch {
+    throw new LlmProviderError(
+      "gemini",
+      200,
+      "json_invalid",
+      "Invalid JSON from gemini"
+    );
+  }
 }
 
 /**
@@ -167,15 +232,21 @@ export async function callLlmJson(opts: LlmJsonCallOptions): Promise<unknown> {
       : await callGeminiJson(opts, config.apiKey, controller.signal);
   } catch (err) {
     if (err instanceof LlmProviderError) {
-      console.error(`[llm] ${err.provider} error ${err.status ?? "unknown"}`);
+      console.error(`[llm] ${err.provider} ${err.code}`);
       throw err;
     }
-    const status = err instanceof Error && err.name === "AbortError" ? "timeout" : "error";
-    console.error(`[llm] ${config.provider} ${status}`);
+    const isAbort =
+      typeof err === "object" &&
+      err !== null &&
+      "name" in err &&
+      err.name === "AbortError";
+    const code: LlmErrorCode = isAbort ? "timeout" : "error";
+    console.error(`[llm] ${config.provider} ${code}`);
     throw new LlmProviderError(
       config.provider,
       null,
-      `${config.provider} ${status}`
+      code,
+      `${config.provider} ${code}`
     );
   } finally {
     clearTimeout(timeout);
