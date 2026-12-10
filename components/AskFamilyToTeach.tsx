@@ -10,12 +10,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, GraduationCap, Link2, Send, X } from "lucide-react";
+import { CheckCircle2, GraduationCap, Link2, Phone, Send, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { AlertSendFailed } from "@/components/AlertSendFailed";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { sendAlert } from "@/lib/elderClient";
-import { MESSAGES } from "@/lib/messages";
+import { formatCallPersonBtn, MESSAGES } from "@/lib/messages";
+import { telHref } from "@/lib/phone";
 import type { Lang } from "@/lib/types";
 
 interface AskFamilyToTeachProps {
@@ -24,6 +26,8 @@ interface AskFamilyToTeachProps {
   requestText: string;
   /** Optional custom label (defaults to "Ask my family to teach me"). */
   buttonLabel?: string;
+  /** Server-backed family contacts for direct calling next to fallback WhatsApp. */
+  contacts?: readonly FamilyContactView[];
 }
 
 /** Where the elder is in the ask-to-teach flow. */
@@ -34,6 +38,7 @@ export function AskFamilyToTeach({
   lang,
   requestText,
   buttonLabel,
+  contacts = [],
 }: AskFamilyToTeachProps) {
   const label = buttonLabel ?? MESSAGES.askFamilyToTeachBtn[lang];
   const [phase, setPhase] = useState<Phase>("offer");
@@ -150,8 +155,25 @@ export function AskFamilyToTeach({
         <AlertSendFailed
           lang={lang}
           whatsappMessage={`${MESSAGES.askFamilyToTeachBtn[lang]}: ${requestText}`}
+          contacts={contacts}
           onRetry={() => void handleSend()}
         />
+      )}
+
+      {contacts.length > 0 && phase !== "failed" && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {contacts.map((contact) => (
+            <a
+              key={contact.id}
+              href={telHref(contact.phone)}
+              aria-label={formatCallPersonBtn(lang, contact.name)}
+              className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#0E9F8E] bg-white px-4 py-2 text-[18px] font-extrabold text-[#065E53]"
+            >
+              <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span>{formatCallPersonBtn(lang, contact.name)}</span>
+            </a>
+          ))}
+        </div>
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row">

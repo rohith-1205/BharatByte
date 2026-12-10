@@ -343,6 +343,41 @@ export const MESSAGES = {
     ta: "சரி. தேவைப்படும்போது 'Show my screen' ஐத் தட்டுங்கள்.",
     hi: "ठीक है। जब भी ज़रूरत हो, 'Show my screen' दबाइए।",
   },
+  myFamilyTitle: {
+    en: "My family",
+    ta: "என் குடும்பம்",
+    hi: "मेरा परिवार",
+  },
+  connectedSincePrefix: {
+    en: "Connected since",
+    ta: "இணைந்த தேதி:",
+    hi: "जुड़ने की तारीख:",
+  },
+  callBtn: {
+    en: "Call",
+    ta: "அழை",
+    hi: "कॉल करें",
+  },
+  whatsappBtn: {
+    en: "WhatsApp",
+    ta: "WhatsApp",
+    hi: "WhatsApp",
+  },
+  callUnknownContactPrompt: {
+    en: "Who would you like to call? Tap a person below.",
+    ta: "யாரை அழைக்க வேண்டும்? கீழே உள்ள நபரைத் தட்டுங்கள்.",
+    hi: "आप किसे कॉल करना चाहते हैं? नीचे दिए गए व्यक्ति को दबाएँ।",
+  },
+  noFamilyContactsYet: {
+    en: "Your family hasn't added any phone numbers yet.",
+    ta: "உங்கள் குடும்பத்தார் இன்னும் எந்த எண்ணையும் சேர்க்கவில்லை.",
+    hi: "आपके परिवार ने अभी कोई फ़ोन नंबर नहीं जोड़ा है।",
+  },
+  familyManagesContactsNote: {
+    en: "Your family manages these",
+    ta: "இவற்றை உங்கள் குடும்பத்தார் நிர்வகிக்கிறார்கள்",
+    hi: "इन्हें आपका परिवार संभालता है",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {
@@ -569,4 +604,35 @@ export function formatSeeAllGuides(lang: Lang, count: number): string {
     return `सभी गाइड देखें (${count})`;
   }
   return `See all guides (${count})`;
+}
+
+/**
+ * Formats the voice-call confirmation question, never auto-dialing.
+ */
+export function formatCallConfirmTitle(
+  lang: Lang,
+  name: string,
+  relation: string | null
+): string {
+  const label = relation ? `${name} (${relation})` : name;
+  if (lang === "ta") {
+    return `${label}-ஐ அழைக்கவா?`;
+  }
+  if (lang === "hi") {
+    return `क्या ${label} को कॉल करें?`;
+  }
+  return `Call ${label}?`;
+}
+
+/**
+ * Formats a localized "Call <name>" button label.
+ */
+export function formatCallPersonBtn(lang: Lang, name: string): string {
+  if (lang === "ta") {
+    return `${name}-ஐ அழை`;
+  }
+  if (lang === "hi") {
+    return `${name} को कॉल करें`;
+  }
+  return `Call ${name}`;
 }

@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { ScreenAskCard, type ScreenAiAnswer } from "@/components/ScreenAskCard";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { ScreenBox, ScreenMatch } from "@/lib/contracts/screen";
 import { getMe } from "@/lib/elderClient";
 import { syncElderFamilyGuides } from "@/lib/elderGuidesCache";
@@ -60,6 +61,7 @@ export interface ScreenHelpProps {
   llmAvailable?: boolean;
   sarvamAvailable?: boolean;
   paired?: boolean;
+  contacts?: readonly FamilyContactView[];
   onSelectGuide?: (guideId: string, stepIndex?: number) => void;
   onStepSynced?: (newStepIndex: number) => void;
   onNotSure?: (syncedStepIndex: number, joinedOcrText: string) => void;
@@ -225,6 +227,7 @@ export function ScreenHelp({
   llmAvailable: llmAvailableProp,
   sarvamAvailable: sarvamAvailableProp,
   paired: pairedProp,
+  contacts: contactsProp,
   onSelectGuide,
   onStepSynced,
   onNotSure,
@@ -276,10 +279,12 @@ export function ScreenHelp({
   const [llmAvailableState, setLlmAvailableState] = useState(false);
   const [sarvamAvailableState, setSarvamAvailableState] = useState(false);
   const [pairedState, setPairedState] = useState(false);
+  const [contactsState, setContactsState] = useState<FamilyContactView[]>([]);
 
   const llmAvailable = llmAvailableProp ?? llmAvailableState;
   const sarvamAvailable = sarvamAvailableProp ?? sarvamAvailableState;
   const paired = pairedProp ?? pairedState;
+  const contacts = contactsProp ?? contactsState;
 
   // When props aren't injected (e.g. standalone tests), discover AI + pairing state
   // only once ScreenHelp reaches a phase that displays the ask-screen options.
@@ -310,11 +315,15 @@ export function ScreenHelp({
         .catch(() => {});
     }
 
-    if (pairedProp === undefined) {
+    if (pairedProp === undefined || contactsProp === undefined) {
       void getMe()
         .then((res) => {
-          if (!cancelled) {
+          if (cancelled) return;
+          if (pairedProp === undefined) {
             setPairedState(res.ok);
+          }
+          if (contactsProp === undefined) {
+            setContactsState(res.ok ? res.data.contacts ?? [] : []);
           }
         })
         .catch(() => {});
@@ -324,6 +333,7 @@ export function ScreenHelp({
       cancelled = true;
     };
   }, [
+    contactsProp,
     llmAvailableProp,
     pairedProp,
     sarvamAvailableProp,
@@ -775,6 +785,7 @@ export function ScreenHelp({
             llmAvailable={llmAvailable}
             sarvamAvailable={sarvamAvailable}
             paired={paired}
+            contacts={contacts}
             onAiAnswer={handleAiAnswer}
             onTellWhatYouSee={() =>
               onTellWhatYouSee?.(syncedStepIndex, joinedText)
@@ -1040,6 +1051,7 @@ export function ScreenHelp({
               llmAvailable={llmAvailable}
               sarvamAvailable={sarvamAvailable}
               paired={paired}
+              contacts={contacts}
               initialQuestion={activeStep.simple_text[activeGuideLang]}
               onAiAnswer={handleAiAnswer}
               onTellWhatYouSee={() =>

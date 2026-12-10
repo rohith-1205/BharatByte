@@ -24,6 +24,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { AvailableGuideChips } from "@/components/AvailableGuideChips";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { EngineMode } from "@/lib/engine";
 import { redact } from "@/lib/redact";
 import type { Lang } from "@/lib/types";
@@ -53,6 +54,7 @@ interface BottomSheetProps {
   showGuideChips?: boolean;
   /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
   teachRequestText?: string | null;
+  contacts?: readonly FamilyContactView[];
   visionAvailable?: boolean;
   familyBadge?: string | null;
   isReadingScreenshot?: boolean;
@@ -100,6 +102,7 @@ export function BottomSheet({
   missingVoiceNote,
   showGuideChips = false,
   teachRequestText = null,
+  contacts = [],
   familyBadge = null,
   isReadingScreenshot = false,
   screenshotError = null,
@@ -274,6 +277,7 @@ export function BottomSheet({
                   onSelectGuide={onSelectGuide}
                   onTellFamily={onTellFamily}
                   teachRequestText={teachRequestText}
+                  contacts={contacts}
                 />
               )}
             {missingVoiceNote && (

@@ -32,6 +32,7 @@ import { FamilyHandoff } from "@/components/FamilyHandoff";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
 import { COMMAND_PHRASES, detectCommand } from "@/lib/commands";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { scorePhraseMatch } from "@/lib/matcher";
 import { normalize } from "@/lib/normalize";
 import {
@@ -70,6 +71,7 @@ export interface ScreenAskCardProps {
   llmAvailable: boolean;
   sarvamAvailable: boolean;
   paired: boolean;
+  contacts?: readonly FamilyContactView[];
   /** Pre-fills a question (used on active-guide fallback when target_words don't match). */
   initialQuestion?: string | null;
   /** Hides the "Ask my family" block in compact active-guide fallback mode. */
@@ -106,6 +108,7 @@ export function ScreenAskCard({
   llmAvailable,
   sarvamAvailable,
   paired,
+  contacts = [],
   initialQuestion = null,
   compactActiveGuide = false,
   onAiAnswer,
@@ -277,6 +280,7 @@ export function ScreenAskCard({
           stepName=""
           situation="scam"
           paired={paired}
+          contacts={contacts}
           contactName={prefs.contactName}
           contactPhone={prefs.contactPhone}
           contactConsent={prefs.contactConsent}
@@ -570,6 +574,7 @@ export function ScreenAskCard({
                   lang={lang}
                   requestText={teachRequest}
                   buttonLabel={MESSAGES.askFamilyBtn[lang]}
+                  contacts={contacts}
                 />
               ) : (
                 <Link

@@ -21,7 +21,6 @@ import {
   History,
   Link2,
   Pencil,
-  Phone,
   Plus,
   ShieldAlert,
   Trash2,
@@ -30,16 +29,20 @@ import {
   X,
 } from "lucide-react";
 import { AlertsSection } from "@/components/family/AlertsSection";
+import { ElderPhoneControl } from "@/components/family/ElderPhoneControl";
+import { FamilyContactsCard } from "@/components/family/FamilyContactsCard";
 import { GuidePreviewModal } from "@/components/family/GuidePreviewModal";
 import { PairingScreen } from "@/components/family/PairingScreen";
 import { TeachTaskModal } from "@/components/family/TeachTaskModal";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
 import type { AlertView } from "@/lib/contracts";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import {
   addFamilyElder,
   createFamily,
   deleteFamilyElder,
   getFamilyAlerts,
+  getFamilyContacts,
   getFamilyDashboard,
   getFamilyGuides,
   markAlertSeen,
@@ -50,13 +53,45 @@ import {
   type FamilyElderSummary,
   type FamilyGuideItem,
 } from "@/lib/familyClient";
-import {
-  loadFamilyPhones,
-  saveFamilyPhone,
-  type FamilyPhoneMap,
-} from "@/lib/familyPhones";
 import { wakeDatabase } from "@/lib/net";
 import type { Lang } from "@/lib/types";
+
+const LEGACY_LOCAL_PHONES_KEY = "bharatbyte_family_phones_v1";
+
+function loadLegacyPhones(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(LEGACY_LOCAL_PHONES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "string" && v.trim()) clean[k] = v;
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+function clearLegacyPhoneEntry(elderId: string): Record<string, string> {
+  const current = loadLegacyPhones();
+  const next = { ...current };
+  delete next[elderId];
+  try {
+    if (typeof window !== "undefined") {
+      if (Object.keys(next).length === 0) {
+        window.localStorage.removeItem(LEGACY_LOCAL_PHONES_KEY);
+      } else {
+        window.localStorage.setItem(LEGACY_LOCAL_PHONES_KEY, JSON.stringify(next));
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return next;
+}
 
 type FamilyPageState =
   | { view: "loading" }
@@ -156,9 +191,10 @@ export default function FamilyPage() {
   );
   const [actionBusy, setActionBusy] = useState(false);
 
-  // Live alerts inbox, taught guides, & local-only phone numbers
+  // Live alerts inbox, family contacts, taught guides, & legacy browser phone migration
   const [alerts, setAlerts] = useState<AlertView[]>([]);
-  const [localPhones, setLocalPhones] = useState<FamilyPhoneMap>({});
+  const [contacts, setContacts] = useState<FamilyContactView[]>([]);
+  const [legacyLocalPhones, setLegacyLocalPhones] = useState<Record<string, string>>({});
   const [busyAlertId, setBusyAlertId] = useState<string | null>(null);
   const [llmAvailable, setLlmAvailable] = useState(false);
   const [guidesByElder, setGuidesByElder] = useState<
@@ -209,6 +245,9 @@ export default function FamilyPage() {
         guidesLoadedForKeyRef.current = key;
         void refreshGuidesForElders(res.data.elders);
       }
+      void getFamilyContacts().then((cRes) => {
+        if (cRes.ok) setContacts(cRes.data);
+      });
       return;
     }
 
@@ -235,7 +274,7 @@ export default function FamilyPage() {
   }, [loadDashboard]);
 
   useEffect(() => {
-    setLocalPhones(loadFamilyPhones());
+    setLegacyLocalPhones(loadLegacyPhones());
     fetch("/api/status")
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { llm?: boolean } | null) => {
@@ -629,10 +668,15 @@ export default function FamilyPage() {
             <AlertsSection
               alerts={alerts}
               elders={pageState.data.elders}
-              localPhones={localPhones}
               busyAlertId={busyAlertId}
               onMarkSeen={(alertId) => void handleMarkSeen(alertId)}
               onTeach={handleTeachFromAlert}
+            />
+
+            <FamilyContactsCard
+              contacts={contacts}
+              elderDisplayName={pageState.data.elders[0]?.displayName ?? null}
+              onContactsChange={setContacts}
             />
 
             {pageState.data.elders.length === 0 ? (
@@ -689,28 +733,30 @@ export default function FamilyPage() {
                         </span>
                       </div>
 
-                      <div className="rounded-2xl border border-[#2B3A8F]/15 bg-[#FFF8EE]/70 p-3.5">
-                        <label
-                          htmlFor={`phone-${elder.id}`}
-                          className="flex items-center gap-2 text-[15px] font-bold text-[#2B3A8F]"
-                        >
-                          <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <span>Phone number (saved only on this device)</span>
-                        </label>
-                        <input
-                          id={`phone-${elder.id}`}
-                          type="tel"
-                          inputMode="tel"
-                          value={localPhones[elder.id] ?? ""}
-                          onChange={(e) =>
-                            setLocalPhones(
-                              saveFamilyPhone(elder.id, e.target.value)
-                            )
-                          }
-                          placeholder="e.g. +91 98765 43210"
-                          className="mt-2 min-h-[48px] w-full rounded-xl border-2 border-[#2B3A8F]/20 bg-white px-3.5 text-[18px] font-semibold text-[#1A1F36] focus:border-[#2B3A8F] focus:outline-none"
-                        />
-                      </div>
+                      <ElderPhoneControl
+                        elder={elder}
+                        legacyLocalPhone={legacyLocalPhones[elder.id] ?? null}
+                        onUpdated={(elderId, phone, phoneConsentAt) => {
+                          setPageState((prev) =>
+                            prev.view === "dashboard"
+                              ? {
+                                  view: "dashboard",
+                                  data: {
+                                    ...prev.data,
+                                    elders: prev.data.elders.map((item) =>
+                                      item.id === elderId
+                                        ? { ...item, phone, phoneConsentAt }
+                                        : item
+                                    ),
+                                  },
+                                }
+                              : prev
+                          );
+                        }}
+                        onLegacyCleared={(elderId) => {
+                          setLegacyLocalPhones(clearLegacyPhoneEntry(elderId));
+                        }}
+                      />
 
                       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         {(elder.status === "not_paired" ||

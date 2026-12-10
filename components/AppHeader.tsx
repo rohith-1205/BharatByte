@@ -6,8 +6,9 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Globe, Settings as SettingsIcon, Users } from "lucide-react";
+import { Check, Globe, Heart, Settings as SettingsIcon, Users } from "lucide-react";
 import { BharatByteMark } from "@/components/BharatByteMark";
+import { MESSAGES } from "@/lib/messages";
 import type { Lang } from "@/lib/types";
 
 // Each language is shown in its own script so elders can recognise it.
@@ -19,11 +20,19 @@ const LANGUAGE_OPTIONS: Array<{ code: Lang; label: string }> = [
 
 interface AppHeaderProps {
   lang: Lang;
+  paired?: boolean;
+  onOpenMyFamily?: () => void;
   onSelectLang: (lang: Lang) => void;
   onOpenSettings: () => void;
 }
 
-export function AppHeader({ lang, onSelectLang, onOpenSettings }: AppHeaderProps) {
+export function AppHeader({
+  lang,
+  paired = false,
+  onOpenMyFamily,
+  onSelectLang,
+  onOpenSettings,
+}: AppHeaderProps) {
   return (
     <header className="bg-white/95 shadow-sm">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-3">
@@ -67,6 +76,18 @@ export function AppHeader({ lang, onSelectLang, onOpenSettings }: AppHeaderProps
               );
             })}
           </div>
+
+          {paired && onOpenMyFamily && (
+            <button
+              type="button"
+              onClick={onOpenMyFamily}
+              aria-label={MESSAGES.myFamilyTitle[lang]}
+              className="type-chip inline-flex min-h-[56px] items-center gap-1.5 rounded-2xl border-2 border-[#0E9F8E] bg-[#E6FBF7] px-3 py-1.5 font-extrabold text-[#065E53] hover:brightness-95"
+            >
+              <Heart className="h-4 w-4 shrink-0 text-[#0E9F8E]" aria-hidden="true" />
+              <span>{MESSAGES.myFamilyTitle[lang]}</span>
+            </button>
+          )}
 
           <button
             type="button"

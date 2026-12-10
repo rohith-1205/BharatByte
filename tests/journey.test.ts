@@ -121,6 +121,8 @@ describe("Full product API journey (PGlite)", () => {
       elderName: "Amma",
       language: "ta",
       familyName: "Rajan Family",
+      pairedAt: expect.any(String),
+      contacts: [],
     });
 
     // 6. Elder sends a scam alert (otp_pin) and a help alert (guide + step)

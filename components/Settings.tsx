@@ -12,9 +12,13 @@ import {
   ClipboardList,
   Globe,
   Link2,
+  Phone,
   Settings as SettingsIcon,
   X,
 } from "lucide-react";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
+import { MESSAGES } from "@/lib/messages";
+import { formatPhoneForDisplay } from "@/lib/phone";
 import { savePrefs, type UserPrefs } from "@/lib/prefs";
 import type { Lang } from "@/lib/types";
 
@@ -22,6 +26,8 @@ interface SettingsProps {
   isOpen: boolean;
   prefs: UserPrefs;
   sarvamConnected: boolean;
+  paired?: boolean;
+  contacts?: readonly FamilyContactView[];
   onSave: (next: UserPrefs) => void;
   onClose: () => void;
 }
@@ -45,6 +51,8 @@ export function Settings({
   isOpen,
   prefs,
   sarvamConnected,
+  paired = false,
+  contacts = [],
   onSave,
   onClose,
 }: SettingsProps) {
@@ -128,67 +136,106 @@ export function Settings({
           </div>
         </div>
 
-        {/* Family contact & consent */}
-        <div className="space-y-3 rounded-2xl border-2 border-indigo/15 bg-cream p-4">
-          <p className="text-[18px] font-extrabold text-indigo">
-            Family WhatsApp Contact
-          </p>
+        {/* Family contact & consent (managed by family on paired phones; manual on unpaired phones) */}
+        {paired ? (
+          <div className="space-y-3 rounded-2xl border-2 border-teal/30 bg-cream p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[18px] font-extrabold text-indigo">
+                {MESSAGES.myFamilyTitle[draft.lang]}
+              </p>
+              <span className="rounded-full bg-teal/15 px-3 py-0.5 text-[14px] font-extrabold text-[#065E53]">
+                {MESSAGES.familyManagesContactsNote[draft.lang]}
+              </span>
+            </div>
 
-          <div>
-            <label
-              htmlFor="settings-contact-name"
-              className="mb-1 block text-[18px] font-bold"
-            >
-              Name
-            </label>
-            <input
-              id="settings-contact-name"
-              type="text"
-              value={draft.contactName}
-              onChange={(e) =>
-                updateSetting((p) => ({ ...p, contactName: e.target.value }))
-              }
-              className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
-            />
+            {contacts.length === 0 ? (
+              <p className="text-[17px] font-medium text-[#3B4256]">
+                {MESSAGES.noFamilyContactsYet[draft.lang]}
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {contacts.map((contact) => (
+                  <li
+                    key={contact.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-indigo/15 bg-white px-3.5 py-2.5"
+                  >
+                    <div>
+                      <p className="text-[18px] font-extrabold text-[#1A1F36]">
+                        {contact.name}
+                        {contact.relation ? ` (${contact.relation})` : ""}
+                      </p>
+                      <p className="flex items-center gap-1.5 text-[16px] font-bold text-indigo">
+                        <Phone className="h-4 w-4" aria-hidden="true" />
+                        <span>{formatPhoneForDisplay(contact.phone)}</span>
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
+        ) : (
+          <div className="space-y-3 rounded-2xl border-2 border-indigo/15 bg-cream p-4">
+            <p className="text-[18px] font-extrabold text-indigo">
+              Family WhatsApp Contact
+            </p>
 
-          <div>
-            <label
-              htmlFor="settings-contact-phone"
-              className="mb-1 block text-[18px] font-bold"
-            >
-              WhatsApp number
+            <div>
+              <label
+                htmlFor="settings-contact-name"
+                className="mb-1 block text-[18px] font-bold"
+              >
+                Name
+              </label>
+              <input
+                id="settings-contact-name"
+                type="text"
+                value={draft.contactName}
+                onChange={(e) =>
+                  updateSetting((p) => ({ ...p, contactName: e.target.value }))
+                }
+                className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="settings-contact-phone"
+                className="mb-1 block text-[18px] font-bold"
+              >
+                WhatsApp number
+              </label>
+              <input
+                id="settings-contact-phone"
+                type="tel"
+                value={draft.contactPhone}
+                onChange={(e) =>
+                  updateSetting((p) => ({ ...p, contactPhone: e.target.value }))
+                }
+                placeholder="e.g. 919876543210"
+                className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
+              />
+            </div>
+
+            <label className="flex cursor-pointer items-start gap-3 text-[18px] font-medium">
+              <input
+                type="checkbox"
+                checked={draft.contactConsent}
+                onChange={(e) =>
+                  updateSetting((p) => ({
+                    ...p,
+                    contactConsent: e.target.checked,
+                  }))
+                }
+                className="mt-1 h-6 w-6 shrink-0 accent-indigo"
+              />
+              <span>
+                I agree that BharatByte can prepare a message to this person when
+                I ask for help.
+              </span>
             </label>
-            <input
-              id="settings-contact-phone"
-              type="tel"
-              value={draft.contactPhone}
-              onChange={(e) =>
-                updateSetting((p) => ({ ...p, contactPhone: e.target.value }))
-              }
-              placeholder="e.g. 919876543210"
-              className="min-h-[56px] w-full rounded-2xl border-2 border-indigo/25 bg-white px-4 text-[18px]"
-            />
           </div>
-
-          <label className="flex cursor-pointer items-start gap-3 text-[18px] font-medium">
-            <input
-              type="checkbox"
-              checked={draft.contactConsent}
-              onChange={(e) =>
-                updateSetting((p) => ({
-                  ...p,
-                  contactConsent: e.target.checked,
-                }))
-              }
-              className="mt-1 h-6 w-6 shrink-0 accent-indigo"
-            />
-            <span>
-              I agree that BharatByte can prepare a message to this person when
-              I ask for help.
-            </span>
-          </label>
-        </div>
+        )}
 
         {/* Larger text accessibility toggle (1.25x scale) */}
         <label className="type-body flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-indigo/20 bg-cream px-4 py-3 font-bold">

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Camera, ShieldCheck } from "lucide-react";
 import { ScreenHelp } from "@/components/ScreenHelp";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import {
   clearActiveGuide,
   loadActiveGuide,
@@ -45,6 +46,7 @@ function ScreenPageContent() {
   const [llmAvailable, setLlmAvailable] = useState(false);
   const [sarvamAvailable, setSarvamAvailable] = useState(false);
   const [paired, setPaired] = useState(false);
+  const [contacts, setContacts] = useState<FamilyContactView[]>([]);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
   // Restore saved active guide (loading cached family guides first so family tasks resolve).
@@ -83,6 +85,7 @@ function ScreenPageContent() {
       .then(async (res) => {
         if (cancelled) return;
         setPaired(res.ok);
+        setContacts(res.ok ? res.data.contacts ?? [] : []);
         if (!res.ok) return;
         await syncElderFamilyGuides();
         if (cancelled) return;
@@ -222,6 +225,7 @@ function ScreenPageContent() {
             llmAvailable={llmAvailable}
             sarvamAvailable={sarvamAvailable}
             paired={paired}
+            contacts={contacts}
             onSelectGuide={(guideId, startStepIndex = 0) => {
               const selected = getGuideById(guideId) ?? null;
               const clamped = selected

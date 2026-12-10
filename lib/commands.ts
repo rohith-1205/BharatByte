@@ -13,7 +13,8 @@ export type Command =
   | "back"
   | "stuck"
   | "help"
-  | "exit";
+  | "exit"
+  | "call";
 
 export const COMMAND_PHRASES: Record<Command, string[]> = {
   done: [
@@ -165,7 +166,30 @@ export const COMMAND_PHRASES: Record<Command, string[]> = {
     "बंद करो",
     "बाहर",
   ],
+  call: [
+    "call pannu",
+    "call pannunga",
+    "phone pannu",
+    "phone pannunga",
+    "call karo",
+    "phone karo",
+    "phone lagao",
+    "ko call",
+    "ko phone",
+    "call my",
+    "போன் பண்ணு",
+    "போன் செய்",
+    "அழைக்கவும்",
+    "कॉल करो",
+    "फ़ोन लगाओ",
+    "फोन लगाओ",
+    "फ़ोन करो",
+    "फोन करो",
+  ],
 };
+
+const VIDEO_OR_WHATSAPP_RE =
+  /\b(?:video|whatsapp)\b|வீடியோ|வாட்ஸ்அப்|वीडियो|व्हाट्सएप/i;
 
 /**
  * Detects which navigation or support command the user spoke/typed.
@@ -181,8 +205,12 @@ export function detectCommand(text: string): Command | null {
   for (const [command, phrases] of Object.entries(COMMAND_PHRASES) as Array<
     [Command, string[]]
   >) {
-    // Require exact phrase boundaries for "exit" so opposite words (e.g. "வேண்டும்" vs "வேண்டாம்") never fuzzy-match.
-    const maxRatio = command === "exit" ? 0 : 0.25;
+    // Never hijack a WhatsApp video call guide request into a phone-dial command.
+    if (command === "call" && VIDEO_OR_WHATSAPP_RE.test(normText)) {
+      continue;
+    }
+    // Require exact phrase boundaries for "exit" and "call" so unrelated words never fuzzy-match.
+    const maxRatio = command === "exit" || command === "call" ? 0 : 0.25;
     for (const phrase of phrases) {
       const score = scorePhraseMatch(normText, phrase, maxRatio);
       if (!score) continue;

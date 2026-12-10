@@ -14,10 +14,12 @@ import { ArrowLeft, Info, MicOff } from "lucide-react";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomSheet } from "@/components/BottomSheet";
+import { CallConfirmCard } from "@/components/CallConfirmCard";
 import { ElderHome } from "@/components/ElderHome";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
 import { HelperBubble } from "@/components/HelperBubble";
 import { HomeSidePanel } from "@/components/HomeSidePanel";
+import { MyFamilySheet } from "@/components/MyFamilySheet";
 import { Onboarding } from "@/components/Onboarding";
 import { PhoneFrame } from "@/components/PhoneFrame";
 import { PilotConsent } from "@/components/PilotConsent";
@@ -36,6 +38,8 @@ import {
   type TurnTrace,
 } from "@/components/TranscriptPanel";
 import { detectCommand } from "@/lib/commands";
+import { isVoiceCallIntent, matchContactForSpeech } from "@/lib/contactMatch";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { getMe } from "@/lib/elderClient";
 import {
   clearCachedFamilyGuides,
@@ -63,6 +67,7 @@ import {
   APP_DISPLAY_NAMES,
   MESSAGES,
   SCREEN_NAMES,
+  formatCallConfirmTitle,
   formatGenericCompletion,
   formatSafetyReply,
   formatScreenConfirmReply,
@@ -146,6 +151,12 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const [connectedFamilyName, setConnectedFamilyName] = useState<string | null>(
     null
   );
+  const [connectedSince, setConnectedSince] = useState<string | null>(null);
+  // Server-backed family contacts stay in memory only and clear immediately on 401/revoke.
+  const [familyContacts, setFamilyContacts] = useState<FamilyContactView[]>([]);
+  const [myFamilyOpen, setMyFamilyOpen] = useState(false);
+  const [pendingCallTarget, setPendingCallTarget] =
+    useState<FamilyContactView | null>(null);
   const [, setFamilyGuidesRev] = useState(0);
   const [idleChoicesVisible, setIdleChoicesVisible] = useState(false);
   // What the elder asked for when we did not know the task (redacted, max 80 chars).
@@ -320,6 +331,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       if (res.ok) {
         setPaired(true);
         setConnectedFamilyName(res.data.familyName);
+        setConnectedSince(res.data.pairedAt ?? null);
+        setFamilyContacts(res.data.contacts ?? []);
         return;
       }
 
@@ -330,6 +343,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       ) {
         setPaired(false);
         setConnectedFamilyName(null);
+        setConnectedSince(null);
+        setFamilyContacts([]);
+        setPendingCallTarget(null);
+        setMyFamilyOpen(false);
         setFamilyGuides([]);
         clearCachedFamilyGuides();
         setFamilyGuidesRev((n) => n + 1);
@@ -388,6 +405,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     if (outcome.status === "revoked") {
       setPaired(false);
       setConnectedFamilyName(null);
+      setConnectedSince(null);
+      setFamilyContacts([]);
+      setPendingCallTarget(null);
+      setMyFamilyOpen(false);
     }
     setFamilyGuidesRev((n) => n + 1);
   }, []);
@@ -414,6 +435,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       if (outcome.status === "revoked") {
         setPaired(false);
         setConnectedFamilyName(null);
+        setConnectedSince(null);
+        setFamilyContacts([]);
+        setPendingCallTarget(null);
+        setMyFamilyOpen(false);
       }
       setFamilyGuidesRev((n) => n + 1);
     };
@@ -788,6 +813,41 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       return;
     }
 
+    if (
+      !safetyPreview.risky &&
+      confidence >= 0.5 &&
+      isVoiceCallIntent(safeInput)
+    ) {
+      setPendingCallTarget(null);
+      if (!paired) {
+        setMyFamilyOpen(true);
+        await speakWithVoiceCheck(
+          MESSAGES.connectFamilyFirst[engineState.lang],
+          engineState.lang
+        );
+        return;
+      }
+      const matchedContact = matchContactForSpeech(safeInput, familyContacts);
+      if (matchedContact) {
+        const prompt = formatCallConfirmTitle(
+          engineState.lang,
+          matchedContact.name,
+          matchedContact.relation
+        );
+        setPendingCallTarget(matchedContact);
+        setDisplayText(prompt);
+        setDisplayEnglishText(null);
+        await speakWithVoiceCheck(prompt, engineState.lang);
+        return;
+      }
+      setMyFamilyOpen(true);
+      await speakWithVoiceCheck(
+        MESSAGES.callUnknownContactPrompt[engineState.lang],
+        engineState.lang
+      );
+      return;
+    }
+
     const prevState = engineState;
     const prevMode = engineState.mode;
     const rawResult = await handleUtteranceWithAssist(
@@ -1011,6 +1071,16 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     if (paired) {
       void syncFamilyGuides();
     }
+  }
+
+  function handleOpenMyFamily() {
+    stopAllAudio();
+    setPendingCallTarget(null);
+    setMyFamilyOpen(true);
+    void speakWithVoiceCheck(
+      MESSAGES.myFamilyTitle[engineState.lang],
+      engineState.lang
+    );
   }
 
   function returnToCurrentGuideStep() {
@@ -1259,6 +1329,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             isOpen={settingsOpen}
             prefs={prefs}
             sarvamConnected={sarvamConnected && !usingBrowserVoice}
+            paired={paired}
+            contacts={paired ? familyContacts : []}
             onSave={(updated) => {
               setPrefs(updated);
               if (updated.pilotMode && !pilotSession && !pilotConsentOpen) {
@@ -1301,6 +1373,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
         <AppHeader
           lang={engineState.lang}
+          paired={paired}
+          onOpenMyFamily={handleOpenMyFamily}
           onSelectLang={applyLanguage}
           onOpenSettings={() => setSettingsOpen(true)}
         />
@@ -1386,6 +1460,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                             idleChoicesVisible && engineState.mode === "idle"
                           }
                           teachRequestText={paired ? teachRequestText : null}
+                          contacts={paired ? familyContacts : []}
                           familyBadge={familyBadge}
                           visionAvailable={visionAvailable}
                           isReadingScreenshot={false}
@@ -1440,6 +1515,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                             paired={paired}
                             guideId={engineState.guideId}
                             stepId={currentStep?.step_id ?? null}
+                            contacts={paired ? familyContacts : []}
                             contactName={prefs.contactName}
                             contactPhone={prefs.contactPhone}
                             contactConsent={prefs.contactConsent}
@@ -1590,6 +1666,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 scamFlagged={scamFlagged}
                 paired={paired}
                 familyBadge={familyBadge}
+                contacts={paired ? familyContacts : []}
+                pendingCallTarget={pendingCallTarget}
+                onDismissCallConfirm={() => setPendingCallTarget(null)}
+                onOpenMyFamily={handleOpenMyFamily}
                 activeAppName={activeAppName}
                 stepName={activeHandoffStepName}
                 completionMessage={familyCompletionMessage}
@@ -1662,6 +1742,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
               llmAvailable={llmConnected}
               sarvamAvailable={sarvamConnected}
               paired={paired}
+              contacts={paired ? familyContacts : []}
               onSelectGuide={(guideId, startStepIndex = 0) => {
                 const selected = getGuideById(guideId);
                 if (!selected) return;
@@ -1831,6 +1912,29 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             />
           </div>
         )}
+
+        {isPractice && pendingCallTarget && (
+          <div className="fixed inset-x-4 bottom-6 z-40 mx-auto max-w-lg">
+            <CallConfirmCard
+              lang={engineState.lang}
+              contact={pendingCallTarget}
+              onCancel={() => setPendingCallTarget(null)}
+            />
+          </div>
+        )}
+
+        <MyFamilySheet
+          isOpen={myFamilyOpen}
+          lang={engineState.lang}
+          paired={paired}
+          familyName={connectedFamilyName}
+          connectedSince={connectedSince}
+          contacts={paired ? familyContacts : []}
+          onClose={() => {
+            stopAllAudio();
+            setMyFamilyOpen(false);
+          }}
+        />
       </div>
     </MotionConfig>
   );

@@ -13,13 +13,16 @@ import {
   CheckCircle2,
   ExternalLink,
   MessageCircle,
+  Phone,
   Send,
   Settings as SettingsIcon,
   X,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { sendAlert } from "@/lib/elderClient";
-import { MESSAGES } from "@/lib/messages";
+import { formatCallPersonBtn, MESSAGES } from "@/lib/messages";
+import { telHref, waHref } from "@/lib/phone";
 import { normalizeWhatsAppPhone } from "@/lib/prefs";
 import { AlertSendFailed } from "@/components/AlertSendFailed";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
@@ -44,6 +47,7 @@ interface FamilyHandoffProps {
   guideId?: string | null;
   stepId?: string | null;
   inline?: boolean;
+  contacts?: readonly FamilyContactView[];
   contactName: string;
   contactPhone: string;
   contactConsent: boolean;
@@ -83,6 +87,7 @@ export function FamilyHandoff({
   guideId = null,
   stepId = null,
   inline = false,
+  contacts = [],
   contactName,
   contactPhone,
   contactConsent,
@@ -93,14 +98,17 @@ export function FamilyHandoff({
   const [alertSent, setAlertSent] = useState(false);
   const [alertFailed, setAlertFailed] = useState(false);
 
+  const firstContact = contacts[0] ?? null;
+  const waServerContact = contacts.find((c) => c.whatsapp && c.phone) ?? null;
   const cleanPhone = normalizeWhatsAppPhone(contactPhone);
-  const canSendWhatsApp = contactConsent && cleanPhone.length >= 8;
+  const canSendWhatsApp =
+    Boolean(waServerContact) || (contactConsent && cleanPhone.length >= 8);
   const showPairedPrimary = paired && situation === "stuck";
-  const previewName = contactName;
+  const previewName = firstContact?.name ?? contactName;
   const previewMessage = buildHandoffMessage(lang, appName, stepName, situation);
-  const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-    previewMessage
-  )}`;
+  const waUrl = waServerContact
+    ? waHref(waServerContact.phone, previewMessage)
+    : `https://wa.me/${cleanPhone}?text=${encodeURIComponent(previewMessage)}`;
 
   async function handleSendToFamily() {
     setSendingAlert(true);
@@ -165,12 +173,28 @@ export function FamilyHandoff({
           lang={lang}
           whatsappMessage={previewMessage}
           whatsappHref={canSendWhatsApp ? waUrl : undefined}
+          contacts={contacts}
           retrying={sendingAlert}
           onRetry={() => void handleSendToFamily()}
         />
       )}
 
       <div className="flex flex-col gap-3">
+        {firstContact && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {contacts.map((contact) => (
+              <a
+                key={contact.id}
+                href={telHref(contact.phone)}
+                aria-label={formatCallPersonBtn(lang, contact.name)}
+                className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-3 text-[18px] font-extrabold text-white shadow"
+              >
+                <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>{formatCallPersonBtn(lang, contact.name)}</span>
+              </a>
+            ))}
+          </div>
+        )}
         {showPairedPrimary &&
           (alertSent ? (
             <div className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-teal/20 px-5 py-3 text-[18px] font-extrabold text-[#065E53]">

@@ -25,11 +25,14 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { AvailableGuideChips } from "@/components/AvailableGuideChips";
+import { CallConfirmCard } from "@/components/CallConfirmCard";
 import { FamilyHandoff, type HandoffSituation } from "@/components/FamilyHandoff";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SuccessCard } from "@/components/SuccessCard";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { EngineMode } from "@/lib/engine";
+import { MESSAGES } from "@/lib/messages";
 import { redact } from "@/lib/redact";
 import type { SafetyReason } from "@/lib/safety";
 import type { Lang } from "@/lib/types";
@@ -64,6 +67,10 @@ interface ElderHomeProps {
   scamFlagged: boolean;
   paired: boolean;
   familyBadge?: string | null;
+  contacts?: readonly FamilyContactView[];
+  pendingCallTarget?: FamilyContactView | null;
+  onDismissCallConfirm?: () => void;
+  onOpenMyFamily?: () => void;
   activeAppName: string;
   stepName: string;
   completionMessage?: string;
@@ -119,6 +126,10 @@ export function ElderHome({
   scamFlagged,
   paired,
   familyBadge = null,
+  contacts = [],
+  pendingCallTarget = null,
+  onDismissCallConfirm,
+  onOpenMyFamily,
   activeAppName,
   stepName,
   completionMessage,
@@ -183,14 +194,33 @@ export function ElderHome({
       aria-label="Elder home"
       className="w-full space-y-6"
     >
-      {/* Connected family status badge */}
+      {/* Connected family status badge + quick "My family" opener */}
       {connectedFamilyName && (
-        <div className="flex justify-center">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full border-2 border-teal/50 bg-teal/15 px-5 py-2 text-[18px] font-extrabold text-[#065E53]">
             <Link2 className="h-5 w-5" aria-hidden="true" />
             <span>Connected to {connectedFamilyName}</span>
           </span>
+          {onOpenMyFamily && (
+            <button
+              type="button"
+              onClick={onOpenMyFamily}
+              aria-label={MESSAGES.myFamilyTitle[lang]}
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-indigo bg-white px-4 py-1.5 text-[17px] font-extrabold text-indigo shadow-sm hover:bg-cream"
+            >
+              <Users className="h-5 w-5" aria-hidden="true" />
+              <span>{MESSAGES.myFamilyTitle[lang]}</span>
+            </button>
+          )}
         </div>
+      )}
+
+      {pendingCallTarget && onDismissCallConfirm && (
+        <CallConfirmCard
+          lang={lang}
+          contact={pendingCallTarget}
+          onCancel={onDismissCallConfirm}
+        />
       )}
 
       {/* Very large primary microphone button */}
@@ -375,6 +405,7 @@ export function ElderHome({
           paired={paired}
           guideId={guideId}
           stepId={stepId}
+          contacts={contacts}
           contactName={contactName}
           contactPhone={contactPhone}
           contactConsent={contactConsent}
@@ -426,6 +457,7 @@ export function ElderHome({
               onSelectGuide={onSelectGuide}
               onTellFamily={onTellFamily}
               teachRequestText={teachRequestText}
+              contacts={contacts}
             />
           )}
 

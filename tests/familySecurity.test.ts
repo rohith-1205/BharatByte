@@ -323,6 +323,8 @@ describe("Family & pairing security helpers + API endpoints", () => {
       elderName: "Amma",
       language: "ta",
       familyName: "Sivakumar Family",
+      pairedAt: expect.any(String),
+      contacts: [],
     });
 
     // Expiry check after 10 minutes using fake timers

@@ -202,40 +202,51 @@ describe("Elder & Family Alerts UI", () => {
     const elderId = "22222222-2222-4222-8222-222222222222";
     let alertsList: Array<Record<string, unknown>> = [];
     let alertPollCount = 0;
+    let savedElderPhone: string | null = null;
 
-    const fetchMock = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
       const urlStr = String(url);
       if (urlStr === "/api/family") {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              family: { id: "fam1", name: "Sivakumar Family" },
-              elders: [
-                {
-                  id: elderId,
-                  displayName: "Amma",
-                  language: "ta",
-                  status: "paired",
-                  pairedAt: new Date().toISOString(),
-                },
-              ],
-            }),
-            { status: 200 }
-          )
+        return new Response(
+          JSON.stringify({
+            family: { id: "fam1", name: "Sivakumar Family" },
+            elders: [
+              {
+                id: elderId,
+                displayName: "Amma",
+                language: "ta",
+                status: "paired",
+                pairedAt: new Date().toISOString(),
+                phone: savedElderPhone,
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (urlStr === "/api/family/contacts") {
+        return new Response(JSON.stringify({ contacts: [] }), { status: 200 });
+      }
+      if (urlStr === `/api/family/elders/${elderId}` && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body)) as { phone: string | null };
+        savedElderPhone = body.phone;
+        return new Response(
+          JSON.stringify({
+            id: elderId,
+            phone: savedElderPhone,
+            phoneConsentAt: savedElderPhone ? new Date().toISOString() : null,
+          }),
+          { status: 200 }
         );
       }
       if (urlStr === "/api/alerts") {
         alertPollCount += 1;
-        return Promise.resolve(
-          new Response(JSON.stringify(alertsList), { status: 200 })
-        );
+        return new Response(JSON.stringify(alertsList), { status: 200 });
       }
       if (urlStr === `/api/alerts/${newAlertId}/seen` && init?.method === "POST") {
-        return Promise.resolve(
-          new Response(JSON.stringify({ ok: true }), { status: 200 })
-        );
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
       }
-      return Promise.resolve(new Response("{}", { status: 404 }));
+      return new Response("{}", { status: 404 });
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -280,13 +291,24 @@ describe("Elder & Family Alerts UI", () => {
     expect(vibrateMock).toHaveBeenCalledWith([200, 100, 200]);
     expect(document.title).toBe("(1) BharatByte Family");
 
-    // Local-only phone number enables Call Amma tel: link without hitting server
-    const phoneInput = screen.getByLabelText(
-      "Phone number (saved only on this device)"
-    );
+    // Server-backed elder phone with consent enables Call Amma tel: links on card and alert row
+    const phoneInput = screen.getByLabelText("Amma's phone number");
     fireEvent.change(phoneInput, { target: { value: "+91 98765 43210" } });
-    const callLink = screen.getByRole("link", { name: "Call Amma" });
-    expect(callLink).toHaveAttribute("href", "tel:+919876543210");
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /Amma agreed to share her number with the family/i,
+      })
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save Amma's phone" }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const callLinks = screen.getAllByRole("link", { name: "Call Amma" });
+    expect(callLinks.length).toBeGreaterThanOrEqual(2);
+    for (const link of callLinks) {
+      expect(link).toHaveAttribute("href", "tel:+919876543210");
+    }
 
     // Hide page -> polling pauses completely
     visibility = "hidden";

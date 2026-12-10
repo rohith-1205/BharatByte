@@ -291,6 +291,21 @@ function executeCommand(
     };
   }
 
+  if (command === "call") {
+    const meta = stepMetaForState(baseState);
+    return {
+      state: baseState,
+      reply: {
+        text: MESSAGES.callUnknownContactPrompt[lang],
+        lang,
+        kind: "clarify",
+      },
+      highlightTarget: meta.highlightTarget,
+      screen: meta.screen,
+      showTextFallback: false,
+    };
+  }
+
   if (command === "help") {
     const nextState: EngineState = {
       ...baseState,

@@ -12,17 +12,17 @@ import {
   Check,
   GraduationCap,
   Hand,
+  MessageCircle,
   Phone,
   ShieldAlert,
 } from "lucide-react";
 import type { AlertView } from "@/lib/contracts/alert";
 import { type FamilyElderSummary } from "@/lib/familyClient";
-import { toTelHref, type FamilyPhoneMap } from "@/lib/familyPhones";
+import { telHref, waHref } from "@/lib/phone";
 
 interface AlertsSectionProps {
   alerts: AlertView[];
   elders: FamilyElderSummary[];
-  localPhones: FamilyPhoneMap;
   busyAlertId: string | null;
   onMarkSeen: (alertId: string) => void;
   /** Opens "Teach <name> a task" for a teach request (prefilled with its text). */
@@ -49,17 +49,15 @@ function formatAlertAge(isoDate: string): string {
 export function AlertsSection({
   alerts,
   elders,
-  localPhones,
   busyAlertId,
   onMarkSeen,
   onTeach,
 }: AlertsSectionProps) {
   const unseenCount = alerts.filter((alert) => !alert.seen).length;
 
-  function findTelForElderName(elderName: string): string | null {
+  function findPhoneForElderName(elderName: string): string | null {
     const matchedElder = elders.find((e) => e.displayName === elderName);
-    if (!matchedElder) return null;
-    return toTelHref(localPhones[matchedElder.id]);
+    return matchedElder?.phone ?? null;
   }
 
   return (
@@ -94,7 +92,12 @@ export function AlertsSection({
               const isScam = alert.kind === "scam";
               const isTeach = alert.kind === "teach";
               const isUnseen = !alert.seen;
-              const telHref = findTelForElderName(alert.elderName);
+              const elderPhone = findPhoneForElderName(alert.elderName);
+              const alertTel = elderPhone ? telHref(elderPhone) : null;
+              const alertWaText = isTeach
+                ? `I'll teach you: ${alert.requestText ?? ""}`.trim()
+                : undefined;
+              const alertWa = elderPhone ? waHref(elderPhone, alertWaText) : null;
               // Edge colour per kind: rose = scam, indigo = teach, saffron = help.
               const edgeColor = isScam
                 ? "border-l-[#D7263D]"
@@ -175,14 +178,27 @@ export function AlertsSection({
                       </button>
                     )}
 
-                    {telHref && (
+                    {alertTel && (
                       <a
-                        href={telHref}
+                        href={alertTel}
                         aria-label={`Call ${alert.elderName}`}
                         className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2B3A8F] px-5 py-2.5 text-[18px] font-extrabold text-white shadow-sm"
                       >
                         <Phone className="h-5 w-5" aria-hidden="true" />
                         <span>Call {alert.elderName}</span>
+                      </a>
+                    )}
+
+                    {alertWa && (
+                      <a
+                        href={alertWa}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`WhatsApp ${alert.elderName}`}
+                        className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#0E9F8E] bg-white px-5 py-2.5 text-[18px] font-extrabold text-[#065E53] shadow-sm"
+                      >
+                        <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                        <span>WhatsApp</span>
                       </a>
                     )}
                   </div>

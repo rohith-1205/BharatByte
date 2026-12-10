@@ -4,6 +4,7 @@
 export * from "@/lib/contracts/guide";
 export * from "@/lib/contracts/pairing";
 export * from "@/lib/contracts/alert";
+export * from "@/lib/contracts/contacts";
 export * from "@/lib/contracts/screen";
 export * from "@/lib/contracts/teach";
 export * from "@/lib/contracts/errors";

@@ -6,6 +6,10 @@
  */
 import { z } from "zod";
 import { AlertViewSchema, type AlertView } from "@/lib/contracts/alert";
+import {
+  FamilyContactViewSchema,
+  type FamilyContactView,
+} from "@/lib/contracts/contacts";
 import { ApiErrorSchema, type ApiErrorCode } from "@/lib/contracts/errors";
 import {
   GuideSchema,
@@ -54,6 +58,8 @@ export const FamilyElderSchema = z.object({
   language: LangSchema,
   status: z.enum(["not_paired", "paired", "revoked"]),
   pairedAt: z.string().nullable(),
+  phone: z.string().nullable().optional(),
+  phoneConsentAt: z.string().nullable().optional(),
 });
 
 export type FamilyElderSummary = z.infer<typeof FamilyElderSchema>;
@@ -69,9 +75,23 @@ const ElderMeSchema = z.object({
   elderName: z.string().min(1),
   language: LangSchema,
   familyName: z.string().min(1),
+  pairedAt: z.string().nullable().optional(),
+  contacts: z.array(FamilyContactViewSchema).optional(),
 });
 
 export type ElderMeData = z.infer<typeof ElderMeSchema>;
+
+const FamilyContactsListSchema = z.object({
+  contacts: z.array(FamilyContactViewSchema),
+});
+
+const ElderPhoneResponseSchema = z.object({
+  id: z.string().min(1),
+  phone: z.string().nullable(),
+  phoneConsentAt: z.string().nullable(),
+});
+
+export type ElderPhoneUpdateData = z.infer<typeof ElderPhoneResponseSchema>;
 
 const OkResponseSchema = z.object({
   ok: z.literal(true),
@@ -418,5 +438,84 @@ export function getFamilyGuides(
     `/api/family/guides?elderId=${encodeURIComponent(elderId)}`,
     { method: "GET" },
     z.array(FamilyGuideItemSchema)
+  );
+}
+
+/** Lists saved family contacts for the signed-in family dashboard. */
+export function getFamilyContacts(): Promise<ClientResult<FamilyContactView[]>> {
+  return requestContract(
+    "/api/family/contacts",
+    { method: "GET" },
+    FamilyContactsListSchema
+  ).then((res) => (res.ok ? { ok: true, data: res.data.contacts } : res));
+}
+
+/** Creates a new family contact (max 5 per family). */
+export function createFamilyContact(input: {
+  name: string;
+  relation?: string | null;
+  phone: string;
+  whatsapp: boolean;
+}): Promise<ClientResult<FamilyContactView>> {
+  return requestContract(
+    "/api/family/contacts",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    FamilyContactViewSchema
+  );
+}
+
+/** Updates an existing family contact. */
+export function updateFamilyContact(
+  id: string,
+  input: {
+    name?: string;
+    relation?: string | null;
+    phone?: string;
+    whatsapp?: boolean;
+  }
+): Promise<ClientResult<FamilyContactView>> {
+  return requestContract(
+    `/api/family/contacts/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    FamilyContactViewSchema
+  );
+}
+
+/** Deletes a family contact. */
+export function deleteFamilyContact(
+  id: string
+): Promise<ClientResult<{ ok: true }>> {
+  return requestContract(
+    `/api/family/contacts/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    },
+    OkResponseSchema
+  );
+}
+
+/** Saves or clears a parent's server-backed phone number with explicit consent. */
+export function updateElderPhone(
+  elderId: string,
+  input: { phone: string | null; phoneConsent: boolean }
+): Promise<ClientResult<ElderPhoneUpdateData>> {
+  return requestContract(
+    `/api/family/elders/${encodeURIComponent(elderId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    ElderPhoneResponseSchema
   );
 }

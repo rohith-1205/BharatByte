@@ -3,6 +3,7 @@
  * single-use pairing codes. Only cryptographic hashes of keys and codes are stored.
  */
 import {
+  boolean,
   integer,
   jsonb,
   pgTable,
@@ -34,6 +35,8 @@ export const elders = pgTable("elders", {
   deviceKeyHash: text("device_key_hash").unique(),
   pairedAt: timestamp("paired_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  phone: text("phone"),
+  phoneConsentAt: timestamp("phone_consent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -125,9 +128,28 @@ export const guideVersions = pgTable(
   ]
 );
 
+export const familyContacts = pgTable("family_contacts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  familyId: uuid("family_id")
+    .notNull()
+    .references(() => families.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  relation: text("relation"),
+  phone: text("phone").notNull(),
+  whatsapp: boolean("whatsapp").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 export type FamilyRow = typeof families.$inferSelect;
 export type ElderRow = typeof elders.$inferSelect;
 export type PairingCodeRow = typeof pairingCodes.$inferSelect;
 export type AlertRow = typeof alerts.$inferSelect;
 export type FamilyGuideRow = typeof familyGuides.$inferSelect;
 export type GuideVersionRow = typeof guideVersions.$inferSelect;
+export type FamilyContactRow = typeof familyContacts.$inferSelect;

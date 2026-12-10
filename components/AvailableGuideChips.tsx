@@ -8,6 +8,7 @@
 
 import { BookOpen, Users } from "lucide-react";
 import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
+import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { getAllGuides } from "@/lib/guides";
 import { MESSAGES } from "@/lib/messages";
 import type { Guide, Lang } from "@/lib/types";
@@ -19,6 +20,7 @@ interface AvailableGuideChipsProps {
   onTellFamily: () => void;
   /** Cleaned "what I want to learn" text; null/undefined hides the teach option. */
   teachRequestText?: string | null;
+  contacts?: readonly FamilyContactView[];
 }
 
 export function AvailableGuideChips({
@@ -27,6 +29,7 @@ export function AvailableGuideChips({
   onSelectGuide,
   onTellFamily,
   teachRequestText = null,
+  contacts = [],
 }: AvailableGuideChipsProps) {
   const resolvedGuides = guides ?? getAllGuides();
 
@@ -37,6 +40,7 @@ export function AvailableGuideChips({
           key={teachRequestText}
           lang={lang}
           requestText={teachRequestText}
+          contacts={contacts}
         />
       )}
       <div
