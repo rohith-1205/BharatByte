@@ -5,6 +5,7 @@
  * The elder band stays at or under 120px tall on a 390px phone.
  */
 import type { ReactNode } from "react";
+import { Kolam } from "@/components/ui/Kolam";
 
 export function HeaderBand({
   overlap = false,
@@ -21,6 +22,12 @@ export function HeaderBand({
         overlap ? "pb-[36px]" : "pb-3"
       }`}
     >
+      <Kolam
+        size={156}
+        color="#FBF3E3"
+        opacity={0.2}
+        className="pointer-events-none absolute -right-10 -top-10"
+      />
       <div className={`relative z-10 mx-auto flex ${maxWidth} items-center gap-3 px-4 pt-[8px] sm:px-6 sm:pt-3`}>
         {children}
       </div>

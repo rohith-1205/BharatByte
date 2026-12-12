@@ -22,8 +22,8 @@ export type ButtonSize = "md" | "elder";
 
 const BASE =
   "inline-flex items-center justify-center gap-2 rounded-control border font-bold " +
-  "transition-colors duration-150 ease-calm disabled:cursor-not-allowed disabled:opacity-50 " +
-  "active:translate-y-px motion-reduce:transition-none text-center";
+  "transition-[colors,transform] duration-100 ease-out disabled:cursor-not-allowed disabled:opacity-50 " +
+  "active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none text-center";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "border-primary bg-primary text-white hover:bg-primary-hover hover:border-primary-hover",

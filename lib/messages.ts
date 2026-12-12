@@ -729,6 +729,37 @@ export const MESSAGES = {
     ta: "குரல் வழிகாட்டல்",
     hi: "आवाज़ मार्गदर्शन चालू",
   },
+  // --- Kolam & marigold UI copy ---
+  elderGreeting: {
+    en: "Namaste. How can I help today?",
+    ta: "வணக்கம். இன்று என்ன உதவி வேண்டும்?",
+    hi: "नमस्ते। आज क्या मदद चाहिए?",
+  },
+  lookForThisLabel: {
+    en: "Look for this",
+    ta: "இதைத் தேடுங்கள்",
+    hi: "यह देखें",
+  },
+  paymentSlowDownTitle: {
+    en: "Slow down · this is a payment",
+    ta: "கவனியுங்கள் · இது பணம் செலுத்தும் பகுதி",
+    hi: "रुकें और जांचें · यह भुगतान का बटन है",
+  },
+  scamWhyStoppedTitle: {
+    en: "Why I stopped you",
+    ta: "நான் ஏன் தடுத்தேன்",
+    hi: "मैंने आपको क्यों रोका",
+  },
+  scamRightThingLine: {
+    en: "You did the right thing by asking me.",
+    ta: "என்னிடம் கேட்டது மிகவும் சரியான செயல்.",
+    hi: "मुझसे पूछकर आपने बिल्कुल सही किया।",
+  },
+  scamTellFamilyNowBtn: {
+    en: "Tell my family now",
+    ta: "இப்போதே குடும்பத்திற்குச் சொல்",
+    hi: "अभी परिवार को बताएँ",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {
@@ -1057,6 +1088,28 @@ export function formatFromCheckRunDate(lang: Lang, dateStr: string): string {
   if (lang === "ta") return `${dateStr} அன்று இயக்கிய சோதனையிலிருந்து`;
   if (lang === "hi") return `${dateStr} को चली जाँच से`;
   return `from the check run on ${dateStr}`;
+}
+
+/** "You did all {n} steps. I showed the way." completion title. */
+export function formatCompletionTitle(lang: Lang, stepCount: number): string {
+  if (lang === "ta") {
+    return `நீங்கள் ${stepCount} படிகளையும் முடித்துவிட்டீர்கள். நான் வழி காட்டினேன்.`;
+  }
+  if (lang === "hi") {
+    return `आपने सभी ${stepCount} चरण पूरे किए। मैंने रास्ता दिखाया।`;
+  }
+  return `You did all ${stepCount} steps. I showed the way.`;
+}
+
+/** "Next time, say “{phrase}” and I’ll guide you again." completion hint. */
+export function formatNextTimeHint(lang: Lang, phrase: string): string {
+  if (lang === "ta") {
+    return `அடுத்த முறை “${phrase}” என்று சொல்லுங்கள், மீண்டும் வழிகாட்டுவேன்.`;
+  }
+  if (lang === "hi") {
+    return `अगली बार “${phrase}” कहिए, मैं फिर से मार्गदर्शन करूँगा।`;
+  }
+  return `Next time, say “${phrase}” and I’ll guide you again.`;
 }
 
 /** Proof mode chip text inside ScreenHelp showing sent line count and zero images. */

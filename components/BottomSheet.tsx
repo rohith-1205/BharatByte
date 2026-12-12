@@ -24,12 +24,14 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Eye } from "lucide-react";
 import { AvailableGuideChips } from "@/components/AvailableGuideChips";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
 import type { TurnProof } from "@/components/TranscriptPanel";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { EngineMode } from "@/lib/engine";
 import { MESSAGES } from "@/lib/messages";
+import { EASE_OUT, MOTION_TIMINGS } from "@/lib/motion";
 import { redact } from "@/lib/redact";
 import type { Lang } from "@/lib/types";
 
@@ -41,6 +43,7 @@ interface BottomSheetProps {
   totalSteps: number;
   instructionText: string;
   englishSubtitle?: string | null;
+  targetWord?: string | null;
   isListening: boolean;
   listeningMode?: "sarvam" | "browser";
   listenNotice?: string | null;
@@ -107,6 +110,7 @@ export function BottomSheet({
   totalSteps,
   instructionText,
   englishSubtitle = null,
+  targetWord = null,
   isListening,
   listeningMode = "browser",
   listenNotice = null,
@@ -178,6 +182,7 @@ export function BottomSheet({
   const activeCaptionLang: Lang =
     pendingConfirm?.detectedLang ?? heardLang ?? lang;
 
+  const inGuide = mode !== "idle" && mode !== "safety" && totalSteps > 0;
   const hasCaptionArea =
     isListening ||
     Boolean(listenNotice) ||
@@ -289,6 +294,44 @@ export function BottomSheet({
               </div>
             )}
             <p className="type-instruction break-words leading-snug">{instructionText}</p>
+            {inGuide && totalSteps > 0 && (
+              <div aria-hidden="true" className="mt-2 flex w-full gap-[6px]">
+                {Array.from({ length: totalSteps }).map((_, idx) => {
+                  const isDone = idx < stepIndex;
+                  const isCurrent = idx === stepIndex;
+                  return (
+                    <div
+                      key={idx}
+                      className={`h-2 flex-1 overflow-hidden rounded-full ${
+                        isDone ? "bg-primary" : "bg-line"
+                      }`}
+                    >
+                      {isCurrent && (
+                        <motion.span
+                          key={stepIndex}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{
+                            duration: MOTION_TIMINGS.stepFillSec,
+                            ease: EASE_OUT,
+                          }}
+                          className="block h-full w-full origin-left rounded-full bg-primary"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {inGuide && targetWord && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-accent bg-surface px-3 py-0.5 text-[calc(15px*var(--text-scale))] font-bold text-ink">
+                  <Eye className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="text-muted">{MESSAGES.lookForThisLabel[lang]}:</span>
+                  <span>{targetWord}</span>
+                </span>
+              </div>
+            )}
             {mode === "idle" && !showGuideChips && !isSafety && (
               <p className="type-meta mt-0.5 font-medium text-muted">
                 Ask for step-by-step phone help in your language, or say

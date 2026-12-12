@@ -182,7 +182,7 @@ describe("Sections D & E acceptance checks", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Well done. You did it yourself.",
+        name: "You did all 4 steps. I showed the way.",
       })
     ).toBeInTheDocument();
     expect(

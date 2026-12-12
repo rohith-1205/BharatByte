@@ -8,6 +8,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   BookOpen,
@@ -39,6 +40,7 @@ import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { TurnProof } from "@/components/TranscriptPanel";
 import type { EngineMode } from "@/lib/engine";
 import { formatDidYouSay, formatStepOf, MESSAGES } from "@/lib/messages";
+import { EASE_OUT, MOTION_TIMINGS } from "@/lib/motion";
 import { redact } from "@/lib/redact";
 import type { SafetyReason } from "@/lib/safety";
 import type { Lang } from "@/lib/types";
@@ -50,6 +52,8 @@ interface ElderHomeProps {
   totalSteps: number;
   instructionText: string;
   englishSubtitle?: string | null;
+  targetWord?: string | null;
+  startPhrase?: string | null;
   isListening: boolean;
   listeningMode: "sarvam" | "browser";
   listenNotice: string | null;
@@ -124,6 +128,8 @@ export function ElderHome({
   totalSteps,
   instructionText,
   englishSubtitle = null,
+  targetWord = null,
+  startPhrase = null,
   isListening,
   listeningMode,
   listenNotice,
@@ -225,22 +231,26 @@ export function ElderHome({
         />
       )}
 
-      {/* The saffron mic hero: sits on the header band, a soft static halo; it pulses gently only while listening */}
-      <Card as="section" className="flex flex-col items-center gap-5 p-5 text-center">
+      {/* Hero card sits on the indigo header band: display greeting + marigold mic disc with ink glyph & static dotted ring (no ripple when idle) */}
+      <Card as="section" className="flex flex-col items-center gap-4 rounded-[24px] p-5 text-center">
+        {!inGuide && mode === "idle" && (
+          <p className="font-display text-[calc(24px*var(--text-scale))] leading-snug text-primary">
+            {MESSAGES.elderGreeting[lang]}
+          </p>
+        )}
         <button
           type="button"
           onClick={onMicTap}
           aria-label={isListening ? "Listening, tap to stop" : "Tap to speak"}
-          className={`flex min-h-[96px] w-full items-center justify-center gap-4 rounded-card border border-accent bg-accent px-6 py-4 text-[calc(24px*var(--text-scale))] font-bold text-ink shadow-[0_0_0_8px_rgba(242,140,40,0.18)] transition-colors duration-150 ease-calm hover:bg-accent-hover active:translate-y-px ${
-            isListening ? "bb-halo-listening" : ""
-          }`}
+          className="flex min-h-[96px] w-full items-center justify-center gap-4 rounded-[20px] border-2 border-line bg-page px-5 py-4 text-[calc(24px*var(--text-scale))] font-bold text-ink transition-[colors,transform] duration-100 ease-out hover:border-primary/40 hover:bg-primary-soft/50 active:scale-[0.98] motion-reduce:transform-none"
         >
           <span
-            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
-              isListening ? "bg-ink text-white" : "bg-surface text-ink"
-            }`}
+            aria-hidden="true"
+            className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-primary/45 p-1"
           >
-            <Mic className="h-8 w-8" aria-hidden="true" />
+            <span className="flex h-full w-full items-center justify-center rounded-full bg-accent text-ink shadow-soft">
+              <Mic className="h-8 w-8" aria-hidden="true" />
+            </span>
           </span>
           <span>
             {isListening ? MESSAGES.listeningTapToStop[lang] : MESSAGES.tapToSpeakBtn[lang]}
@@ -441,12 +451,15 @@ export function ElderHome({
       ) : mode === "done" ? (
         <SuccessCard
           inline
+          lang={lang}
+          stepCount={totalSteps > 0 ? totalSteps : undefined}
+          startPhrase={startPhrase}
           message={completionMessage}
           actionLabel={completionActionLabel}
           onRestart={onRestart}
         />
       ) : (
-        <Card as="section" aria-label="Conversation" tone="guide" className="space-y-5">
+        <Card as="section" aria-label="Conversation" tone="guide" className="space-y-5 rounded-[24px]">
           <div className="flex flex-wrap items-center gap-3">
             <IconTile icon={inGuide ? ListChecks : MessageCircle} tone="guide" />
             <Badge tone="primary">{progressLabel}</Badge>
@@ -459,10 +472,49 @@ export function ElderHome({
             {familyBadge && <Badge tone="success">{familyBadge}</Badge>}
           </div>
 
-          <div className="space-y-2">
+          {inGuide && totalSteps > 0 && (
+            <div aria-hidden="true" className="flex w-full gap-[6px]">
+              {Array.from({ length: totalSteps }).map((_, idx) => {
+                const isDone = idx < stepIndex;
+                const isCurrent = idx === stepIndex;
+                return (
+                  <div
+                    key={idx}
+                    className={`h-2 flex-1 overflow-hidden rounded-full ${
+                      isDone ? "bg-primary" : "bg-line"
+                    }`}
+                  >
+                    {isCurrent && (
+                      <motion.span
+                        key={stepIndex}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{
+                          duration: MOTION_TIMINGS.stepFillSec,
+                          ease: EASE_OUT,
+                        }}
+                        className="block h-full w-full origin-left rounded-full bg-primary"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="space-y-3">
             <p className="type-instruction break-words text-ink">{instructionText}</p>
             {showEnglishSub && (
               <p className="type-body break-words text-muted">{englishSubtitle}</p>
+            )}
+            {inGuide && targetWord && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="inline-flex min-h-[42px] items-center gap-2 rounded-full border-2 border-accent bg-surface px-3.5 py-1 text-[calc(17px*var(--text-scale))] font-bold text-ink">
+                  <Eye className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="text-muted">{MESSAGES.lookForThisLabel[lang]}:</span>
+                  <span>{targetWord}</span>
+                </span>
+              </div>
             )}
             {missingVoiceNote && (
               <p className="type-meta rounded-control bg-page px-3 py-2 text-muted">
@@ -598,7 +650,7 @@ export function ElderHome({
           as="section"
           aria-label={MESSAGES.notConnectedTitle[lang]}
           tone="family"
-          className="space-y-4"
+          className="space-y-4 rounded-[24px]"
         >
           <div className="space-y-2">
             <SectionTitle icon={Link2} tone="family" as="p" stack>

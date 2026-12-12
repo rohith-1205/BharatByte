@@ -2027,6 +2027,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                           totalSteps={activeGuide ? activeGuide.steps.length : 0}
                           instructionText={sheetInstructionText}
                           englishSubtitle={sheetEnglishText}
+                          targetWord={currentStep?.target_words?.[0] ?? null}
                           isListening={isListening}
                           listeningMode={listeningMode}
                           listenNotice={listenNotice}
@@ -2128,6 +2129,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                         {engineState.mode === "done" && (
                           <SuccessCard
                             key="success-card"
+                            lang={engineState.lang}
+                            stepCount={activeGuide?.steps.length}
+                            startPhrase={activeGuide?.start_phrases?.[0] ?? null}
                             message={familyCompletionMessage}
                             actionLabel={familyCompletionActionLabel}
                             onRestart={handleRestart}
@@ -2257,6 +2261,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   totalSteps={activeGuide ? activeGuide.steps.length : 0}
                   instructionText={sheetInstructionText}
                   englishSubtitle={sheetEnglishText}
+                  targetWord={currentStep?.target_words?.[0] ?? null}
+                  startPhrase={activeGuide?.start_phrases?.[0] ?? null}
                   isListening={isListening}
                   listeningMode={listeningMode}
                   listenNotice={listenNotice}

@@ -61,7 +61,7 @@ export function AvailableGuideChips({
               type="button"
               onClick={() => onSelectGuide(guide.guide_id)}
               aria-label={label}
-              className="type-body inline-flex min-h-[60px] flex-wrap items-center gap-2 rounded-control border border-primary/25 bg-page px-4 py-2 text-left font-bold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-white"
+              className="type-body inline-flex min-h-14 flex-wrap items-center gap-2 rounded-control border border-primary/25 bg-page px-4 py-2 text-left font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:border-primary hover:bg-primary hover:text-white active:scale-[0.98] motion-reduce:transform-none"
             >
               <BookOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>{label}</span>

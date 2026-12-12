@@ -36,7 +36,9 @@ function TabContent({
     <>
       <span
         className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 ease-calm ${
-          active ? "bg-primary/12 text-primary" : "text-muted group-hover:bg-page group-hover:text-ink"
+          active
+            ? "bg-primary text-page"
+            : "text-muted group-hover:bg-page group-hover:text-ink"
         }`}
       >
         <Icon className="h-6 w-6 shrink-0" aria-hidden="true" />

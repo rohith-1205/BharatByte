@@ -42,7 +42,7 @@ export function AppHeader({
           className="inline-flex h-[36px] items-center gap-2 rounded-control pr-2"
         >
           <BharatByteMark variant="light" className="h-[32px] w-[32px] shrink-0" />
-          <span className="text-[calc(22px*var(--text-scale))] font-bold leading-none text-white">
+          <span className="font-display text-[calc(22px*var(--text-scale))] font-bold leading-none text-white">
             BharatByte
           </span>
         </Link>
