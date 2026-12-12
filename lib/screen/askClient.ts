@@ -23,16 +23,25 @@ const ScreenAskClientResponseSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
+export interface ScreenAskSentPayload {
+  question: string;
+  screenLines: ScreenLine[];
+  lang: Lang;
+  appHint?: string;
+}
+
 export type AskScreenOutcome =
-  | { kind: "safety"; reason: SafetyReason | null }
+  | { kind: "safety"; reason: SafetyReason | null; sentPayload?: ScreenAskSentPayload }
   | {
       kind: "answer";
       replyText: string;
       replyLang: Lang;
       targetText: string | null;
       cannotHelp: boolean;
+      sentLineCount: number;
+      sentPayload: ScreenAskSentPayload;
     }
-  | { kind: "unavailable" };
+  | { kind: "unavailable"; sentPayload?: ScreenAskSentPayload };
 
 export interface AskScreenRequestInput {
   question: string;
@@ -51,7 +60,7 @@ export async function askAboutScreen(
 ): Promise<AskScreenOutcome> {
   try {
     const trimmedAppHint = input.appName?.trim().slice(0, 30);
-    const payload = {
+    const payload: ScreenAskSentPayload = {
       question: input.question.trim().slice(0, 200),
       screenLines: input.screenLines,
       lang: input.lang,
@@ -65,16 +74,16 @@ export async function askAboutScreen(
     });
 
     if (!response.ok) {
-      return { kind: "unavailable" };
+      return { kind: "unavailable", sentPayload: payload };
     }
 
     const parsed = ScreenAskClientResponseSchema.safeParse(body);
     if (!parsed.success) {
-      return { kind: "unavailable" };
+      return { kind: "unavailable", sentPayload: payload };
     }
 
     if (parsed.data.kind === "safety") {
-      return { kind: "safety", reason: parsed.data.reason };
+      return { kind: "safety", reason: parsed.data.reason, sentPayload: payload };
     }
 
     return {
@@ -83,6 +92,8 @@ export async function askAboutScreen(
       replyLang: parsed.data.reply_lang ?? input.lang,
       targetText: parsed.data.target_text,
       cannotHelp: parsed.data.cannot_help,
+      sentLineCount: payload.screenLines.length,
+      sentPayload: payload,
     };
   } catch {
     return { kind: "unavailable" };

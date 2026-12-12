@@ -55,13 +55,15 @@ describe("Speech & status API routes", () => {
     expect(await res.json()).toEqual({ ok: true, db: "not_configured" });
   });
 
-  it("GET /api/status returns { sarvam, llm, vision } booleans and never leaks keys", async () => {
+  it("GET /api/status returns { sarvam, llm, vision, db, dbLatencyMs } and never leaks keys", async () => {
     const res1 = await getStatus();
     expect(res1.status).toBe(200);
     expect(await res1.json()).toEqual({
       sarvam: false,
       llm: false,
       vision: false,
+      db: "not_configured",
+      dbLatencyMs: null,
     });
 
     process.env.SARVAM_API_KEY = "secret-sarvam-test-key";
@@ -74,6 +76,8 @@ describe("Speech & status API routes", () => {
       sarvam: true,
       llm: true,
       vision: true,
+      db: "not_configured",
+      dbLatencyMs: null,
     });
     expect(bodyText).not.toContain("secret-sarvam-test-key");
     expect(bodyText).not.toContain("secret-llm-test-key");

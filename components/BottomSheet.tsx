@@ -24,6 +24,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { AvailableGuideChips } from "@/components/AvailableGuideChips";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
+import type { TurnProof } from "@/components/TranscriptPanel";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { EngineMode } from "@/lib/engine";
 import { MESSAGES } from "@/lib/messages";
@@ -53,6 +54,8 @@ interface BottomSheetProps {
   showTextFallback: boolean;
   missingVoiceNote: string | null;
   usingBrowserVoice?: boolean;
+  proofMode?: boolean;
+  lastTurnProof?: TurnProof | null;
   showGuideChips?: boolean;
   showLanguageButtons?: boolean;
   onSelectLanguage?: (lang: Lang) => void;
@@ -105,6 +108,8 @@ export function BottomSheet({
   showTextFallback,
   missingVoiceNote,
   usingBrowserVoice = false,
+  proofMode = false,
+  lastTurnProof = null,
   showGuideChips = false,
   showLanguageButtons = false,
   onSelectLanguage,
@@ -323,6 +328,14 @@ export function BottomSheet({
             {missingVoiceNote && (
               <p className="type-meta mt-1 rounded-control bg-page px-2.5 py-1 font-medium text-primary">
                 {missingVoiceNote}
+              </p>
+            )}
+            {proofMode && lastTurnProof && !isSafety && (
+              <p
+                data-testid="proof-mode-chip"
+                className="mt-1 inline-block rounded-control border border-line bg-page px-2.5 py-1 font-mono text-[13px] font-bold text-primary"
+              >
+                {`route: ${lastTurnProof.route} | lang: ${lastTurnProof.langSource} | stt: ${lastTurnProof.sttSource} | ${lastTurnProof.latencyMs}ms`}
               </p>
             )}
           </div>

@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-12-12",
+  "eval": {
+    "commands": {
+      "hits": 78,
+      "total": 78
+    },
+    "guides": {
+      "hits": 30,
+      "total": 30
+    },
+    "safetyRecall": {
+      "hits": 24,
+      "total": 24
+    },
+    "falseAlarms": {
+      "hits": 0,
+      "total": 24
+    }
+  },
+  "tests": {
+    "passed": 413,
+    "total": 413
+  }
+}

@@ -131,9 +131,14 @@ export function SafetyCard({
         <p className="type-meta text-muted">{MESSAGES.helplineLine[lang]} 1930.</p>
 
         {sentToFamily ? (
-          <div className="type-body flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-success/30 bg-success-soft px-5 py-3 font-bold text-success-ink">
-            <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
-            <span>{MESSAGES.familyHasBeenTold[lang]}</span>
+          <div className="rounded-control border border-success/30 bg-success-soft px-5 py-3 text-success-ink space-y-1">
+            <div className="type-body flex items-center gap-2 font-bold">
+              <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span>{MESSAGES.familyHasBeenTold[lang]}</span>
+            </div>
+            <p className="text-[18px] font-medium text-ink">
+              {MESSAGES.familyMessageSentReceipt[lang]}
+            </p>
           </div>
         ) : (
           <button

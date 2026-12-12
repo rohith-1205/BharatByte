@@ -35,8 +35,10 @@ import { TextFallbackBar } from "@/components/TextFallbackBar";
 import {
   TranscriptPanel,
   type TranscriptEntry,
+  type TurnProof,
   type TurnTrace,
 } from "@/components/TranscriptPanel";
+import { detectUtteranceLangSource } from "@/lib/questionLang";
 import { detectCommand } from "@/lib/commands";
 import { isVoiceCallIntent, matchContactForSpeech } from "@/lib/contactMatch";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
@@ -228,9 +230,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     null
   );
   const [entries, setEntries] = useState<TranscriptEntry[]>([]);
+  const [lastTurnProof, setLastTurnProof] = useState<TurnProof | null>(null);
   const [activityTick, setActivityTick] = useState(0);
 
   const entryCounter = useRef(0);
+  const lastSttSourceRef = useRef<"sarvam" | "browser">("browser");
   const lastNudgedStepRef = useRef<string | null>(null);
   const hadActiveGuideRef = useRef(false);
   const screenPickerRef = useRef<HTMLInputElement | null>(null);
@@ -809,7 +813,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   function applyEngineResult(
     prevState: EngineState,
     result: EngineResult,
-    rawText: string
+    rawText: string,
+    proof?: TurnProof
   ) {
     const safeUserText = redact(rawText).trim();
     const trace = buildTurnTrace(prevState, result, safeUserText);
@@ -836,6 +841,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setShowTextFallback((prev) => prev || result.showTextFallback);
     setDisplayText(result.reply.text);
     setDisplayEnglishText(replyEnglish);
+    setLastTurnProof(proof ?? null);
     setLanguageChoicesVisible(false);
     if (result.reply.text !== MESSAGES.unknownTask[result.reply.lang]) {
       setIdleChoicesVisible(false);
@@ -861,6 +867,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
         replyKind: result.reply.kind,
         usedAiAssist: result.usedAiAssist,
         trace,
+        proof,
       });
       return next;
     });
@@ -870,13 +877,34 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     rawText: string,
     confidence: number,
     detectedLang: Lang | null = null,
-    usedTextFallback = false
+    usedTextFallback = false,
+    sttSourceArg?: "sarvam" | "browser" | "typed" | "tap"
   ) {
     stopAllAudio();
     setListenNotice(null);
     setActivityTick((n) => n + 1);
+    const turnStartedAt =
+      typeof performance !== "undefined" ? performance.now() : Date.now();
 
     const safeInput = redact(rawText).trim();
+    const effectiveStt = sttSourceArg ?? (usedTextFallback ? "typed" : "tap");
+    const langSource = detectUtteranceLangSource(safeInput, detectedLang);
+    const makeProof = (
+      route: TurnProof["route"] = "rule"
+    ): TurnProof => ({
+      route,
+      langSource,
+      sttSource: effectiveStt,
+      latencyMs: Math.max(
+        1,
+        Math.round(
+          (typeof performance !== "undefined"
+            ? performance.now()
+            : Date.now()) - turnStartedAt
+        )
+      ),
+    });
+
     const safetyPreview = safeInput ? checkSafety(safeInput) : { risky: false };
     if (
       !safetyPreview.risky &&
@@ -895,12 +923,14 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       isUnsupportedIndianLanguage(safeInput)
     ) {
       const replyText = MESSAGES.unsupportedLanguageReply.en;
+      const proof = makeProof("rule");
       setIdleChoicesVisible(false);
       setLanguageChoicesVisible(true);
       setTeachRequestText(null);
       setLastHeardText(null);
       setDisplayText(replyText);
       setDisplayEnglishText(null);
+      setLastTurnProof(proof);
       setEntries((prev) => [
         ...prev,
         {
@@ -909,6 +939,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           text: replyText,
           englishSubtitle: null,
           lang: "en",
+          proof,
         },
       ]);
       await speakWithVoiceCheck(replyText, "en");
@@ -933,6 +964,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
               guides.map((g) => g.title.en)
             )
           : null;
+      const proof = makeProof("rule");
       setEngineState((prev) => ({
         ...prev,
         mode: "idle",
@@ -948,6 +980,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setTeachRequestText(null);
       setDisplayText(capText);
       setDisplayEnglishText(capEn);
+      setLastTurnProof(proof);
       setEntries((prev) => [
         ...prev,
         {
@@ -963,6 +996,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           text: capText,
           englishSubtitle: capEn,
           lang,
+          proof,
         },
       ]);
       await speakWithVoiceCheck(capText, lang);
@@ -978,6 +1012,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       const lang = engineState.lang;
       const replyText = MESSAGES.scopeReply[lang];
       const replyEn = lang !== "en" ? MESSAGES.scopeReply.en : null;
+      const proof = makeProof("rule");
       setEngineState((prev) => ({
         ...prev,
         mode: "idle",
@@ -993,6 +1028,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setTeachRequestText(null);
       setDisplayText(replyText);
       setDisplayEnglishText(replyEn);
+      setLastTurnProof(proof);
       setEntries((prev) => [
         ...prev,
         {
@@ -1008,6 +1044,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           text: replyText,
           englishSubtitle: replyEn,
           lang,
+          proof,
         },
       ]);
       await speakWithVoiceCheck(replyText, lang);
@@ -1080,6 +1117,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       });
     }
 
+    const proof = makeProof(
+      result.routeReason ?? (result.usedAiAssist ? "AI" : "rule")
+    );
+
     if (isUnknownTask) {
       // Keep the (redacted, safety-checked) request in memory only; it is shown and sent
       // only on a paired phone after the elder taps Send. Pairing is checked when rendering,
@@ -1087,10 +1128,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setTeachRequestText(prepareTeachRequestText(rawText));
       setLastHeardText(null);
       setIdleChoicesVisible(true);
-      applyEngineResult(prevState, result, "");
+      applyEngineResult(prevState, result, "", proof);
     } else {
       setTeachRequestText(null);
-      applyEngineResult(prevState, result, rawText);
+      applyEngineResult(prevState, result, rawText, proof);
     }
 
     if (pilotSession) {
@@ -1173,7 +1214,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setIsListening(true);
 
     let denied = false;
-    const { text, confidence, detectedLang, reason } = await listenOnce(
+    const { text, confidence, detectedLang, reason, source } = await listenOnce(
       engineState.lang,
       {
         onPermissionDenied: () => {
@@ -1224,6 +1265,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       return;
     }
 
+    const activeSource =
+      source ?? (sarvamConnected && !usingBrowserVoice ? "sarvam" : "browser");
+    lastSttSourceRef.current = activeSource;
+
     const safeFinal = redact(text).trim();
     if (safeFinal) {
       noSpeechStreakRef.current = 0;
@@ -1246,14 +1291,26 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       return;
     }
 
-    await processUtterance(safeFinal, confidence, detectedLang ?? null);
+    await processUtterance(
+      safeFinal,
+      confidence,
+      detectedLang ?? null,
+      false,
+      activeSource
+    );
   }
 
   async function handleConfirmPending() {
     if (!pendingConfirm) return;
     const confirmed = pendingConfirm;
     setPendingConfirm(null);
-    await processUtterance(confirmed.text, 1.0, confirmed.detectedLang);
+    await processUtterance(
+      confirmed.text,
+      1.0,
+      confirmed.detectedLang,
+      false,
+      lastSttSourceRef.current
+    );
   }
 
   function handleRetryListen() {
@@ -1419,6 +1476,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setHighlightTarget(null);
     setDisplayText(IDLE_PROMPT[prefs.lang]);
     setDisplayEnglishText(prefs.lang !== "en" ? IDLE_PROMPT.en : null);
+    setLastTurnProof(null);
     setActivityTick((n) => n + 1);
   }
 
@@ -1676,6 +1734,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                           showTextFallback={showTextFallback}
                           missingVoiceNote={missingVoiceNote}
                           usingBrowserVoice={usingBrowserVoice}
+                          proofMode={Boolean(prefs.proofMode)}
+                          lastTurnProof={lastTurnProof}
                           showGuideChips={
                             idleChoicesVisible && engineState.mode === "idle"
                           }
@@ -1845,6 +1905,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
                 <TranscriptPanel
                   entries={entries}
+                  proofMode={Boolean(prefs.proofMode)}
                   onExampleClick={(phrase) => void processUtterance(phrase, 1.0)}
                 />
 
@@ -1887,6 +1948,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   showTextFallback={showTextFallback}
                   missingVoiceNote={missingVoiceNote}
                   usingBrowserVoice={usingBrowserVoice}
+                  proofMode={Boolean(prefs.proofMode)}
+                  lastTurnProof={lastTurnProof}
                   speechSupported={speechSupported}
                   micDenied={micDenied}
                   showGuideChips={idleChoicesVisible && engineState.mode === "idle"}
@@ -1987,6 +2050,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
               llmAvailable={llmConnected}
               sarvamAvailable={sarvamConnected}
               paired={paired}
+              proofMode={Boolean(prefs.proofMode)}
               contacts={paired ? familyContacts : []}
               onSelectGuide={(guideId, startStepIndex = 0) => {
                 const selected = getGuideById(guideId);

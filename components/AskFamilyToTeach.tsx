@@ -80,9 +80,14 @@ export function AskFamilyToTeach({
           className="mt-1 h-8 w-8 shrink-0 text-success"
           aria-hidden="true"
         />
-        <p className="text-[22px] leading-snug font-bold text-success-ink">
-          {MESSAGES.teachRequestSent[lang]}
-        </p>
+        <div className="space-y-1">
+          <p className="text-[22px] leading-snug font-bold text-success-ink">
+            {MESSAGES.teachRequestSent[lang]}
+          </p>
+          <p className="text-[18px] font-medium text-ink">
+            {MESSAGES.familyMessageSentReceipt[lang]}
+          </p>
+        </div>
       </motion.div>
     );
   }

@@ -15,6 +15,7 @@ export interface UserPrefs {
   contactConsent: boolean;
   pilotMode: boolean;
   largerText: boolean;
+  proofMode?: boolean;
 }
 
 export const DEFAULT_PREFS: UserPrefs = {
@@ -25,6 +26,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   contactConsent: false,
   pilotMode: false,
   largerText: false,
+  proofMode: false,
 };
 
 /**
@@ -56,6 +58,7 @@ export function loadPrefs(): UserPrefs {
       contactConsent: Boolean(parsed.contactConsent),
       pilotMode: Boolean(parsed.pilotMode),
       largerText: Boolean(parsed.largerText),
+      proofMode: Boolean(parsed.proofMode),
     };
   } catch {
     return DEFAULT_PREFS;

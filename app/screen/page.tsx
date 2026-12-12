@@ -45,6 +45,7 @@ function ScreenPageContent() {
   const [activeGuide, setActiveGuide] = useState<Guide | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [lang, setLang] = useState<Lang>("en");
+  const [proofMode, setProofMode] = useState(false);
   const [llmAvailable, setLlmAvailable] = useState(false);
   const [sarvamAvailable, setSarvamAvailable] = useState(false);
   const [paired, setPaired] = useState(false);
@@ -59,6 +60,8 @@ function ScreenPageContent() {
     }
 
     const savedGuide = loadActiveGuide();
+    const prefs = loadPrefs();
+    setProofMode(Boolean(prefs.proofMode));
     if (savedGuide) {
       const found = getGuideById(savedGuide.guideId) ?? null;
       setActiveGuide(found);
@@ -67,7 +70,6 @@ function ScreenPageContent() {
       return;
     }
 
-    const prefs = loadPrefs();
     setLang(prefs.lang);
   }, []);
 
@@ -230,6 +232,7 @@ function ScreenPageContent() {
             llmAvailable={llmAvailable}
             sarvamAvailable={sarvamAvailable}
             paired={paired}
+            proofMode={proofMode}
             contacts={contacts}
             onSelectGuide={(guideId, startStepIndex = 0) => {
               const selected = getGuideById(guideId) ?? null;

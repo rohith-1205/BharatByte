@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { mergeBuildStats } from "@/lib/buildStatsServer";
 import type { Command } from "@/lib/commands";
 import {
   createInitialState,
@@ -316,6 +317,15 @@ function main(): void {
   const markdown = formatEvalMarkdown(report, dataset);
 
   fs.writeFileSync(resultsPath, markdown, "utf-8");
+  mergeBuildStats({
+    checkedAt: new Date().toISOString().slice(0, 10),
+    eval: {
+      commands: report.commandAccuracy.overall,
+      guides: report.guideAccuracy.overall,
+      safetyRecall: report.safetyRecall.overall,
+      falseAlarms: report.falseAlarmRate.overall,
+    },
+  });
   console.log(markdown);
 }
 

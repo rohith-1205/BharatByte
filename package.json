@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest run",
+    "test": "node scripts/run-tests-with-stats.mjs",
     "test:watch": "vitest",
     "eval": "tsx eval/run-eval.ts",
     "db:migrate": "tsx scripts/migrate.ts",

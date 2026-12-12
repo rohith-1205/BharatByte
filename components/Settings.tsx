@@ -236,6 +236,16 @@ export function Settings({
                 className="h-6 w-6 shrink-0 accent-primary"
               />
             </label>
+            <label className="type-body flex min-h-[60px] cursor-pointer items-center justify-between gap-3 border-t border-line pt-3 font-bold">
+              <span>{MESSAGES.settingsProofMode[lang]}</span>
+              <input
+                type="checkbox"
+                aria-label="Proof mode"
+                checked={Boolean(draft.proofMode)}
+                onChange={(e) => updateSetting((p) => ({ ...p, proofMode: e.target.checked }))}
+                className="h-6 w-6 shrink-0 accent-primary"
+              />
+            </label>
             <Button href="/pilot" variant="secondary" size="elder" icon={ClipboardList} fullWidth>
               {MESSAGES.settingsPilotResults[lang]}
             </Button>
@@ -262,6 +272,9 @@ export function Settings({
             </SectionTitle>
             <Button variant="secondary" size="elder" icon={Info} fullWidth onClick={() => setShowAbout(true)}>
               {MESSAGES.aboutOpenBtn[lang]}
+            </Button>
+            <Button href="/how-it-works" variant="ghost" icon={ArrowRight} fullWidth>
+              {MESSAGES.howItWorksBtn[lang]}
             </Button>
             <Button href="/practice" variant="ghost" icon={ArrowRight} fullWidth>
               {MESSAGES.practiceLink[lang]}

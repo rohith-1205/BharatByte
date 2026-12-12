@@ -62,6 +62,8 @@ export type ReplyKind =
   | "success"
   | "clarify";
 
+export type RouteDecisionReason = "rule" | "AI" | "guard-rejected";
+
 export interface EngineResult {
   state: EngineState;
   reply: {
@@ -75,6 +77,7 @@ export interface EngineResult {
   safetyReason?: SafetyReason | null;
   needsLlmAssist?: boolean;
   usedAiAssist?: boolean;
+  routeReason?: RouteDecisionReason;
 }
 
 const SCREEN_DESCRIPTION_CUES = [
@@ -944,12 +947,13 @@ export async function handleUtteranceWithAssist(
   const ruleResult = handleUtterance(state, rawText, confidence, detectedLang);
 
   if (!ruleResult.needsLlmAssist || !interpretFn) {
-    return { ...ruleResult, usedAiAssist: false };
+    return { ...ruleResult, usedAiAssist: false, routeReason: "rule" };
   }
 
   const activeGuide = getActiveGuide(ruleResult.state.guideId);
   const currentStep = getStepAt(activeGuide, ruleResult.state.stepIndex);
   const safeText = redact(rawText).trim();
+  let guardRejected = false;
 
   try {
     const llmOutput = await interpretFn({
@@ -963,18 +967,35 @@ export async function handleUtteranceWithAssist(
     });
 
     if (llmOutput) {
+      const parsedLlm = InterpretOutputSchema.safeParse(llmOutput);
+      if (
+        parsedLlm.success &&
+        parsedLlm.data.intent === "start_task" &&
+        parsedLlm.data.guide_id &&
+        parsedLlm.data.confidence >= MIN_LLM_START_CONFIDENCE
+      ) {
+        const candidateGuide = getGuideById(parsedLlm.data.guide_id);
+        if (candidateGuide && !isPlausibleGuideStart(safeText, candidateGuide)) {
+          guardRejected = true;
+        }
+      }
+
       const applied = applyLlmInterpretation(
         ruleResult.state,
         llmOutput,
         safeText
       );
       if (applied) {
-        return applied;
+        return { ...applied, routeReason: "AI" };
       }
     }
   } catch {
     // Keep rule-based clarify reply cleanly on any interpreter error.
   }
 
-  return { ...ruleResult, usedAiAssist: false };
+  return {
+    ...ruleResult,
+    usedAiAssist: false,
+    routeReason: guardRejected ? "guard-rejected" : "rule",
+  };
 }

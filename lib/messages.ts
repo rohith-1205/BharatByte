@@ -552,6 +552,147 @@ export const MESSAGES = {
   safetyContinueBtn: { en: "I understand, continue", ta: "புரிந்தது, தொடரலாம்", hi: "समझ गया, आगे बढ़ें" },
   screenHelpTitle: { en: "Screen help", ta: "திரை உதவி", hi: "स्क्रीन मदद" },
   screenStaysOnPhone: { en: "Stays on your phone", ta: "உங்கள் போனிலேயே இருக்கும்", hi: "आपके फ़ोन पर ही रहता है" },
+  // --- Proof mode, How BharatByte works, and privacy receipts ---
+  settingsProofMode: {
+    en: "Proof mode",
+    ta: "சரிபார்ப்பு முறை",
+    hi: "प्रूफ़ मोड",
+  },
+  howItWorksBtn: {
+    en: "How BharatByte works",
+    ta: "BharatByte எப்படி இயங்குகிறது",
+    hi: "BharatByte कैसे काम करता है",
+  },
+  howItWorksTitle: {
+    en: "How BharatByte works",
+    ta: "BharatByte எப்படி இயங்குகிறது",
+    hi: "BharatByte कैसे काम करता है",
+  },
+  howItWorksSubtitle: {
+    en: "Our code decides, optional AI only helps classify, and screenshots never leave your phone.",
+    ta: "எங்கள் நிரல் முடிவு செய்கிறது, விருப்ப AI வகைப்படுத்த மட்டுமே உதவுகிறது, ஸ்கிரீன்ஷாட் போனை விட்டுப் போகாது.",
+    hi: "हमारा कोड निर्णय लेता है, वैकल्पिक AI सिर्फ़ वर्गीकरण में मदद करता है, और स्क्रीनशॉट कभी फ़ोन से बाहर नहीं जाता।",
+  },
+  safetyLineTitle: {
+    en: "Verified safety architecture",
+    ta: "சரிபார்க்கப்பட்ட பாதுகாப்பு அமைப்பு",
+    hi: "सत्यापित सुरक्षा व्यवस्था",
+  },
+  safetyLineStatement: {
+    en: "Scam checks run on what you say before routing. Screen-help answers and AI-drafted guides pass deterministic safety validation. The AI interpreter can only return labels from a fixed list.",
+    ta: "நீங்கள் சொல்லுவதைப் பிரித்துப் பார்ப்பதற்கு முன் மோசடி சோதனை ஓடுகிறது. திரை உதவி பதில்களும் AI உருவாக்கும் வழிகாட்டிகளும் உறுதியான பாதுகாப்பு சோதனையைத் தாண்டுகின்றன. AI ஒரு நிலையான பட்டியலிலிருந்து மட்டுமே அடையாளம் தர முடியும்.",
+    hi: "किसी काम को चुनने से पहले आपके शब्दों पर स्कैम जाँच चलती है। स्क्रीन मदद के जवाब और AI द्वारा बनाए गए गाइड पक्की सुरक्षा जाँच से गुज़रते हैं। AI दुभाषिया केवल तय सूची में से ही लेबल लौटा सकता है।",
+  },
+  liveStatusTitle: {
+    en: "Live status right now",
+    ta: "தற்போதைய நேரடி நிலை",
+    hi: "अभी की लाइव स्थिति",
+  },
+  statusVoiceLabel: {
+    en: "Voice",
+    ta: "குரல்",
+    hi: "आवाज़",
+  },
+  statusVoiceSarvamOk: {
+    en: "Sarvam ok",
+    ta: "Sarvam சரி",
+    hi: "Sarvam ठीक",
+  },
+  statusVoiceBasic: {
+    en: "basic voice",
+    ta: "அடிப்படை குரல்",
+    hi: "बेसिक आवाज़",
+  },
+  statusAiLabel: {
+    en: "AI",
+    ta: "AI",
+    hi: "AI",
+  },
+  statusAiOn: {
+    en: "on",
+    ta: "இயங்கும்",
+    hi: "चालू",
+  },
+  statusAiOff: {
+    en: "off",
+    ta: "நிறுத்தம்",
+    hi: "बंद",
+  },
+  statusDbLabel: {
+    en: "Database",
+    ta: "தரவுத்தளம்",
+    hi: "डेटाबेस",
+  },
+  statusDbNotConfigured: {
+    en: "off (no key)",
+    ta: "இணைக்கப்படவில்லை",
+    hi: "बंद (सेट नहीं)",
+  },
+  statusDbDown: {
+    en: "down",
+    ta: "இயங்கவில்லை",
+    hi: "बंद है",
+  },
+  statusOfflineGuidesLabel: {
+    en: "Offline guides",
+    ta: "ஆஃப்லைன் வழிகாட்டிகள்",
+    hi: "ऑफ़लाइन गाइड",
+  },
+  statusOfflineReady: {
+    en: "ready",
+    ta: "தயார்",
+    hi: "तैयार",
+  },
+  statusOfflineNotReady: {
+    en: "not cached yet — open once online",
+    ta: "இன்னும் சேமிக்கப்படவில்லை — இணையத்தில் ஒருமுறை திறக்கவும்",
+    hi: "अभी कैश नहीं हुआ — एक बार ऑनलाइन खोलें",
+  },
+  pipelineHeading: {
+    en: "End-to-end architecture",
+    ta: "முழு செயல்முறை அமைப்பு",
+    hi: "पूरा पाइपलाइन ढाँचा",
+  },
+  badgeBuiltByUs: {
+    en: "Built by us",
+    ta: "நாம் உருவாக்கியது",
+    hi: "हमने बनाया",
+  },
+  badgeExternalApi: {
+    en: "External API",
+    ta: "வெளிப்புற API",
+    hi: "बाहरी API",
+  },
+  fallbackHeading: {
+    en: "If a service fails",
+    ta: "ஒரு சேவை நின்றால் என்ன நடக்கும்",
+    hi: "अगर कोई सेवा बंद हो जाए",
+  },
+  privacyTableHeading: {
+    en: "What stays on your phone vs what is sent",
+    ta: "போனில் இருப்பது vs அனுப்பப்படுவது",
+    hi: "फ़ोन पर क्या रहता है और क्या भेजा जाता है",
+  },
+  qualityHeading: {
+    en: "Measured quality numbers",
+    ta: "அளவிடப்பட்ட தர எண்கள்",
+    hi: "मापे गए गुणवत्ता आँकड़े",
+  },
+  qualityMissingNote: {
+    en: "Run npm run check locally to generate public/build-stats.json.",
+    ta: "எண்களை உருவாக்க npm run check இயக்கவும்.",
+    hi: "आँकड़े बनाने के लिए npm run check चलाएँ।",
+  },
+  familyMessageSentReceipt: {
+    en: "Your message was sent to your family. No screenshot was sent.",
+    ta: "உங்கள் செய்தி உங்கள் குடும்பத்திற்கு அனுப்பப்பட்டது. எந்த ஸ்கிரீன்ஷாட்டும் அனுப்பப்படவில்லை.",
+    hi: "आपका संदेश आपके परिवार को भेज दिया गया है। कोई स्क्रीनशॉट नहीं भेजा गया।",
+  },
+  proofRequestBodyLabel: {
+    en: "Raw request body (no image)",
+    ta: "அனுப்பப்பட்ட தரவு (படம் இல்லை)",
+    hi: "भेजा गया डेटा (कोई तस्वीर नहीं)",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {
@@ -859,4 +1000,32 @@ export function formatDidYouSay(lang: Lang, text: string): string {
   if (lang === "ta") return `நீங்கள் சொன்னது: '${text}'?`;
   if (lang === "hi") return `क्या आपने कहा: '${text}'?`;
   return `Did you say: '${text}'?`;
+}
+
+/** One-line receipt shown to everyone right after POST /api/screen/ask completes. */
+export function formatScreenAskPrivacyReceipt(
+  lang: Lang,
+  lineCount: number
+): string {
+  if (lang === "ta") {
+    return `திரைப்படம் இந்த போனிலேயே படிக்கப்பட்டது. படம் எதுவும் பதிவேற்றப்படவில்லை. நீங்கள் அனுப்பு தட்டிய பிறகு ${lineCount} வரிகள் திரை உரை அனுப்பப்பட்டன.`;
+  }
+  if (lang === "hi") {
+    return `स्क्रीनशॉट इसी फ़ोन पर पढ़ा गया। कोई तस्वीर अपलोड नहीं की गई। आपके भेजें दबाने के बाद स्क्रीन टेक्स्ट की ${lineCount} पंक्तियाँ भेजी गईं।`;
+  }
+  return `Screenshot read on this phone. No image uploaded. ${lineCount} lines of screen text were sent after you tapped Send.`;
+}
+
+/** Label showing the check run date from public/build-stats.json. */
+export function formatFromCheckRunDate(lang: Lang, dateStr: string): string {
+  if (lang === "ta") return `${dateStr} அன்று இயக்கிய சோதனையிலிருந்து`;
+  if (lang === "hi") return `${dateStr} को चली जाँच से`;
+  return `from the check run on ${dateStr}`;
+}
+
+/** Proof mode chip text inside ScreenHelp showing sent line count and zero images. */
+export function formatProofSentLines(lang: Lang, lineCount: number): string {
+  if (lang === "ta") return `sent: ${lineCount} text lines, 0 images`;
+  if (lang === "hi") return `sent: ${lineCount} text lines, 0 images`;
+  return `sent: ${lineCount} text lines, 0 images`;
 }

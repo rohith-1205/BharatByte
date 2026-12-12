@@ -45,14 +45,19 @@ import {
 import {
   formatFamilyTaughtGuide,
   formatOfficialMatchGuide,
+  formatProofSentLines,
   formatSafetyReply,
+  formatScreenAskPrivacyReceipt,
   MESSAGES,
 } from "@/lib/messages";
 import { loadPrefs } from "@/lib/prefs";
 import { detectQuestionLang } from "@/lib/questionLang";
 import { redact } from "@/lib/redact";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
-import { askAboutScreen } from "@/lib/screen/askClient";
+import {
+  askAboutScreen,
+  type ScreenAskSentPayload,
+} from "@/lib/screen/askClient";
 import { getGuideAppDisplayName, isPaymentTargetWord } from "@/lib/screen/detectApp";
 import type { ScreenLine, ScreenZone } from "@/lib/screen/screenLines";
 import { isRecognitionSupported, listenOnce, speak } from "@/lib/speech";
@@ -79,6 +84,7 @@ export interface ScreenAskCardProps {
   initialQuestion?: string | null;
   /** Hides the "Ask my family" block in compact active-guide fallback mode. */
   compactActiveGuide?: boolean;
+  proofMode?: boolean;
   onAiAnswer?: (answer: ScreenAiAnswer) => void;
   onTellWhatYouSee?: () => void;
   onSelectGuide?: (guideId: string, stepIndex?: number) => void;
@@ -114,6 +120,7 @@ export function ScreenAskCard({
   contacts = [],
   initialQuestion = null,
   compactActiveGuide = false,
+  proofMode,
   onAiAnswer,
   onTellWhatYouSee,
   onSelectGuide,
@@ -135,6 +142,15 @@ export function ScreenAskCard({
   const [phase, setPhase] = useState<AskPhase>("idle");
   const sendingAiRef = useRef(false);
   const [aiReply, setAiReply] = useState<string | null>(null);
+  const [lastSentPayload, setLastSentPayload] =
+    useState<ScreenAskSentPayload | null>(null);
+  const [prefsProofMode, setPrefsProofMode] = useState(false);
+
+  useEffect(() => {
+    setPrefsProofMode(Boolean(loadPrefs().proofMode));
+  }, []);
+
+  const effectiveProofMode = proofMode ?? prefsProofMode;
 
   useEffect(() => {
     if (initialQuestion) {
@@ -246,6 +262,10 @@ export function ScreenAskCard({
         lang: replyLang,
       });
 
+      if (outcome.sentPayload) {
+        setLastSentPayload(outcome.sentPayload);
+      }
+
       if (outcome.kind === "safety") {
         setSafetyReason(outcome.reason);
         setPhase("idle");
@@ -335,11 +355,18 @@ export function ScreenAskCard({
         )}
 
         {phase === "ai_done" && aiReply && (
-          <div className="space-y-1 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
+          <div className="space-y-2 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
             <p className="text-[14px] font-bold uppercase tracking-wide text-primary">
               {MESSAGES.aiSuggestionLabel[lang]}
             </p>
             <p className="type-body font-bold text-ink">{aiReply}</p>
+            {lastSentPayload && (
+              <AiProofAndReceipt
+                lang={lang}
+                payload={lastSentPayload}
+                proofMode={effectiveProofMode}
+              />
+            )}
           </div>
         )}
 
@@ -546,11 +573,18 @@ export function ScreenAskCard({
           })()}
 
           {phase === "ai_done" && aiReply && (
-            <div className="space-y-1 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
+            <div className="space-y-2 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
               <p className="text-[14px] font-bold uppercase tracking-wide text-primary">
                 {MESSAGES.aiSuggestionLabel[lang]}
               </p>
               <p className="type-body font-bold text-ink">{aiReply}</p>
+              {lastSentPayload && (
+                <AiProofAndReceipt
+                  lang={lang}
+                  payload={lastSentPayload}
+                  proofMode={effectiveProofMode}
+                />
+              )}
             </div>
           )}
 
@@ -633,6 +667,45 @@ const ZONE_BADGE_STYLES: Record<ScreenZone, string> = {
   middle: "bg-page text-muted",
   bottom: "bg-success-soft text-success-ink",
 };
+
+function AiProofAndReceipt({
+  lang,
+  payload,
+  proofMode,
+}: {
+  lang: Lang;
+  payload: ScreenAskSentPayload;
+  proofMode: boolean;
+}) {
+  return (
+    <div className="space-y-2 border-t border-line pt-2">
+      <p data-testid="screen-privacy-receipt" className="text-[18px] font-medium text-muted">
+        {formatScreenAskPrivacyReceipt(lang, payload.screenLines.length)}
+      </p>
+      {proofMode && (
+        <div className="space-y-2">
+          <p
+            data-testid="screen-proof-sent"
+            className="inline-block rounded-control border border-line bg-page px-2.5 py-1 font-mono text-[13px] font-bold text-primary"
+          >
+            {formatProofSentLines(lang, payload.screenLines.length)}
+          </p>
+          <details className="rounded-control border border-line bg-page p-2">
+            <summary className="cursor-pointer font-mono text-[13px] font-bold text-ink">
+              {MESSAGES.proofRequestBodyLabel[lang]}
+            </summary>
+            <pre
+              data-testid="screen-proof-body"
+              className="mt-2 max-h-48 overflow-auto font-mono text-[12px] text-ink"
+            >
+              {JSON.stringify(payload, null, 2)}
+            </pre>
+          </details>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function getZoneLabel(zone: ScreenZone, lang: Lang): string {
   if (zone === "top") return MESSAGES.zoneTop[lang];

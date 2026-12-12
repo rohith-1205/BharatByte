@@ -193,3 +193,19 @@ export function detectQuestionLang(
 
   return textLang ?? fallback;
 }
+
+/** Reports which signal decided the utterance language (used by Proof mode). */
+export function detectUtteranceLangSource(
+  question: string,
+  sttLang: Lang | null = null
+): "sarvam" | "script" | "tanglish" | "hinglish" | "app-pref" {
+  if (/[\u0B80-\u0BFF]/.test(question) || /[\u0900-\u097F]/.test(question)) {
+    return "script";
+  }
+
+  const textLang = detectTextLang(question);
+  if (textLang === "ta") return "tanglish";
+  if (textLang === "hi") return "hinglish";
+  if (sttLang === "ta" || sttLang === "hi" || sttLang === "en") return "sarvam";
+  return "app-pref";
+}

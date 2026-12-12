@@ -11,6 +11,13 @@ import { BharatByteMark } from "@/components/BharatByteMark";
 import type { ReplyKind } from "@/lib/engine";
 import type { Lang } from "@/lib/types";
 
+export interface TurnProof {
+  route: "rule" | "AI" | "guard-rejected";
+  langSource: string;
+  sttSource: string;
+  latencyMs: number;
+}
+
 export interface TurnTrace {
   heardRedacted: string;
   safetyStatus: string;
@@ -27,10 +34,12 @@ export interface TranscriptEntry {
   replyKind?: ReplyKind;
   usedAiAssist?: boolean;
   trace?: TurnTrace;
+  proof?: TurnProof;
 }
 
 interface TranscriptPanelProps {
   entries: TranscriptEntry[];
+  proofMode?: boolean;
   onExampleClick?: (phrase: string) => void;
 }
 
@@ -48,6 +57,7 @@ const EXAMPLE_CHIPS = [
 
 export function TranscriptPanel({
   entries,
+  proofMode = false,
   onExampleClick,
 }: TranscriptPanelProps) {
   const [showUnderHood, setShowUnderHood] = useState(false);
@@ -198,6 +208,15 @@ export function TranscriptPanel({
                       <span className="text-primary">Source:</span>{" "}
                       {entry.trace.source}
                     </div>
+                  )}
+
+                  {proofMode && !isUser && entry.proof && (
+                    <p
+                      data-testid="proof-mode-chip"
+                      className="mt-2 inline-block rounded-control border border-line bg-white px-2.5 py-1 font-mono text-[13px] font-bold text-primary"
+                    >
+                      {`route: ${entry.proof.route} | lang: ${entry.proof.langSource} | stt: ${entry.proof.sttSource} | ${entry.proof.latencyMs}ms`}
+                    </p>
                   )}
                 </div>
               </motion.li>

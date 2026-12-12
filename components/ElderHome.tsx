@@ -34,6 +34,7 @@ import { SuccessCard } from "@/components/SuccessCard";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
 import { Badge, Button, Card, IconTile, SectionTitle } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
+import type { TurnProof } from "@/components/TranscriptPanel";
 import type { EngineMode } from "@/lib/engine";
 import { formatDidYouSay, formatStepOf, MESSAGES } from "@/lib/messages";
 import { redact } from "@/lib/redact";
@@ -63,6 +64,8 @@ interface ElderHomeProps {
   speechSupported: boolean;
   micDenied: boolean;
   usingBrowserVoice?: boolean;
+  proofMode?: boolean;
+  lastTurnProof?: TurnProof | null;
   showGuideChips: boolean;
   showLanguageButtons?: boolean;
   onSelectLanguage?: (lang: Lang) => void;
@@ -124,6 +127,8 @@ export function ElderHome({
   speechSupported,
   micDenied,
   usingBrowserVoice = false,
+  proofMode = false,
+  lastTurnProof = null,
   showGuideChips,
   showLanguageButtons = false,
   onSelectLanguage,
@@ -399,6 +404,14 @@ export function ElderHome({
                 {missingVoiceNote}
               </p>
             )}
+            {proofMode && lastTurnProof && (
+              <p
+                data-testid="proof-mode-chip"
+                className="inline-block rounded-control border border-line bg-page px-2.5 py-1 font-mono text-[13px] font-bold text-primary"
+              >
+                {`route: ${lastTurnProof.route} | lang: ${lastTurnProof.langSource} | stt: ${lastTurnProof.sttSource} | ${lastTurnProof.latencyMs}ms`}
+              </p>
+            )}
           </div>
 
           {showLanguageButtons && onSelectLanguage && (
@@ -561,6 +574,12 @@ export function ElderHome({
           <span>{MESSAGES.micOffNote[lang]}</span>
         </div>
       )}
+
+      <footer aria-label="Home footer" className="border-t border-line pt-4">
+        <Button href="/how-it-works" variant="ghost" fullWidth>
+          {MESSAGES.howItWorksBtn[lang]}
+        </Button>
+      </footer>
     </div>
   );
 }

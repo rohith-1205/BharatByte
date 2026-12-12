@@ -218,9 +218,14 @@ export function FamilyHandoff({
         )}
         {showPairedPrimary &&
           (alertSent ? (
-            <div className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-success/20 px-5 py-3 text-[20px] font-bold text-success-ink">
-              <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
-              <span>{MESSAGES.familyHasBeenTold[lang]}</span>
+            <div className="rounded-control bg-success/20 px-5 py-3 text-success-ink space-y-1">
+              <div className="flex items-center justify-center gap-2 text-[20px] font-bold">
+                <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>{MESSAGES.familyHasBeenTold[lang]}</span>
+              </div>
+              <p className="text-center text-[18px] font-medium text-ink">
+                {MESSAGES.familyMessageSentReceipt[lang]}
+              </p>
             </div>
           ) : (
             <button

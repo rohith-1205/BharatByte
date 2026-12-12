@@ -69,6 +69,7 @@ export interface ScreenHelpProps {
   llmAvailable?: boolean;
   sarvamAvailable?: boolean;
   paired?: boolean;
+  proofMode?: boolean;
   contacts?: readonly FamilyContactView[];
   onSelectGuide?: (guideId: string, stepIndex?: number) => void;
   onStepSynced?: (newStepIndex: number) => void;
@@ -241,6 +242,7 @@ export function ScreenHelp({
   llmAvailable: llmAvailableProp,
   sarvamAvailable: sarvamAvailableProp,
   paired: pairedProp,
+  proofMode = false,
   contacts: contactsProp,
   onSelectGuide,
   onStepSynced,
@@ -816,6 +818,7 @@ export function ScreenHelp({
             llmAvailable={llmAvailable}
             sarvamAvailable={sarvamAvailable}
             paired={paired}
+            proofMode={proofMode}
             contacts={contacts}
             onAiAnswer={handleAiAnswer}
             onTellWhatYouSee={() =>
@@ -1083,6 +1086,7 @@ export function ScreenHelp({
               llmAvailable={llmAvailable}
               sarvamAvailable={sarvamAvailable}
               paired={paired}
+              proofMode={proofMode}
               contacts={contacts}
               initialQuestion={activeStep.simple_text[activeGuideLang]}
               onAiAnswer={handleAiAnswer}
