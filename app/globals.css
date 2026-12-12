@@ -146,8 +146,10 @@ textarea:focus-visible,
 
 .bg-danger button:focus-visible,
 .bg-danger a:focus-visible,
+.bg-danger [tabindex]:focus-visible,
 .bg-primary button:focus-visible,
 .bg-primary a:focus-visible,
+.bg-primary [tabindex]:focus-visible,
 .bb-band button:focus-visible,
 .bb-band a:focus-visible {
   outline-color: #FFFFFF;

@@ -24,7 +24,7 @@ interface AppHeaderProps {
 }
 
 const PILL =
-  "inline-flex h-[32px] items-center gap-1.5 whitespace-nowrap max-w-full rounded-full border px-2.5 text-[14px] font-bold leading-none";
+  "inline-flex min-h-[32px] items-center gap-1.5 max-w-full rounded-full border px-2.5 py-1 text-[14px] font-bold leading-tight";
 
 export function AppHeader({
   lang,
@@ -61,7 +61,7 @@ export function AppHeader({
         ) : (
           <span className={`${PILL} border-white/25 bg-white/10 text-white`}>
             <Unlink className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 truncate">{MESSAGES.notConnectedStatusPill[lang]}</span>
+            <span>{MESSAGES.notConnectedStatusPill[lang]}</span>
           </span>
         )}
       </div>

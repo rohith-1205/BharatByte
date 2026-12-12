@@ -1,7 +1,7 @@
 /**
- * Floating 64px saffron helper bubble over the simulated phone screen.
- * Displays the BharatByte SVG mark, visible "Help" text label, and a gentle
- * pulsing "Stuck? Tap and speak." tooltip on first load.
+ * Floating 64px indigo helper bubble over the simulated phone screen.
+ * Displays the BharatByte SVG mark, visible "Help" text label, and a
+ * "Stuck? Tap and speak." tooltip on first load.
  */
 "use client";
 
@@ -54,10 +54,10 @@ export function HelperBubble({
             onOpen();
           }
         }}
-        className="pointer-events-auto flex h-16 w-16 shrink-0 cursor-grab flex-col items-center justify-center rounded-full border border-white bg-accent text-ink shadow-soft active:cursor-grabbing"
+        className="pointer-events-auto flex h-16 w-16 shrink-0 cursor-grab flex-col items-center justify-center rounded-full border border-white bg-primary text-white shadow-soft transition-colors hover:bg-primary-hover active:cursor-grabbing"
       >
-        <BharatByteMark className="h-7 w-7" />
-        <span className="text-[12px] font-bold leading-none text-ink">
+        <BharatByteMark className="h-7 w-7" variant="light" />
+        <span className="text-[12px] font-bold leading-none text-white">
           Help
         </span>
       </motion.button>

@@ -278,7 +278,7 @@ export function HowItWorksContent({ initialStats }: HowItWorksContentProps) {
           <span>{MESSAGES.navHome[lang]}</span>
         </Link>
 
-        <div className="ml-auto">
+        <div className="ml-auto max-w-full">
           <Tabs
             options={LANG_OPTIONS}
             value={lang}

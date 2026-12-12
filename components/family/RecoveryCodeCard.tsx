@@ -31,7 +31,7 @@ export function RecoveryCodeCard({
       role="dialog"
       aria-modal="true"
       aria-labelledby="recovery-code-title"
-      className="bg-primary fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
+      className="bg-primary fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain p-4"
     >
       <div className="w-full max-w-lg space-y-5 rounded-card border border-line bg-surface p-6 shadow-soft sm:p-8">
         <div className="flex items-center gap-3">
@@ -40,7 +40,7 @@ export function RecoveryCodeCard({
           </span>
           <h1
             id="recovery-code-title"
-            className="text-[28px] leading-tight font-bold text-primary"
+            className="font-display text-[28px] leading-tight font-bold text-primary"
           >
             Your recovery code
           </h1>

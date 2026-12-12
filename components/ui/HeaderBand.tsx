@@ -28,7 +28,7 @@ export function HeaderBand({
         opacity={0.2}
         className="pointer-events-none absolute -right-10 -top-10"
       />
-      <div className={`relative z-10 mx-auto flex ${maxWidth} items-center gap-3 px-4 pt-[8px] sm:px-6 sm:pt-3`}>
+      <div className={`relative z-10 mx-auto flex ${maxWidth} flex-wrap items-center justify-between gap-2 px-4 pt-[8px] sm:gap-3 sm:px-6 sm:pt-3`}>
         {children}
       </div>
     </header>

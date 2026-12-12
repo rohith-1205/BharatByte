@@ -105,7 +105,7 @@ export function GuidePreviewModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Preview ${guideTitle}`}
-      className="fixed inset-0 z-50 overflow-y-auto bg-ink/60 p-4"
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-ink/60 p-4"
     >
       <div className="mx-auto my-4 w-full max-w-4xl space-y-5 rounded-card border border-primary bg-page p-5 shadow-soft sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -113,7 +113,7 @@ export function GuidePreviewModal({
             <span className="inline-flex items-center rounded-full bg-success/15 px-3 py-1 text-[14px] font-bold text-success-ink">
               Taught by {familyName}
             </span>
-            <h2 className="mt-1 text-[24px] font-bold text-primary">
+            <h2 className="font-display mt-1 text-[24px] font-bold text-primary">
               {guideTitle}
             </h2>
           </div>

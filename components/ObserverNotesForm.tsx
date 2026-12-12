@@ -165,7 +165,7 @@ export function ObserverNotesForm({
       aria-label="Observer notes"
       className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/60 sm:items-center sm:p-4"
     >
-      <div className="max-h-[94vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-t-card border-t-4 border-success bg-surface p-5 text-ink shadow-soft sm:rounded-card sm:border-4">
+      <div className="max-h-[94dvh] w-full max-w-2xl space-y-5 overflow-y-auto overscroll-contain rounded-t-card border-t-4 border-success bg-surface p-5 text-ink shadow-soft sm:rounded-card sm:border-4">
         <div className="bg-primary flex items-center gap-3 rounded-control p-4 text-white">
           <ClipboardCheck className="h-8 w-8 shrink-0" aria-hidden="true" />
           <div>

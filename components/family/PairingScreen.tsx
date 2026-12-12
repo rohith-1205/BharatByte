@@ -167,11 +167,11 @@ export function PairingScreen({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
-      className="fixed inset-0 z-50 overflow-y-auto bg-page px-4 py-6 text-ink"
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-page px-4 py-6 text-ink"
     >
       <div className="mx-auto max-w-lg space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[24px] font-bold text-primary">
+          <h2 className="font-display text-[24px] font-bold text-primary">
             Connect {elder.displayName}&apos;s phone
           </h2>
           <button

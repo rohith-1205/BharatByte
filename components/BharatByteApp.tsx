@@ -2376,7 +2376,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             role="dialog"
             aria-modal="true"
             aria-label="On-device screen help dialog"
-            className="fixed inset-0 z-50 overflow-y-auto bg-page px-[12px] pb-6 sm:px-4"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-page px-[12px] pb-6 sm:px-4"
           >
             {/* Spacer instead of top padding, so the sticky header sits flush at the top. */}
             <div className="h-6" aria-hidden="true" />

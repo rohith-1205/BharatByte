@@ -918,7 +918,7 @@ export default function FamilyPage() {
           aria-label="Disconnect phone confirmation"
           className="fixed inset-0 z-40 flex items-center justify-center bg-ink/55 p-4"
         >
-          <div className="w-full max-w-md space-y-4 rounded-card border border-danger bg-surface p-6 shadow-soft">
+          <div className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto overscroll-contain rounded-card border border-danger bg-surface p-6 shadow-soft">
             <div className="flex items-center gap-2 text-danger">
               <ShieldAlert className="h-7 w-7 shrink-0" aria-hidden="true" />
               <h2 className="text-[22px] font-bold">
@@ -958,7 +958,7 @@ export default function FamilyPage() {
           aria-label="Remove parent confirmation"
           className="fixed inset-0 z-40 flex items-center justify-center bg-ink/55 p-4"
         >
-          <div className="w-full max-w-md space-y-4 rounded-card border border-danger bg-surface p-6 shadow-soft">
+          <div className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto overscroll-contain rounded-card border border-danger bg-surface p-6 shadow-soft">
             <div className="flex items-center gap-2 text-danger">
               <Trash2 className="h-7 w-7 shrink-0" aria-hidden="true" />
               <h2 className="text-[22px] font-bold">
