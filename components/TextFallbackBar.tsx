@@ -6,9 +6,12 @@
 
 import { useState } from "react";
 import { Check, HelpCircle, RotateCcw, Send } from "lucide-react";
+import { MESSAGES } from "@/lib/messages";
+import type { Lang } from "@/lib/types";
 
 interface TextFallbackBarProps {
   inputId: string;
+  lang?: Lang;
   onSubmitText: (text: string) => void;
   onDone: () => void;
   onRepeat: () => void;
@@ -17,6 +20,7 @@ interface TextFallbackBarProps {
 
 export function TextFallbackBar({
   inputId,
+  lang = "en",
   onSubmitText,
   onDone,
   onRepeat,
@@ -33,6 +37,9 @@ export function TextFallbackBar({
 
   return (
     <div className="space-y-3 rounded-control border border-primary/20 bg-page p-3">
+      <p className="text-[18px] font-bold text-primary">
+        {MESSAGES.typeInsteadHeading[lang]}
+      </p>
       <form onSubmit={handleSubmit} className="flex gap-2">
         <label htmlFor={inputId} className="sr-only">
           Type what you want to say

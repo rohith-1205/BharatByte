@@ -36,6 +36,7 @@ export interface SpeechDebugInfo {
 }
 
 export interface ListenOptions {
+  noSpeechTimeoutMs?: number;
   onPermissionDenied?: () => void;
   onSarvamSessionFallback?: () => void;
   onInterim?: (text: string) => void;
@@ -194,9 +195,15 @@ async function listenWithBrowser(
     let settled = false;
     let lastSafeInterim = "";
     let unregisterRecognition: (() => void) | null = null;
-    const finish = (text: string, confidence: number) => {
+    let windowTimer: ReturnType<typeof setTimeout> | null = null;
+    const finish = (
+      text: string,
+      confidence: number,
+      reason?: "no_speech"
+    ) => {
       if (settled) return;
       settled = true;
+      if (windowTimer) clearTimeout(windowTimer);
       unregisterRecognition?.();
       unregisterRecognition = null;
       options?.onDebug?.({
@@ -209,6 +216,7 @@ async function listenWithBrowser(
         confidence,
         detectedLang: null,
         source: "browser",
+        ...(reason ? { reason } : {}),
       });
     };
 
@@ -255,6 +263,10 @@ async function listenWithBrowser(
 
         const safeText = redact(combinedRaw).trim();
         if (!isFinal) {
+          if (windowTimer) {
+            clearTimeout(windowTimer);
+            windowTimer = null;
+          }
           if (safeText) {
             lastSafeInterim = safeText;
             options?.onInterim?.(safeText);
@@ -292,6 +304,18 @@ async function listenWithBrowser(
         finish("", 0);
       };
 
+      if (options?.noSpeechTimeoutMs && options.noSpeechTimeoutMs > 0) {
+        windowTimer = setTimeout(() => {
+          try {
+            recognition.abort();
+          } catch {
+            // Ignore abort errors.
+          }
+          if (activeRecognition === recognition) activeRecognition = null;
+          finish("", 0, "no_speech");
+        }, options.noSpeechTimeoutMs);
+      }
+
       recognition.start();
     } catch {
       finish("", 0);
@@ -312,6 +336,7 @@ async function listenWithSarvam(
 ): Promise<ListenResult | null> {
   let permissionDenied = false;
   const recording = await recordWithSilenceDetection({
+    noSpeechTimeoutMs: options?.noSpeechTimeoutMs,
     onPermissionDenied: () => {
       permissionDenied = true;
       options?.onPermissionDenied?.();

@@ -16,6 +16,7 @@ export interface UserPrefs {
   pilotMode: boolean;
   largerText: boolean;
   proofMode?: boolean;
+  voiceGuidance?: boolean;
 }
 
 export const DEFAULT_PREFS: UserPrefs = {
@@ -27,6 +28,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   pilotMode: false,
   largerText: false,
   proofMode: false,
+  voiceGuidance: false,
 };
 
 /**
@@ -59,6 +61,7 @@ export function loadPrefs(): UserPrefs {
       pilotMode: Boolean(parsed.pilotMode),
       largerText: Boolean(parsed.largerText),
       proofMode: Boolean(parsed.proofMode),
+      voiceGuidance: Boolean(parsed.voiceGuidance),
     };
   } catch {
     return DEFAULT_PREFS;

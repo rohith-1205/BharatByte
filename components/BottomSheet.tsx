@@ -18,6 +18,8 @@ import {
   RotateCcw,
   Send,
   ShieldAlert,
+  Square,
+  Volume2,
   Lightbulb,
   X,
 } from "lucide-react";
@@ -54,6 +56,11 @@ interface BottomSheetProps {
   showTextFallback: boolean;
   missingVoiceNote: string | null;
   usingBrowserVoice?: boolean;
+  voiceGuidanceEnabled?: boolean;
+  voiceGuidanceActive?: boolean;
+  voiceWindowActive?: boolean;
+  welcomeBackVisible?: boolean;
+  micDenied?: boolean;
   proofMode?: boolean;
   lastTurnProof?: TurnProof | null;
   showGuideChips?: boolean;
@@ -69,6 +76,9 @@ interface BottomSheetProps {
   onShareScreenshot?: (file: File) => void;
   onCollapse: () => void;
   onMicTap: () => void;
+  onStartVoiceGuidance?: () => void;
+  onStopListening?: () => void;
+  onWelcomeBackTap?: () => void;
   onDone: () => void;
   onRepeat: () => void;
   onSimplify?: () => void;
@@ -108,6 +118,11 @@ export function BottomSheet({
   showTextFallback,
   missingVoiceNote,
   usingBrowserVoice = false,
+  voiceGuidanceEnabled = false,
+  voiceGuidanceActive = false,
+  voiceWindowActive = false,
+  welcomeBackVisible = false,
+  micDenied = false,
   proofMode = false,
   lastTurnProof = null,
   showGuideChips = false,
@@ -121,6 +136,9 @@ export function BottomSheet({
   onShareScreenshot,
   onCollapse,
   onMicTap,
+  onStartVoiceGuidance,
+  onStopListening,
+  onWelcomeBackTap,
   onDone,
   onRepeat,
   onSimplify,
@@ -381,6 +399,7 @@ export function BottomSheet({
             <div className="mt-2 space-y-2">
               <TextFallbackBar
                 inputId="sheet-text-fallback"
+                lang={lang}
                 onSubmitText={onSubmitText}
                 onDone={onDone}
                 onRepeat={onRepeat}
@@ -435,6 +454,40 @@ export function BottomSheet({
             </div>
           )}
 
+          {welcomeBackVisible && voiceGuidanceActive && onWelcomeBackTap && (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={onWelcomeBackTap}
+                aria-label={MESSAGES.welcomeBackTapToTalk[lang]}
+                className="flex min-h-[64px] w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[18px] font-bold text-white shadow-soft"
+              >
+                <Mic className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <span>{MESSAGES.welcomeBackTapToTalk[lang]}</span>
+              </button>
+            </div>
+          )}
+
+          {voiceGuidanceEnabled &&
+            (mode === "guiding" || mode === "awaiting_screen") &&
+            !voiceGuidanceActive &&
+            !welcomeBackVisible &&
+            !showTextFallback &&
+            !micDenied &&
+            onStartVoiceGuidance && (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={onStartVoiceGuidance}
+                  aria-label={MESSAGES.startVoiceGuidanceBtn[lang]}
+                  className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control border border-primary bg-page px-3 py-2 text-[17px] font-bold text-primary"
+                >
+                  <Volume2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>{MESSAGES.startVoiceGuidanceBtn[lang]}</span>
+                </button>
+              </div>
+            )}
+
           {mode === "guiding" && onSimplify && !showTextFallback && (
             <div className="mt-2">
               <button
@@ -456,18 +509,45 @@ export function BottomSheet({
             className={hasCaptionArea ? "mt-2" : "sr-only"}
           >
             {isListening && (
-              <div className="space-y-2 rounded-control border border-line bg-page p-3 text-ink">
+              <div
+                data-testid="listening-window"
+                className="space-y-2 rounded-control border-2 border-accent bg-accent/15 p-3 text-ink"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug text-muted">
-                    {interimCaption ||
-                      listenNotice ||
-                      (listeningMode === "sarvam"
-                        ? "Listening... speak now"
-                        : "Listening...")}
-                  </p>
-                  <span className="type-meta shrink-0 rounded-full border border-line bg-surface px-2.5 py-0.5 font-bold text-primary">
-                    {LANG_DISPLAY[lang]}
-                  </span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="relative flex h-8 w-8 shrink-0 items-center justify-center"
+                    >
+                      <span className="absolute inset-0 rounded-full border-2 border-accent animate-ping opacity-60" />
+                      <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-accent text-ink">
+                        <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[calc(20px*var(--text-scale))] font-bold leading-snug text-ink">
+                        {interimCaption ||
+                          listenNotice ||
+                          (listeningMode === "sarvam"
+                            ? "Listening... speak now"
+                            : MESSAGES.listeningShort[lang])}
+                      </p>
+                      {voiceWindowActive && (
+                        <p className="text-[14px] font-medium text-muted">
+                          {MESSAGES.voiceWindowHint[lang]}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onStopListening ?? onMicTap}
+                    aria-label="Stop"
+                    className="inline-flex min-h-[56px] shrink-0 items-center gap-1 rounded-control border border-danger bg-surface px-3 py-1.5 text-[16px] font-bold text-danger-ink"
+                  >
+                    <Square className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
+                    <span>{MESSAGES.stopListeningBtn[lang]}</span>
+                  </button>
                 </div>
                 {!interimCaption && (
                   <div

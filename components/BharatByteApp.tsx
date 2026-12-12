@@ -223,6 +223,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const [micDenied, setMicDenied] = useState(false);
   // True once Sarvam failed twice this session and speech fell back to the browser.
   const [usingBrowserVoice, setUsingBrowserVoice] = useState(false);
+  const [voiceGuidanceActive, setVoiceGuidanceActive] = useState(false);
+  const [voiceWindowActive, setVoiceWindowActive] = useState(false);
+  const [welcomeBackVisible, setWelcomeBackVisible] = useState(false);
   const [missingVoiceLang, setMissingVoiceLang] = useState<Lang | null>(null);
   const [showTextFallback, setShowTextFallback] = useState(false);
   const [displayText, setDisplayText] = useState<string>(IDLE_PROMPT.en);
@@ -241,20 +244,74 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const noSpeechStreakRef = useRef(0);
   const wasPairedRef = useRef(false);
   const hasSpokenDisconnectRef = useRef(false);
+  // Voice guidance safety & session guards (sync refs prevent async race conditions).
+  const audioUnlockedRef = useRef(false);
+  const voiceGuidanceActiveRef = useRef(false);
+  const isSpeakingRef = useRef(false);
+  const isListeningRef = useRef(false);
+  const voiceGuidanceEpochRef = useRef(0);
+  const voiceMissCountRef = useRef(0);
+  const wasHiddenInVoiceSessionRef = useRef(false);
   const engineStateRef = useRef<EngineState>(engineState);
   engineStateRef.current = engineState;
+  isListeningRef.current = isListening;
+  const processUtteranceRef = useRef<
+    | ((
+        rawText: string,
+        confidence: number,
+        detectedLang?: Lang | null,
+        usedTextFallback?: boolean,
+        sttSourceArg?: "sarvam" | "browser" | "typed" | "tap"
+      ) => Promise<void>)
+    | null
+  >(null);
+  const pendingConfirmRef = useRef(pendingConfirm);
+  pendingConfirmRef.current = pendingConfirm;
+  const pendingCallTargetRef = useRef(pendingCallTarget);
+  pendingCallTargetRef.current = pendingCallTarget;
+  const screenHelpBlobRef = useRef(screenHelpBlob);
+  screenHelpBlobRef.current = screenHelpBlob;
+  const micDeniedRef = useRef(micDenied);
+  micDeniedRef.current = micDenied;
+  const showTextFallbackRef = useRef(showTextFallback);
+  showTextFallbackRef.current = showTextFallback;
+  const welcomeBackVisibleRef = useRef(welcomeBackVisible);
+  welcomeBackVisibleRef.current = welcomeBackVisible;
+
+  const interruptSpeechAndListening = useCallback(() => {
+    voiceGuidanceEpochRef.current += 1;
+    isSpeakingRef.current = false;
+    setIsListening(false);
+    setVoiceWindowActive(false);
+    setInterimCaption("");
+    setAudioLevel(0);
+    stopAllAudio();
+  }, []);
+
+  const stopVoiceGuidanceSession = useCallback(() => {
+    interruptSpeechAndListening();
+    voiceGuidanceActiveRef.current = false;
+    wasHiddenInVoiceSessionRef.current = false;
+    setVoiceGuidanceActive(false);
+    setWelcomeBackVisible(false);
+  }, [interruptSpeechAndListening]);
 
   const speakWithVoiceCheck = useCallback(
     async (text: string, lang: Lang) => {
       setMissingVoiceLang(null);
-      await speak(text, lang, {
-        onMissingVoice: () => {
-          setMissingVoiceLang(lang);
-        },
-        onSarvamSessionFallback: () => {
-          setUsingBrowserVoice(true);
-        },
-      });
+      isSpeakingRef.current = true;
+      try {
+        await speak(text, lang, {
+          onMissingVoice: () => {
+            setMissingVoiceLang(lang);
+          },
+          onSarvamSessionFallback: () => {
+            setUsingBrowserVoice(true);
+          },
+        });
+      } finally {
+        isSpeakingRef.current = false;
+      }
     },
     []
   );
@@ -268,7 +325,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       const isFamilyOrRemovedGuide =
         Boolean(current.guideId) &&
         (!activeGuide || activeGuide.source === "family");
-      const shouldSpeakNotice = notifyDisconnect && wasPairedRef.current;
+      const wasPaired = wasPairedRef.current;
+      const shouldSpeakNotice = notifyDisconnect && wasPaired;
 
       wasPairedRef.current = false;
       setPaired(false);
@@ -282,10 +340,15 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       clearCachedFamilyGuides();
       setFamilyGuidesRev((n) => n + 1);
 
-      if (isFamilyOrRemovedGuide || current.mode === "handoff") {
+      if (
+        isFamilyOrRemovedGuide ||
+        ((notifyDisconnect || wasPaired) && current.mode === "handoff")
+      ) {
         hadActiveGuideRef.current = false;
         clearActiveGuide();
-        setEngineState(createInitialState(current.lang));
+        const reset = createInitialState(current.lang);
+        engineStateRef.current = reset;
+        setEngineState(reset);
         setUiScreen("phone_home");
         setHighlightTarget(null);
         setDisplayText(IDLE_PROMPT[current.lang]);
@@ -444,17 +507,28 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     const unregisterStopSpeech = registerStopHandler(stopAllSpeech);
 
     const handlePageHide = () => {
-      setIsListening(false);
-      stopAllAudio();
+      interruptSpeechAndListening();
     };
     const handleBeforeUnload = () => {
-      setIsListening(false);
-      stopAllAudio();
+      interruptSpeechAndListening();
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
-        setIsListening(false);
-        stopAllAudio();
+        // Release microphone and stop audio immediately before any app switch takes over.
+        interruptSpeechAndListening();
+        const cur = engineStateRef.current;
+        if (
+          voiceGuidanceActiveRef.current &&
+          (cur.mode === "guiding" || cur.mode === "awaiting_screen")
+        ) {
+          wasHiddenInVoiceSessionRef.current = true;
+          setWelcomeBackVisible(true);
+        }
+      } else if (document.visibilityState === "visible") {
+        if (wasHiddenInVoiceSessionRef.current) {
+          wasHiddenInVoiceSessionRef.current = false;
+          setWelcomeBackVisible(true);
+        }
       }
     };
 
@@ -478,7 +552,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       stopAllAudio();
       unregisterStopSpeech();
     };
-  }, [clearPairedConnectionState, isPractice]);
+  }, [clearPairedConnectionState, interruptSpeechAndListening, isPractice]);
 
   const syncFamilyGuides = useCallback(async () => {
     const outcome = await syncElderFamilyGuides();
@@ -824,6 +898,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     );
     const computedUserSub = EXAMPLE_USER_SUBTITLES[safeUserText] ?? null;
 
+    engineStateRef.current = result.state;
     setEngineState(result.state);
     setSafetyReason(result.safetyReason ?? null);
     if (result.safetyReason) setScamFlagged(true);
@@ -1072,7 +1147,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           matchedContact.name,
           matchedContact.relation
         );
+        pendingCallTargetRef.current = matchedContact;
         setPendingCallTarget(matchedContact);
+        voiceGuidanceActiveRef.current = false;
+        setVoiceGuidanceActive(false);
+        setWelcomeBackVisible(false);
         setDisplayText(prompt);
         setDisplayEnglishText(null);
         await speakWithVoiceCheck(prompt, engineState.lang);
@@ -1086,10 +1165,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       return;
     }
 
-    const prevState = engineState;
-    const prevMode = engineState.mode;
+    const liveState = engineStateRef.current;
+    const prevState = liveState;
+    const prevMode = liveState.mode;
     const rawResult = await handleUtteranceWithAssist(
-      engineState,
+      liveState,
       rawText,
       confidence,
       detectedLang,
@@ -1148,8 +1228,227 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     }
 
     if (!result.showTextFallback) {
-      await speakWithVoiceCheck(result.reply.text, result.reply.lang);
+      const canContinueVoiceSession =
+        voiceGuidanceActiveRef.current &&
+        (result.state.mode === "guiding" ||
+          result.state.mode === "awaiting_screen");
+      if (canContinueVoiceSession) {
+        await speakStepAndListenIfGuided(
+          result.reply.text,
+          result.reply.lang,
+          voiceGuidanceEpochRef.current
+        );
+      } else {
+        if (
+          result.state.mode === "done" ||
+          result.state.mode === "safety" ||
+          result.state.mode === "handoff" ||
+          result.state.mode === "idle"
+        ) {
+          voiceGuidanceActiveRef.current = false;
+          setVoiceGuidanceActive(false);
+          setWelcomeBackVisible(false);
+        }
+        await speakWithVoiceCheck(result.reply.text, result.reply.lang);
+      }
     }
+  }
+
+  function canOpenVoiceGuidanceWindow(): boolean {
+    if (!audioUnlockedRef.current || !voiceGuidanceActiveRef.current) return false;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      return false;
+    }
+    const cur = engineStateRef.current;
+    if (cur.mode !== "guiding" && cur.mode !== "awaiting_screen") return false;
+    if (isSpeakingRef.current || isListeningRef.current) return false;
+    if (
+      pendingConfirmRef.current ||
+      pendingCallTargetRef.current ||
+      screenHelpBlobRef.current ||
+      welcomeBackVisibleRef.current
+    ) {
+      return false;
+    }
+    if (micDeniedRef.current || showTextFallbackRef.current) return false;
+    return true;
+  }
+
+  async function speakStepAndListenIfGuided(
+    text: string,
+    lang: Lang,
+    expectedEpoch: number
+  ) {
+    await speakWithVoiceCheck(text, lang);
+    if (expectedEpoch !== voiceGuidanceEpochRef.current) return;
+    if (canOpenVoiceGuidanceWindow()) {
+      await openVoiceGuidanceWindow(expectedEpoch);
+    }
+  }
+
+  async function openVoiceGuidanceWindow(expectedEpoch: number) {
+    if (expectedEpoch !== voiceGuidanceEpochRef.current) return;
+    if (!canOpenVoiceGuidanceWindow()) return;
+
+    setVoiceWindowActive(true);
+    setIsListening(true);
+    setListenNotice(null);
+    setInterimCaption("");
+    setAudioLevel(0);
+    setListeningMode(
+      sarvamConnected && !usingBrowserVoice ? "sarvam" : "browser"
+    );
+
+    let denied = false;
+    const { text, detectedLang, reason, source } = await listenOnce(
+      engineStateRef.current.lang,
+      {
+        noSpeechTimeoutMs: 7000,
+        onPermissionDenied: () => {
+          denied = true;
+          micDeniedRef.current = true;
+          setMicDenied(true);
+          setShowTextFallback(true);
+          stopVoiceGuidanceSession();
+        },
+        onSarvamSessionFallback: () => {
+          setUsingBrowserVoice(true);
+        },
+        onInterim: (safeInterim) => {
+          setInterimCaption(redact(safeInterim));
+        },
+        onAudioLevel: (level) => {
+          setAudioLevel(level);
+        },
+        onListeningModeChange: (mode) => {
+          setListeningMode(mode);
+        },
+        onDebug: (partial) => {
+          setDebugInfo((prev) => ({ ...prev, ...partial }));
+        },
+      }
+    );
+
+    setIsListening(false);
+    setVoiceWindowActive(false);
+    setInterimCaption("");
+    setAudioLevel(0);
+
+    if (
+      denied ||
+      expectedEpoch !== voiceGuidanceEpochRef.current ||
+      (typeof document !== "undefined" &&
+        document.visibilityState === "hidden") ||
+      !voiceGuidanceActiveRef.current ||
+      pendingCallTargetRef.current ||
+      pendingConfirmRef.current
+    ) {
+      return;
+    }
+
+    const safeFinal = redact(text).trim();
+    if (reason === "no_speech" || !safeFinal) {
+      // Silence closes the 7s window quietly; 2 misses stop and offer Type instead.
+      voiceMissCountRef.current += 1;
+      voiceGuidanceActiveRef.current = false;
+      setVoiceGuidanceActive(false);
+      if (voiceMissCountRef.current >= 2) {
+        stopVoiceGuidanceSession();
+        setShowTextFallback(true);
+      }
+      return;
+    }
+
+    const activeSource =
+      source ?? (sarvamConnected && !usingBrowserVoice ? "sarvam" : "browser");
+    lastSttSourceRef.current = activeSource;
+
+    // Scam safety always overrides voice guidance immediately and never re-opens mic.
+    if (checkSafety(safeFinal).risky) {
+      stopVoiceGuidanceSession();
+      await (processUtteranceRef.current ?? processUtterance)(
+        safeFinal,
+        1.0,
+        detectedLang ?? null,
+        false,
+        activeSource
+      );
+      return;
+    }
+
+    const cmd = detectCommand(safeFinal);
+    const allowedWindowCommands = new Set([
+      "done",
+      "repeat",
+      "simplify",
+      "back",
+      "help",
+      "exit",
+    ]);
+
+    if (!cmd || !allowedWindowCommands.has(cmd)) {
+      voiceMissCountRef.current += 1;
+      voiceGuidanceActiveRef.current = false;
+      setVoiceGuidanceActive(false);
+      if (voiceMissCountRef.current >= 2) {
+        stopVoiceGuidanceSession();
+        setShowTextFallback(true);
+      }
+      return;
+    }
+
+    voiceMissCountRef.current = 0;
+    if (cmd === "exit" || cmd === "help") {
+      voiceGuidanceActiveRef.current = false;
+      setVoiceGuidanceActive(false);
+      setWelcomeBackVisible(false);
+    }
+
+    await (processUtteranceRef.current ?? processUtterance)(
+      safeFinal,
+      1.0,
+      detectedLang ?? null,
+      false,
+      activeSource
+    );
+  }
+
+  processUtteranceRef.current = processUtterance;
+
+  function handleStartVoiceGuidance() {
+    const cur = engineStateRef.current;
+    if (cur.mode !== "guiding" && cur.mode !== "awaiting_screen") return;
+
+    audioUnlockedRef.current = true;
+    interruptSpeechAndListening();
+    wasHiddenInVoiceSessionRef.current = false;
+    setWelcomeBackVisible(false);
+    voiceGuidanceActiveRef.current = true;
+    setVoiceGuidanceActive(true);
+
+    const active = cur.guideId ? getGuideById(cur.guideId) : null;
+    const step = active ? (active.steps[cur.stepIndex] ?? active.steps[0]) : null;
+    const speakLang =
+      active?.source === "family" && active.languages?.[0]
+        ? active.languages[0]
+        : cur.lang;
+    const textToSpeak = step ? step.instruction_text[speakLang] : displayText;
+    const ep = voiceGuidanceEpochRef.current;
+    void speakStepAndListenIfGuided(textToSpeak, speakLang, ep);
+  }
+
+  function handleStopListening() {
+    audioUnlockedRef.current = true;
+    stopVoiceGuidanceSession();
+  }
+
+  function handleWelcomeBackTap() {
+    audioUnlockedRef.current = true;
+    wasHiddenInVoiceSessionRef.current = false;
+    welcomeBackVisibleRef.current = false;
+    setWelcomeBackVisible(false);
+    const ep = ++voiceGuidanceEpochRef.current;
+    void openVoiceGuidanceWindow(ep);
   }
 
   function openVoiceHelperOrOnboarding() {
@@ -1193,9 +1492,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
   async function handleMicTap() {
     setActivityTick((n) => n + 1);
-    if (isListening) {
-      stopAllAudio();
-      setIsListening(false);
+    audioUnlockedRef.current = true;
+    if (isSpeakingRef.current || isListening) {
+      // Tapping the mic always interrupts speech and listening immediately.
+      stopVoiceGuidanceSession();
       return;
     }
 
@@ -1204,7 +1504,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       return;
     }
 
-    stopAllAudio();
+    interruptSpeechAndListening();
     setMicDenied(false);
     setPendingConfirm(null);
     setListenNotice(null);
@@ -1328,14 +1628,13 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   }
 
   function handlePause() {
-    stopAllAudio();
-    setIsListening(false);
+    stopVoiceGuidanceSession();
     setActivityTick((n) => n + 1);
   }
 
   function handleShareScreenshot(file: File) {
     // Process screenshots locally via tesseract.js OCR — never call /api/vision.
-    stopAllAudio();
+    stopVoiceGuidanceSession();
     setScreenshotError(null);
     setScreenHelpBlob(file);
     if (paired) {
@@ -1397,6 +1696,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
   function handleSelectGuideChip(guideId: string) {
     stopAllAudio();
+    voiceMissCountRef.current = 0;
     const selected = getGuideById(guideId);
     if (!selected) return;
 
@@ -1455,7 +1755,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   }
 
   function handleRestart() {
-    stopAllAudio();
+    stopVoiceGuidanceSession();
+    voiceMissCountRef.current = 0;
     clearActiveGuide();
     hadActiveGuideRef.current = false;
     lastNudgedStepRef.current = null;
@@ -1606,6 +1907,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             contacts={paired ? familyContacts : []}
             onSave={(updated) => {
               setPrefs(updated);
+              if (!updated.voiceGuidance) {
+                stopVoiceGuidanceSession();
+              }
               if (updated.pilotMode && !pilotSession && !pilotConsentOpen) {
                 setPilotConsentOpen(true);
               } else if (!updated.pilotMode && pilotSession) {
@@ -1734,6 +2038,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                           showTextFallback={showTextFallback}
                           missingVoiceNote={missingVoiceNote}
                           usingBrowserVoice={usingBrowserVoice}
+                          voiceGuidanceEnabled={Boolean(prefs.voiceGuidance)}
+                          voiceGuidanceActive={voiceGuidanceActive}
+                          voiceWindowActive={voiceWindowActive}
+                          welcomeBackVisible={welcomeBackVisible}
+                          micDenied={micDenied}
                           proofMode={Boolean(prefs.proofMode)}
                           lastTurnProof={lastTurnProof}
                           showGuideChips={
@@ -1752,11 +2061,21 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                           }
                           onCollapse={() => setSheetOpen(false)}
                           onMicTap={() => void handleMicTap()}
-                          onDone={() => void processUtterance("done", 1.0)}
-                          onRepeat={() => void processUtterance("repeat", 1.0)}
-                          onSimplify={() =>
-                            void processUtterance("simpler", 1.0)
-                          }
+                          onStartVoiceGuidance={handleStartVoiceGuidance}
+                          onStopListening={handleStopListening}
+                          onWelcomeBackTap={handleWelcomeBackTap}
+                          onDone={() => {
+                            audioUnlockedRef.current = true;
+                            void processUtterance("done", 1.0);
+                          }}
+                          onRepeat={() => {
+                            audioUnlockedRef.current = true;
+                            void processUtterance("repeat", 1.0);
+                          }}
+                          onSimplify={() => {
+                            audioUnlockedRef.current = true;
+                            void processUtterance("simpler", 1.0);
+                          }}
                           onPause={handlePause}
                           onHelp={() => void processUtterance("help me", 1.0)}
                           onResetTask={handleRestart}
@@ -1948,6 +2267,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   showTextFallback={showTextFallback}
                   missingVoiceNote={missingVoiceNote}
                   usingBrowserVoice={usingBrowserVoice}
+                  voiceGuidanceEnabled={Boolean(prefs.voiceGuidance)}
+                  voiceGuidanceActive={voiceGuidanceActive}
+                  voiceWindowActive={voiceWindowActive}
+                  welcomeBackVisible={welcomeBackVisible}
                   proofMode={Boolean(prefs.proofMode)}
                   lastTurnProof={lastTurnProof}
                   speechSupported={speechSupported}
@@ -1974,10 +2297,25 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 contactPhone={prefs.contactPhone}
                 contactConsent={prefs.contactConsent}
                 onMicTap={() => void handleMicTap()}
-                onDone={() => void processUtterance("done", 1.0)}
-                onBack={() => void processUtterance("back", 1.0)}
-                onRepeat={() => void processUtterance("repeat", 1.0)}
-                onSimplify={() => void processUtterance("simpler", 1.0)}
+                onStartVoiceGuidance={handleStartVoiceGuidance}
+                onStopListening={handleStopListening}
+                onWelcomeBackTap={handleWelcomeBackTap}
+                onDone={() => {
+                  audioUnlockedRef.current = true;
+                  void processUtterance("done", 1.0);
+                }}
+                onBack={() => {
+                  audioUnlockedRef.current = true;
+                  void processUtterance("back", 1.0);
+                }}
+                onRepeat={() => {
+                  audioUnlockedRef.current = true;
+                  void processUtterance("repeat", 1.0);
+                }}
+                onSimplify={() => {
+                  audioUnlockedRef.current = true;
+                  void processUtterance("simpler", 1.0);
+                }}
                 onTellWhatYouSee={() => void processUtterance("stuck", 1.0)}
                 onHelp={() => void processUtterance("help me", 1.0)}
                 onSubmitText={(text) =>

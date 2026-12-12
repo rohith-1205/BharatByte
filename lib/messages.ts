@@ -693,6 +693,42 @@ export const MESSAGES = {
     ta: "அனுப்பப்பட்ட தரவு (படம் இல்லை)",
     hi: "भेजा गया डेटा (कोई तस्वीर नहीं)",
   },
+  // --- Voice guidance session (guided 7s listening window + background recovery) ---
+  settingsVoiceGuidance: {
+    en: "Voice guidance",
+    ta: "குரல் வழிகாட்டல்",
+    hi: "आवाज़ मार्गदर्शन",
+  },
+  startVoiceGuidanceBtn: {
+    en: "Start voice guidance",
+    ta: "குரல் வழிகாட்டலைத் தொடங்கு",
+    hi: "आवाज़ मार्गदर्शन शुरू करें",
+  },
+  stopListeningBtn: {
+    en: "Stop",
+    ta: "நிறுத்து",
+    hi: "रोकें",
+  },
+  typeInsteadHeading: {
+    en: "Type instead",
+    ta: "பதிலாக தட்டச்சு செய்",
+    hi: "बदले में टाइप करें",
+  },
+  welcomeBackTapToTalk: {
+    en: "Welcome back — tap to talk",
+    ta: "மீண்டும் வரவேற்கிறோம் — பேசத் தட்டுங்கள்",
+    hi: "वापसी पर स्वागत है — बात करने के लिए दबाएँ",
+  },
+  voiceWindowHint: {
+    en: "Say Done, Repeat, Simpler, Back, Help, or Exit",
+    ta: "முடிந்தது, மீண்டும், எளிமை, பின், உதவி, வெளியே என்று சொல்லுங்கள்",
+    hi: "हो गया, दोबारा, आसान, पीछे, मदद, या बंद कहें",
+  },
+  voiceSessionActiveBadge: {
+    en: "Voice guidance on",
+    ta: "குரல் வழிகாட்டல்",
+    hi: "आवाज़ मार्गदर्शन चालू",
+  },
 } satisfies Record<string, LocalText>;
 
 export const GUIDE_CHOICE_LABELS: Record<string, LocalText> = {

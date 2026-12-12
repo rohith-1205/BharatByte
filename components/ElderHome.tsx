@@ -20,7 +20,9 @@ import {
   Pencil,
   RotateCcw,
   Send,
+  Square,
   Users,
+  Volume2,
   Lightbulb,
   ListChecks,
   MessageCircle,
@@ -64,6 +66,10 @@ interface ElderHomeProps {
   speechSupported: boolean;
   micDenied: boolean;
   usingBrowserVoice?: boolean;
+  voiceGuidanceEnabled?: boolean;
+  voiceGuidanceActive?: boolean;
+  voiceWindowActive?: boolean;
+  welcomeBackVisible?: boolean;
   proofMode?: boolean;
   lastTurnProof?: TurnProof | null;
   showGuideChips: boolean;
@@ -89,6 +95,9 @@ interface ElderHomeProps {
   contactPhone: string;
   contactConsent: boolean;
   onMicTap: () => void;
+  onStartVoiceGuidance?: () => void;
+  onStopListening?: () => void;
+  onWelcomeBackTap?: () => void;
   onDone: () => void;
   onBack?: () => void;
   onRepeat: () => void;
@@ -127,6 +136,10 @@ export function ElderHome({
   speechSupported,
   micDenied,
   usingBrowserVoice = false,
+  voiceGuidanceEnabled = false,
+  voiceGuidanceActive = false,
+  voiceWindowActive = false,
+  welcomeBackVisible = false,
   proofMode = false,
   lastTurnProof = null,
   showGuideChips,
@@ -151,6 +164,9 @@ export function ElderHome({
   contactPhone,
   contactConsent,
   onMicTap,
+  onStartVoiceGuidance,
+  onStopListening,
+  onWelcomeBackTap,
   onDone,
   onBack,
   onRepeat,
@@ -233,15 +249,61 @@ export function ElderHome({
 
         {/* Live listening / confirmation caption */}
         <div aria-live="polite" className="w-full space-y-3 text-left empty:hidden">
+          {welcomeBackVisible && voiceGuidanceActive && onWelcomeBackTap && (
+            <button
+              type="button"
+              onClick={onWelcomeBackTap}
+              aria-label={MESSAGES.welcomeBackTapToTalk[lang]}
+              className="flex min-h-[72px] w-full items-center justify-center gap-3 rounded-card border-2 border-primary bg-primary px-5 py-4 text-[22px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
+            >
+              <Mic className="h-7 w-7 shrink-0" aria-hidden="true" />
+              <span>{MESSAGES.welcomeBackTapToTalk[lang]}</span>
+            </button>
+          )}
+
           {isListening && (
-            <div className="space-y-2 rounded-control border border-accent/30 bg-accent/10 p-4">
-              <p className="type-body font-bold text-ink">
-                {interimCaption ||
-                  listenNotice ||
-                  (listeningMode === "sarvam"
-                    ? "Listening... speak now"
-                    : MESSAGES.listeningShort[lang])}
-              </p>
+            <div
+              data-testid="listening-window"
+              className="space-y-3 rounded-control border-2 border-accent bg-accent/15 p-4"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="relative flex h-10 w-10 shrink-0 items-center justify-center"
+                  >
+                    <span className="absolute inset-0 rounded-full border-2 border-accent animate-ping opacity-60" />
+                    <span className="absolute inset-1 rounded-full border-2 border-primary animate-pulse" />
+                    <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-accent text-ink">
+                      <Mic className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </span>
+                  <div className="min-w-0">
+                    <p className="type-body font-bold text-ink">
+                      {interimCaption ||
+                        listenNotice ||
+                        (listeningMode === "sarvam"
+                          ? "Listening... speak now"
+                          : MESSAGES.listeningShort[lang])}
+                    </p>
+                    {voiceWindowActive && (
+                      <p className="text-[16px] font-medium text-muted">
+                        {MESSAGES.voiceWindowHint[lang]}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onStopListening ?? onMicTap}
+                  aria-label="Stop"
+                  className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-control border border-danger bg-surface px-4 py-2 text-[18px] font-bold text-danger-ink hover:bg-danger-soft"
+                >
+                  <Square className="h-5 w-5 fill-current shrink-0" aria-hidden="true" />
+                  <span>{MESSAGES.stopListeningBtn[lang]}</span>
+                </button>
+              </div>
               {!interimCaption && (
                 <div
                   aria-label="Microphone sound level"
@@ -388,6 +450,9 @@ export function ElderHome({
           <div className="flex flex-wrap items-center gap-3">
             <IconTile icon={inGuide ? ListChecks : MessageCircle} tone="guide" />
             <Badge tone={inGuide ? "accent" : "primary"}>{progressLabel}</Badge>
+            {voiceGuidanceActive && inGuide && (
+              <Badge tone="success">{MESSAGES.voiceSessionActiveBadge[lang]}</Badge>
+            )}
             {usingBrowserVoice && (
               <Badge tone="primary">{MESSAGES.basicVoiceBadge[lang]}</Badge>
             )}
@@ -456,6 +521,7 @@ export function ElderHome({
           {showTextFallback ? (
             <TextFallbackBar
               inputId="elder-text-fallback"
+              lang={lang}
               onSubmitText={onSubmitText}
               onDone={onDone}
               onRepeat={onRepeat}
@@ -463,6 +529,23 @@ export function ElderHome({
             />
           ) : (
             <div className="space-y-3">
+              {voiceGuidanceEnabled &&
+                inGuide &&
+                !voiceGuidanceActive &&
+                !welcomeBackVisible &&
+                !micDenied &&
+                onStartVoiceGuidance && (
+                  <Button
+                    variant="secondary"
+                    size="elder"
+                    icon={Volume2}
+                    aria-label={MESSAGES.startVoiceGuidanceBtn[lang]}
+                    fullWidth
+                    onClick={onStartVoiceGuidance}
+                  >
+                    {MESSAGES.startVoiceGuidanceBtn[lang]}
+                  </Button>
+                )}
               {/* One primary action per card */}
               <Button variant="primary" size="elder" icon={Check} aria-label="Done" fullWidth onClick={onDone}>
                 {MESSAGES.doneBtn[lang]}
