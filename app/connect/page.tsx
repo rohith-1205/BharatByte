@@ -125,7 +125,7 @@ function ConnectPageContent() {
   }
 
   return (
-    <main className="min-h-screen bg-page text-ink">
+    <main className="min-h-dvh bg-page text-ink">
       {/* Indigo band with a white back link; the card below sits on its lower edge */}
       <HeaderBand overlap maxWidth="max-w-[560px]">
         <Link
@@ -135,7 +135,7 @@ function ConnectPageContent() {
         >
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           <BharatByteMark variant="light" className="h-8 w-8 shrink-0" />
-          <span>BharatByte</span>
+          <span className="font-display">BharatByte</span>
         </Link>
       </HeaderBand>
 
@@ -151,7 +151,7 @@ function ConnectPageContent() {
               className="mx-auto h-16 w-16 text-success"
               aria-hidden="true"
             />
-            <h1 className="type-hero text-ink">
+            <h1 className="font-display type-hero text-ink">
               {connectedState.familyName
                 ? formatConnectedToFamily(
                     connectedState.language,
@@ -229,7 +229,7 @@ function ConnectPageContent() {
             {/* Teal = family */}
             <div className="flex flex-col items-start gap-3 sm:flex-row">
               <IconTile icon={HeartHandshake} tone="family" />
-              <h1 className="type-section text-ink">
+              <h1 className="font-display type-section text-ink">
                 Connect to your family / உங்கள் குடும்பத்துடன் இணையுங்கள் /
                 अपने परिवार से जुड़ें
               </h1>
@@ -299,7 +299,7 @@ export default function ConnectPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-page p-6 text-[22px] font-bold text-primary">
+        <main className="min-h-dvh bg-page p-6 text-[22px] font-bold text-primary">
           Loading...
         </main>
       }

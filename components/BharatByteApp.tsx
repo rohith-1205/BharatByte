@@ -1871,7 +1871,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-page text-ink">
+      <div className="min-h-dvh bg-page text-ink">
         {onboardingOpen && (
           <Onboarding
             initialPrefs={prefs}
@@ -1960,7 +1960,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             {/* Practice page heading */}
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <div className="space-y-1">
-                <h1 className="text-[calc(30px*var(--text-scale))] font-bold text-primary">
+                <h1 className="font-display text-[calc(30px*var(--text-scale))] font-bold text-primary">
                   Practice screens
                 </h1>
                 <p className="type-body font-medium text-muted">

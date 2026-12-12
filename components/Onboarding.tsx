@@ -67,10 +67,10 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
     >
       <form
         onSubmit={handleSubmit}
-        className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-primary bg-page p-6 text-ink shadow-soft"
+        className="max-h-[92dvh] overscroll-contain w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-line bg-page p-6 text-ink shadow-soft"
       >
         <div>
-          <h2 className="text-[28px] font-bold text-primary">
+          <h2 className="font-display text-[28px] font-bold text-primary">
             Set up BharatByte
           </h2>
           <p className="mt-1 text-[20px] font-medium text-ink/85">

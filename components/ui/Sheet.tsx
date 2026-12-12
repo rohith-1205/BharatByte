@@ -43,12 +43,12 @@ export function Sheet({
       className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-6"
     >
       <div
-        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-card bg-surface shadow-soft sm:rounded-card ${
+        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-card bg-surface shadow-soft sm:rounded-card ${
           size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"
         }`}
       >
-        <div className="bb-band flex items-center justify-between gap-3 bg-primary px-5 py-2 text-white">
-          <h2 className="min-w-0 text-[calc(22px*var(--text-scale))] font-semibold text-white">{title}</h2>
+        <div className="bb-band bb-kolam-dots flex items-center justify-between gap-3 bg-primary px-5 py-2 text-white">
+          <h2 className="font-display min-w-0 text-[calc(22px*var(--text-scale))] font-semibold text-white">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -59,7 +59,7 @@ export function Sheet({
             <span>{closeLabel}</span>
           </button>
         </div>
-        <div className="overflow-y-auto bg-page px-4 py-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:px-5">
+        <div className="overflow-y-auto overscroll-contain bg-page px-4 py-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:px-5">
           {children}
         </div>
       </div>

@@ -266,7 +266,7 @@ export function HowItWorksContent({ initialStats }: HowItWorksContentProps) {
         : MESSAGES.statusDbNotConfigured[lang];
 
   return (
-    <div className="min-h-screen bg-page text-ink">
+    <div className="min-h-dvh bg-page text-ink">
       <HeaderBand maxWidth="max-w-[960px]">
         <Link
           href="/"
@@ -291,7 +291,7 @@ export function HowItWorksContent({ initialStats }: HowItWorksContentProps) {
 
       <main className="mx-auto w-full max-w-[960px] space-y-8 px-4 py-8 sm:px-6">
         <header className="space-y-3">
-          <h1 className="type-title text-primary">{MESSAGES.howItWorksTitle[lang]}</h1>
+          <h1 className="font-display type-hero text-primary">{MESSAGES.howItWorksTitle[lang]}</h1>
           <p className="type-body text-muted">{MESSAGES.howItWorksSubtitle[lang]}</p>
         </header>
 
@@ -378,7 +378,7 @@ export function HowItWorksContent({ initialStats }: HowItWorksContentProps) {
                   <div className="flex-1 rounded-control border border-primary/25 bg-page p-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[18px] font-bold text-ink">{node.title}</span>
-                      <Badge tone={node.owner === "external" ? "accent" : "success"}>
+                      <Badge tone={node.owner === "external" ? "primary" : "success"}>
                         {node.owner === "external"
                           ? `${MESSAGES.badgeBuiltByUs[lang]} / ${MESSAGES.badgeExternalApi[lang]}`
                           : MESSAGES.badgeBuiltByUs[lang]}
@@ -455,7 +455,7 @@ export function HowItWorksContent({ initialStats }: HowItWorksContentProps) {
               ].map((item) => (
                 <Card key={item.label} padding="sm" className="text-center space-y-1">
                   <p className="text-[16px] font-bold text-muted">{item.label}</p>
-                  <p className="text-[24px] font-bold text-primary tabular-nums">
+                  <p className="font-display text-[26px] font-bold text-primary tabular-nums">
                     {item.value}
                   </p>
                 </Card>

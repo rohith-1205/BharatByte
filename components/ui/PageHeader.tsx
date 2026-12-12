@@ -19,7 +19,9 @@ export function PageHeader({
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   const titleSize =
-    size === "elder" ? "text-[calc(28px*var(--text-scale))]" : "text-[22px]";
+    size === "elder"
+      ? "font-display text-[calc(28px*var(--text-scale))]"
+      : "font-display text-[24px]";
   const descSize = size === "elder" ? "type-body" : "text-[16px]";
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">

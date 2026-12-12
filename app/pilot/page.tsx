@@ -215,11 +215,11 @@ export default function PilotPage() {
   }
 
   return (
-    <div className="min-h-screen bg-page px-4 py-8 text-ink">
+    <div className="min-h-dvh bg-page px-4 py-8 text-ink">
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-[28px] font-bold text-primary">
+            <h1 className="font-display text-[28px] font-bold text-primary">
               BharatByte Pilot Results
             </h1>
             <p className="text-[18px] font-medium text-ink/80">

@@ -60,9 +60,9 @@ function Sheet({
       aria-label={title}
       className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 p-4 sm:items-center"
     >
-      <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-card bg-surface p-6 shadow-soft">
+      <div className="max-h-[90dvh] overscroll-contain w-full max-w-lg space-y-4 overflow-y-auto rounded-card bg-surface p-6 shadow-soft">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[24px] font-bold text-primary">{title}</h2>
+          <h2 className="font-display text-[24px] font-bold text-primary">{title}</h2>
           <button
             type="button"
             onClick={onClose}

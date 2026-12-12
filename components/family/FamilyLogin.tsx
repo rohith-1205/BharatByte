@@ -91,7 +91,7 @@ export function FamilyLogin({
       <div className="space-y-5">
         <div className="space-y-2 text-center">
           <p className="text-[16px] font-bold text-primary">BharatByte for families</p>
-          <h1 className="text-[22px] font-bold text-ink">
+          <h1 className="font-display text-[26px] font-bold text-ink">
             {mode === "recover" ? "Get back in" : "Your family space"}
           </h1>
           <p className="text-[16px] text-muted">

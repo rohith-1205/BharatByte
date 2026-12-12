@@ -532,7 +532,7 @@ export default function FamilyPage() {
   const unseenAlerts = alerts.filter((alert) => !alert.seen).length;
 
   return (
-    <main className="family-ui min-h-screen bg-page text-ink">
+    <main className="family-ui min-h-dvh bg-page text-ink">
       {/* Indigo header band: white logo, family name and the Account menu */}
       <HeaderBand>
         <Link
@@ -541,7 +541,7 @@ export default function FamilyPage() {
           className="inline-flex min-h-11 items-center gap-2 rounded-control pr-2"
         >
           <BharatByteMark variant="light" className="h-8 w-8 shrink-0" />
-          <span className="text-[20px] font-bold text-white">BharatByte</span>
+          <span className="font-display text-[22px] font-bold text-white">BharatByte</span>
         </Link>
         {dashboard ? (
           <div className="ml-auto flex items-center gap-3">
@@ -651,7 +651,7 @@ export default function FamilyPage() {
                         <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                         <div className="min-w-0">
                           <dt className="text-[14px] font-semibold leading-tight">{item.label}</dt>
-                          <dd className="text-[22px] font-bold leading-tight tabular-nums text-ink">
+                          <dd className="font-display text-[26px] font-bold leading-tight tabular-nums text-ink">
                             {item.value}
                           </dd>
                         </div>
@@ -826,7 +826,7 @@ export default function FamilyPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 24 }}
               onSubmit={handleAddParent}
-              className="w-full max-w-lg space-y-5 rounded-card border border-primary bg-surface p-6 shadow-soft"
+              className="max-h-[90dvh] w-full max-w-lg space-y-5 overflow-y-auto overscroll-contain rounded-card border border-primary bg-surface p-6 shadow-soft"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-[24px] font-bold text-primary">

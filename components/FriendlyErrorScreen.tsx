@@ -38,12 +38,12 @@ export function FriendlyErrorScreen({
   }
 
   return (
-    <main className="bg-surface flex min-h-screen items-center justify-center px-5 py-10 text-ink">
-      <section className="w-full max-w-md space-y-6 rounded-card border border-primary/15 bg-surface p-8 text-center shadow-soft">
+    <main className="bg-surface flex min-h-dvh items-center justify-center px-5 py-10 text-ink">
+      <section className="w-full max-w-md space-y-6 rounded-card border border-line bg-surface p-8 text-center shadow-soft">
         <div className="bg-primary mx-auto flex h-20 w-20 items-center justify-center rounded-full shadow-soft">
           <Smile className="h-11 w-11 text-white" aria-hidden="true" />
         </div>
-        <h1 className="text-[28px] leading-snug font-bold text-primary">
+        <h1 className="font-display text-[28px] leading-snug font-bold text-primary">
           {message}
         </h1>
         <button

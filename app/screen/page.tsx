@@ -168,7 +168,7 @@ function ScreenPageContent() {
   };
 
   return (
-    <main className="min-h-screen bg-page px-4 py-5 text-ink sm:py-8">
+    <main className="min-h-dvh bg-page px-4 py-5 text-ink sm:py-8">
       <div className="mx-auto max-w-xl space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -187,7 +187,7 @@ function ScreenPageContent() {
         </header>
 
         <section className="space-y-4 rounded-control border border-primary/15 bg-surface p-5 shadow-soft">
-          <h1 className="text-[28px] leading-tight font-bold text-primary">
+          <h1 className="font-display text-[28px] leading-tight font-bold text-primary">
             Show me your screen
           </h1>
           <p className="text-[20px] leading-relaxed text-muted">
@@ -315,7 +315,7 @@ export default function ScreenPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-page p-6 text-[22px] font-bold text-primary">
+        <main className="min-h-dvh bg-page p-6 text-[22px] font-bold text-primary">
           Loading screen reader...
         </main>
       }

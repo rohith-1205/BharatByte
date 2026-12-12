@@ -58,10 +58,10 @@ export function PilotConsent({
       aria-label={CONSENT_COPY.title[lang]}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
     >
-      <div className="max-h-[92vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-primary bg-page p-6 text-ink shadow-soft">
+      <div className="max-h-[92dvh] overscroll-contain w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-line bg-page p-6 text-ink shadow-soft">
         <div className="flex items-center gap-3">
           <ShieldCheck className="h-8 w-8 shrink-0 text-primary" aria-hidden="true" />
-          <h2 className="text-[28px] font-bold text-primary">
+          <h2 className="font-display text-[28px] font-bold text-primary">
             {CONSENT_COPY.title[lang]}
           </h2>
         </div>
