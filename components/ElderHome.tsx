@@ -35,7 +35,7 @@ import { FamilyHandoff, type HandoffSituation } from "@/components/FamilyHandoff
 import { SafetyCard } from "@/components/SafetyCard";
 import { SuccessCard } from "@/components/SuccessCard";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
-import { Badge, Button, Card, IconTile, SectionTitle } from "@/components/ui";
+import { Badge, Button, Card, IconTile, Kolam, SectionTitle } from "@/components/ui";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { TurnProof } from "@/components/TranscriptPanel";
 import type { EngineMode } from "@/lib/engine";
@@ -274,22 +274,28 @@ export function ElderHome({
           {isListening && (
             <div
               data-testid="listening-window"
-              className="space-y-3 rounded-control border-2 border-accent bg-accent/15 p-4"
+              className="bb-kolam-dots relative space-y-3 overflow-hidden rounded-[20px] border border-white/15 bg-primary p-4 text-white shadow-soft"
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <Kolam
+                size={84}
+                color="#FBF3E3"
+                opacity={0.14}
+                className="pointer-events-none absolute -right-4 -top-4"
+              />
+              <div className="relative z-10 flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <span
                     aria-hidden="true"
-                    className="relative flex h-10 w-10 shrink-0 items-center justify-center"
+                    className="relative flex h-12 w-12 shrink-0 items-center justify-center"
                   >
-                    <span className="absolute inset-0 rounded-full border-2 border-accent animate-ping opacity-60" />
-                    <span className="absolute inset-1 rounded-full border-2 border-primary animate-pulse" />
-                    <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-accent text-ink">
+                    <span className="bb-listen-ring-1 absolute inset-0 rounded-full border-2 border-accent" />
+                    <span className="bb-listen-ring-2 absolute inset-0 rounded-full border-2 border-accent" />
+                    <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-accent text-ink">
                       <Mic className="h-4 w-4" aria-hidden="true" />
                     </span>
                   </span>
                   <div className="min-w-0">
-                    <p className="type-body font-bold text-ink">
+                    <p className="type-body font-bold text-white">
                       {interimCaption ||
                         listenNotice ||
                         (listeningMode === "sarvam"
@@ -297,7 +303,7 @@ export function ElderHome({
                           : MESSAGES.listeningShort[lang])}
                     </p>
                     {voiceWindowActive && (
-                      <p className="text-[16px] font-medium text-muted">
+                      <p className="text-[16px] font-medium text-page/90">
                         {MESSAGES.voiceWindowHint[lang]}
                       </p>
                     )}
@@ -308,9 +314,9 @@ export function ElderHome({
                   type="button"
                   onClick={onStopListening ?? onMicTap}
                   aria-label="Stop"
-                  className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-control border border-danger bg-surface px-4 py-2 text-[18px] font-bold text-danger-ink hover:bg-danger-soft"
+                  className="inline-flex min-h-16 shrink-0 items-center justify-center gap-2 rounded-control border border-page bg-page px-4 py-2 text-[18px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
                 >
-                  <Square className="h-5 w-5 fill-current shrink-0" aria-hidden="true" />
+                  <Square className="h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
                   <span>{MESSAGES.stopListeningBtn[lang]}</span>
                 </button>
               </div>
@@ -321,10 +327,10 @@ export function ElderHome({
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(audioLevel * 100)}
-                  className="h-2 w-full overflow-hidden rounded-full bg-line"
+                  className="relative z-10 h-2 w-full overflow-hidden rounded-full bg-white/20"
                 >
                   <div
-                    className="h-full rounded-full bg-primary"
+                    className="h-full rounded-full bg-accent transition-colors duration-100"
                     style={{
                       width: `${Math.round(Math.max(10, audioLevel * 100))}%`,
                     }}
@@ -480,9 +486,8 @@ export function ElderHome({
                 return (
                   <div
                     key={idx}
-                    className={`h-2 flex-1 overflow-hidden rounded-full ${
-                      isDone ? "bg-primary" : "bg-line"
-                    }`}
+                    className={`h-2 flex-1 overflow-hidden rounded-full ${isDone ? "bg-primary" : "bg-line"
+                      }`}
                   >
                     {isCurrent && (
                       <motion.span

@@ -162,6 +162,8 @@ function drawTargetHighlight(
 
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
+  // Payment caution uses a turmeric dashed ring (no pulse); normal targets use a solid marigold ring.
+  ctx.setLineDash(tone === "amber" ? [12, 8] : []);
   ctx.strokeStyle = RING_OUTLINE;
   ctx.lineWidth = strokeWidth + 4;
   ctx.beginPath();
@@ -181,6 +183,7 @@ function drawTargetHighlight(
     ctx.rect(rx, ry, rw, rh);
   }
   ctx.stroke();
+  ctx.setLineDash([]);
 
   const arrowLen = Math.max(42, Math.round(canvasWidth * 0.08));
   const headSize = Math.max(14, Math.round(canvasWidth * 0.024));
@@ -778,13 +781,15 @@ export function ScreenHelp({
       {/* No active guide (OCR already ran): redacted canvas, auto-detected app, Ask card, and guide chips */}
       {phase === "select_guide" && (
         <div className="space-y-4">
-          <div className="rounded-control border border-primary/20 bg-surface p-2 shadow-soft">
+          <div className="relative rounded-control border border-primary/20 bg-surface p-2 shadow-soft">
             <canvas
               ref={displayCanvasRef}
               data-has-ring={hasRing ? "true" : "false"}
               data-ring-tone={showPaymentWarning ? "amber" : "saffron"}
               aria-label="Screenshot with sensitive numbers blacked out"
-              className="h-auto w-full rounded-control"
+              className={`h-auto w-full rounded-control ${
+                hasRing && !showPaymentWarning ? "bb-target-pulse" : ""
+              }`}
             />
           </div>
 
@@ -803,9 +808,14 @@ export function ScreenHelp({
                 className="mt-0.5 h-6 w-6 shrink-0 text-warning-ink"
                 aria-hidden="true"
               />
-              <p className="text-[20px] leading-snug font-bold">
-                {MESSAGES.paymentButtonWarning[lang]}
-              </p>
+              <div className="space-y-1">
+                <p className="text-[20px] leading-snug font-bold text-warning-ink">
+                  {MESSAGES.paymentSlowDownTitle[lang]}
+                </p>
+                <p className="text-[20px] leading-snug font-bold text-ink">
+                  {MESSAGES.paymentButtonWarning[lang]}
+                </p>
+              </div>
             </div>
           )}
 
@@ -1052,13 +1062,15 @@ export function ScreenHelp({
             </p>
           </div>
 
-          <div className="rounded-control border border-primary/20 bg-surface p-2 shadow-soft">
+          <div className="relative rounded-control border border-primary/20 bg-surface p-2 shadow-soft">
             <canvas
               ref={displayCanvasRef}
               data-has-ring={hasRing ? "true" : "false"}
               data-ring-tone={showPaymentWarning ? "amber" : "saffron"}
               aria-label="Screenshot with sensitive numbers blacked out"
-              className="h-auto w-full rounded-control"
+              className={`h-auto w-full rounded-control ${
+                hasRing && !showPaymentWarning ? "bb-target-pulse" : ""
+              }`}
             />
           </div>
 
@@ -1071,9 +1083,14 @@ export function ScreenHelp({
                 className="mt-0.5 h-6 w-6 shrink-0 text-warning-ink"
                 aria-hidden="true"
               />
-              <p className="text-[20px] leading-snug font-bold">
-                {MESSAGES.paymentButtonWarning[activeGuideLang]}
-              </p>
+              <div className="space-y-1">
+                <p className="text-[20px] leading-snug font-bold text-warning-ink">
+                  {MESSAGES.paymentSlowDownTitle[activeGuideLang]}
+                </p>
+                <p className="text-[20px] leading-snug font-bold text-ink">
+                  {MESSAGES.paymentButtonWarning[activeGuideLang]}
+                </p>
+              </div>
             </div>
           )}
 

@@ -199,7 +199,10 @@ describe("Elder: Ask my family to teach me", () => {
     );
 
     await sayToHelper("someone is asking for my OTP");
-    await screen.findByRole("alert", { name: "Safety warning card" });
+    const safetyCard = await screen.findByRole("region", {
+      name: "Safety warning card",
+    });
+    expect(within(safetyCard).getByRole("alert")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Ask my family to teach me" }),
     ).not.toBeInTheDocument();

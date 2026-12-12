@@ -25,7 +25,7 @@ describe("Remaining UI screens", () => {
     expect(
       screen.getByText("Never install apps a caller asks you to.")
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "1930" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Call 1930" })).toHaveAttribute(
       "href",
       "tel:1930"
     );

@@ -224,7 +224,7 @@ export function BottomSheet({
           initial={{ y: "100%" }}
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
-          transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: MOTION_TIMINGS.sheetSlideSec, ease: EASE_OUT }}
           className={`absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-card border-t-4 px-4 py-3 shadow-soft ${showGuideChips
             ? "max-h-[76%]"
             : showTextFallback ||
@@ -286,9 +286,9 @@ export function BottomSheet({
           </div>
 
           {/* Current instruction (>= 24px) + smaller English subtitle */}
-          <div role={isSafety ? "alert" : undefined} className="py-0.5">
+          <div className="py-0.5">
             {isSafety && (
-              <div className="type-chip mb-1 flex items-center gap-2 font-bold">
+              <div role="alert" className="type-chip mb-1 flex items-center gap-2 font-bold">
                 <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>Safety Warning</span>
               </div>
@@ -302,9 +302,8 @@ export function BottomSheet({
                   return (
                     <div
                       key={idx}
-                      className={`h-2 flex-1 overflow-hidden rounded-full ${
-                        isDone ? "bg-primary" : "bg-line"
-                      }`}
+                      className={`h-2 flex-1 overflow-hidden rounded-full ${isDone ? "bg-primary" : "bg-line"
+                        }`}
                     >
                       {isCurrent && (
                         <motion.span
@@ -554,21 +553,22 @@ export function BottomSheet({
             {isListening && (
               <div
                 data-testid="listening-window"
-                className="space-y-2 rounded-control border-2 border-accent bg-accent/15 p-3 text-ink"
+                className="bb-kolam-dots relative space-y-2 overflow-hidden rounded-control border border-white/15 bg-primary p-3 text-white shadow-soft"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex min-w-0 items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="relative flex h-8 w-8 shrink-0 items-center justify-center"
+                      className="relative flex h-9 w-9 shrink-0 items-center justify-center"
                     >
-                      <span className="absolute inset-0 rounded-full border-2 border-accent animate-ping opacity-60" />
-                      <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-accent text-ink">
+                      <span className="bb-listen-ring-1 absolute inset-0 rounded-full border-2 border-accent" />
+                      <span className="bb-listen-ring-2 absolute inset-0 rounded-full border-2 border-accent" />
+                      <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-accent text-ink">
                         <Mic className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[calc(20px*var(--text-scale))] font-bold leading-snug text-ink">
+                      <p className="text-[calc(20px*var(--text-scale))] font-bold leading-snug text-white">
                         {interimCaption ||
                           listenNotice ||
                           (listeningMode === "sarvam"
@@ -576,7 +576,7 @@ export function BottomSheet({
                             : MESSAGES.listeningShort[lang])}
                       </p>
                       {voiceWindowActive && (
-                        <p className="text-[14px] font-medium text-muted">
+                        <p className="text-[14px] font-medium text-page/90">
                           {MESSAGES.voiceWindowHint[lang]}
                         </p>
                       )}
@@ -586,9 +586,9 @@ export function BottomSheet({
                     type="button"
                     onClick={onStopListening ?? onMicTap}
                     aria-label="Stop"
-                    className="inline-flex min-h-[56px] shrink-0 items-center gap-1 rounded-control border border-danger bg-surface px-3 py-1.5 text-[16px] font-bold text-danger-ink"
+                    className="inline-flex min-h-16 shrink-0 items-center gap-1 rounded-control border border-page bg-page px-3 py-1.5 text-[16px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
                   >
-                    <Square className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
+                    <Square className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
                     <span>{MESSAGES.stopListeningBtn[lang]}</span>
                   </button>
                 </div>
@@ -599,10 +599,10 @@ export function BottomSheet({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(audioLevel * 100)}
-                    className="h-2.5 w-full overflow-hidden rounded-full bg-surface"
+                    className="h-2 w-full overflow-hidden rounded-full bg-white/20"
                   >
                     <div
-                      className="h-full rounded-full bg-success transition-colors duration-100"
+                      className="h-full rounded-full bg-accent transition-colors duration-100"
                       style={{
                         width: `${Math.round(Math.max(10, audioLevel * 100))}%`,
                       }}

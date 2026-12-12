@@ -1,10 +1,8 @@
 /**
- * Safety warning card (the only place the danger red is used), inline on "/" or
- * over the practice bottom sheet. Shows a shield icon, the warning, a reason line, the 1930 call link,
- * a "Tell my family" button (sending a scam alert if paired, or falling back to
- * FamilyHandoff WhatsApp), and an "I understand, continue" button.
- * If the family cannot be reached at all (offline / timeout), it shows
- * "Couldn't reach your family." with "Try again" and "Send on WhatsApp" in place.
+ * Safety warning card (the only place danger kumkum red is used), inline on "/" or
+ * rising smoothly (400ms ease-out) over the practice bottom sheet. Strictly sans typography
+ * throughout so safety words stay plain and scannable. Never shakes, flashes, glows, or
+ * auto-listens; puts role="alert" on the urgent heading only.
  */
 "use client";
 
@@ -14,8 +12,10 @@ import { motion } from "framer-motion";
 import { AlertSendFailed } from "@/components/AlertSendFailed";
 import { buildHandoffMessage } from "@/components/FamilyHandoff";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
+import { buttonClasses } from "@/components/ui/Button";
 import { sendAlert } from "@/lib/elderClient";
 import { MESSAGES } from "@/lib/messages";
+import { EASE_OUT, MOTION_TIMINGS } from "@/lib/motion";
 import type { SafetyReason } from "@/lib/safety";
 import type { Lang, LocalText } from "@/lib/types";
 
@@ -55,7 +55,13 @@ export function SafetyCard({
   const [sentToFamily, setSentToFamily] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
 
-  const reasonLine = reason ? REASON_LINES[reason][lang] : REASON_LINES.otp_pin[lang];
+  const primaryReason = reason
+    ? REASON_LINES[reason][lang]
+    : REASON_LINES.otp_pin[lang];
+  const numberedReasons =
+    reason && reason !== "otp_pin"
+      ? [primaryReason, REASON_LINES.otp_pin[lang]]
+      : [primaryReason];
 
   async function handleTellFamily() {
     if (!paired) {
@@ -94,44 +100,53 @@ export function SafetyCard({
 
   return (
     <motion.section
-      role="alert"
       aria-label="Safety warning card"
-      initial={inline ? { opacity: 0 } : { y: "100%" }}
-      animate={inline ? { opacity: 1 } : { y: 0 }}
+      initial={inline ? { opacity: 0, y: MOTION_TIMINGS.cardFadeUpY } : { y: "100%" }}
+      animate={inline ? { opacity: 1, y: 0 } : { y: 0 }}
       exit={inline ? { opacity: 0 } : { y: "100%" }}
-      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+      transition={{ duration: MOTION_TIMINGS.sheetSlideSec, ease: EASE_OUT }}
       className={`${
         inline
-          ? "relative w-full rounded-card border border-danger/40"
-          : "absolute inset-x-0 bottom-0 z-40 max-h-[88%] rounded-t-card border-t border-danger/40"
-      } flex flex-col gap-4 overflow-y-auto border-l-4 border-l-danger bg-surface p-5 text-ink shadow-soft`}
+          ? "relative w-full rounded-[24px] border border-danger/40"
+          : "absolute inset-x-0 bottom-0 z-40 max-h-[88%] rounded-t-[24px] border-t border-danger/40 pb-[calc(20px+env(safe-area-inset-bottom))]"
+      } flex flex-col gap-4 overflow-y-auto overscroll-contain border-l-4 border-l-danger bg-surface p-5 text-ink shadow-soft`}
     >
       <div className="flex flex-col items-start gap-3 sm:flex-row">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-danger/10 text-danger-ink">
-          <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-danger-soft text-danger-ink">
+          <ShieldAlert className="h-6 w-6" aria-hidden="true" />
         </span>
-        <h2 className="type-body min-w-0 break-words font-bold text-danger-ink">
+        <h2
+          role="alert"
+          className="type-body min-w-0 break-words font-bold text-danger-ink"
+        >
           {MESSAGES.safetyBase[lang]}
         </h2>
       </div>
 
-      <p className="type-body rounded-control bg-danger-soft p-3 font-bold text-danger-ink">
-        {reasonLine}
+      <div className="space-y-2 rounded-control bg-danger-soft p-4">
+        <p className="text-[18px] font-bold text-danger-ink">
+          {MESSAGES.scamWhyStoppedTitle[lang]}
+        </p>
+        <ol className="space-y-1.5 text-[18px] font-bold text-ink">
+          {numberedReasons.map((line, index) => (
+            <li key={line} className="flex items-start gap-2">
+              <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-danger text-[14px] font-bold text-white">
+                {index + 1}
+              </span>
+              <span className="min-w-0 break-words">{line}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <p className="type-body font-bold text-ink">
+        {MESSAGES.scamRightThingLine[lang]}
       </p>
 
       <div className="flex flex-col gap-3">
-        {/* The one primary action: call the national cyber-fraud helpline */}
-        <a
-          href="tel:1930"
-          className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-danger bg-danger px-5 py-3 text-[calc(20px*var(--text-scale))] font-bold text-white transition-colors duration-150 ease-calm hover:bg-danger-ink"
-        >
-          <Phone className="h-6 w-6" aria-hidden="true" />
-          <span>1930</span>
-        </a>
-        <p className="type-meta text-muted">{MESSAGES.helplineLine[lang]} 1930.</p>
-
+        {/* One primary action: alert family immediately */}
         {sentToFamily ? (
-          <div className="rounded-control border border-success/30 bg-success-soft px-5 py-3 text-success-ink space-y-1">
+          <div className="space-y-1 rounded-control border border-success/30 bg-success-soft px-5 py-3 text-success-ink">
             <div className="type-body flex items-center gap-2 font-bold">
               <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
               <span>{MESSAGES.familyHasBeenTold[lang]}</span>
@@ -145,11 +160,11 @@ export function SafetyCard({
             type="button"
             disabled={sending}
             onClick={() => void handleTellFamily()}
-            aria-label={MESSAGES.tellMyFamilyBtn[lang]}
-            className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-5 py-3 text-[calc(20px*var(--text-scale))] font-bold text-primary transition-colors duration-150 ease-calm hover:border-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={MESSAGES.scamTellFamilyNowBtn[lang]}
+            className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-danger bg-danger px-5 py-3 text-[calc(20px*var(--text-scale))] font-bold text-white transition-[colors,transform] duration-100 ease-out hover:bg-danger-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none"
           >
             <Users className="h-6 w-6 shrink-0" aria-hidden="true" />
-            <span>{sending ? "..." : MESSAGES.tellMyFamilyBtn[lang]}</span>
+            <span>{sending ? "..." : MESSAGES.scamTellFamilyNowBtn[lang]}</span>
           </button>
         )}
 
@@ -164,11 +179,22 @@ export function SafetyCard({
           />
         )}
 
+        {/* Secondary outline helpline link */}
+        <a
+          href="tel:1930"
+          aria-label="Call 1930"
+          className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-danger bg-surface px-5 py-3 text-[calc(20px*var(--text-scale))] font-bold text-danger-ink transition-[colors,transform] duration-100 ease-out hover:bg-danger-soft active:scale-[0.98] motion-reduce:transform-none"
+        >
+          <Phone className="h-6 w-6 shrink-0" aria-hidden="true" />
+          <span>Call 1930</span>
+        </a>
+        <p className="type-meta text-muted">{MESSAGES.helplineLine[lang]} 1930.</p>
+
         <button
           type="button"
           onClick={onContinue}
           aria-label="I understand, continue"
-          className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-transparent px-5 py-3 text-[calc(20px*var(--text-scale))] font-bold text-primary transition-colors duration-150 ease-calm hover:bg-primary-soft"
+          className={buttonClasses("ghost", "elder", true)}
         >
           <Check className="h-6 w-6" aria-hidden="true" />
           <span>{MESSAGES.safetyContinueBtn[lang]}</span>

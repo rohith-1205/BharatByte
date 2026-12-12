@@ -58,7 +58,7 @@ describe("Elder & Family Alerts UI", () => {
       />
     );
 
-    const btn = screen.getByRole("button", { name: "Tell my family" });
+    const btn = screen.getByRole("button", { name: "Tell my family now" });
     await act(async () => {
       fireEvent.click(btn);
       await Promise.resolve();
@@ -98,7 +98,7 @@ describe("Elder & Family Alerts UI", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Tell my family" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tell my family now" }));
     expect(fallbackSpy).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -128,7 +128,7 @@ describe("Elder & Family Alerts UI", () => {
     );
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Tell my family" }));
+      fireEvent.click(screen.getByRole("button", { name: "Tell my family now" }));
       await Promise.resolve();
       await Promise.resolve();
     });

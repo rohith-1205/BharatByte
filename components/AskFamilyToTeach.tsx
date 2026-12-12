@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, GraduationCap, Link2, Phone, Send, X } from "lucide-react";
 import { motion } from "framer-motion";
+import { EASE_OUT, MOTION_TIMINGS } from "@/lib/motion";
 import { AlertSendFailed } from "@/components/AlertSendFailed";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
@@ -72,8 +73,9 @@ export function AskFamilyToTeach({
     return (
       <motion.div
         role="status"
-        initial={{ opacity: 0, y: 8 }}
+        initial={{ opacity: 0, y: MOTION_TIMINGS.cardFadeUpY }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: MOTION_TIMINGS.cardFadeUpSec, ease: EASE_OUT }}
         className="bg-surface mt-3 flex items-start gap-3 rounded-card border border-success p-4 shadow-soft"
       >
         <CheckCircle2

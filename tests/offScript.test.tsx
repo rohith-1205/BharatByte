@@ -738,7 +738,7 @@ describe("Safe retries, double-tap guards, and SectionErrorBoundary", () => {
           />
         );
         unmountFn = res.unmount;
-        const btn = screen.getByRole("button", { name: "Tell my family" });
+        const btn = screen.getByRole("button", { name: "Tell my family now" });
         fireEvent.click(btn);
         fireEvent.click(btn);
       } else {

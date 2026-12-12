@@ -22,12 +22,14 @@
   --color-primary-deep: #141A4C;
   --color-accent: #F2A12E;
   --color-accent-hover: #E08E17;
-  --color-accent-ink: #8A5300; /* marigold ink for borders/accents where AA applies */
+  --color-accent-ink: #8A5300;
+  /* marigold ink for borders/accents where AA applies */
 
   /* Status (ink variants keep text at WCAG AA/AAA on warm paper and soft fills) */
   --color-success: #0D7A6C;
   --color-success-ink: #0A6156;
-  --color-success-strong: #0D7A6C; /* filled peacock buttons: white text stays AA (5.2:1) */
+  --color-success-strong: #0D7A6C;
+  /* filled peacock buttons: white text stays AA (5.2:1) */
   --color-success-soft: #DDF0EB;
   --color-warning: #C77A00;
   --color-warning-ink: #6E4300;
@@ -153,10 +155,8 @@ textarea:focus-visible,
 
 /* Indigo surface dot texture (only gradient permitted in the design system) */
 .bb-kolam-dots {
-  background-image: radial-gradient(
-    rgba(251, 243, 227, 0.1) 1.25px,
-    transparent 1.25px
-  );
+  background-image: radial-gradient(rgba(251, 243, 227, 0.1) 1.25px,
+      transparent 1.25px);
   background-size: 20px 20px;
 }
 
@@ -169,10 +169,12 @@ a,
 
 /* Mic halo: one gentle, slow pulse while listening only (off for reduced motion) */
 @keyframes bb-halo {
+
   0%,
   100% {
     box-shadow: 0 0 0 8px rgba(242, 161, 46, 0.24);
   }
+
   50% {
     box-shadow: 0 0 0 14px rgba(242, 161, 46, 0.12);
   }
@@ -182,8 +184,50 @@ a,
   animation: bb-halo 1.8s ease-in-out infinite;
 }
 
+@keyframes bb-listen-ring {
+  0% {
+    transform: scale(0.84);
+    opacity: 0.72;
+  }
+
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+.bb-listen-ring-1 {
+  animation: bb-listen-ring 2.6s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+
+.bb-listen-ring-2 {
+  animation: bb-listen-ring 2.6s cubic-bezier(0.2, 0, 0, 1) 1.3s infinite;
+}
+
+@keyframes bb-target-pulse {
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+
+  50% {
+    transform: scale(1.04);
+    opacity: 0.45;
+  }
+}
+
+.bb-target-pulse {
+  animation: bb-target-pulse 1.8s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bb-halo-listening {
+
+  .bb-halo-listening,
+  .bb-listen-ring-1,
+  .bb-listen-ring-2,
+  .bb-target-pulse {
     animation: none;
   }
 }
@@ -194,6 +238,7 @@ a,
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

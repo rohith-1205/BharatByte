@@ -156,9 +156,10 @@ describe("Practice screens workspace", () => {
       confidence: 0.95,
     });
     fireEvent.click(await screen.findByRole("button", { name: "Tap to speak" }));
-    expect(
-      await screen.findByRole("alert", { name: "Safety warning card" })
-    ).toBeInTheDocument();
+    const safetyCard = await screen.findByRole("region", {
+      name: "Safety warning card",
+    });
+    expect(within(safetyCard).getByRole("alert")).toBeInTheDocument();
   });
 
   it("defers Onboarding until voice is tapped and shows a single SuccessCard without stacked BottomSheet on completion", async () => {

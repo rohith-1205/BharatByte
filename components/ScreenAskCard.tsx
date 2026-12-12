@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   BookOpen,
   Bot,
@@ -24,11 +25,13 @@ import {
   Mic,
   Play,
   Send,
+  ShieldCheck,
   Square,
   Users,
   X,
   ScanSearch,
 } from "lucide-react";
+import { EASE_OUT, MOTION_TIMINGS } from "@/lib/motion";
 import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
 import { IconTile } from "@/components/ui";
 import { FamilyHandoff } from "@/components/FamilyHandoff";
@@ -573,10 +576,15 @@ export function ScreenAskCard({
           })()}
 
           {phase === "ai_done" && aiReply && (
-            <div className="space-y-2 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
-              <p className="text-[14px] font-bold uppercase tracking-wide text-primary">
+            <motion.div
+              initial={{ opacity: 0, y: MOTION_TIMINGS.cardFadeUpY }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: MOTION_TIMINGS.cardFadeUpSec, ease: EASE_OUT }}
+              className="space-y-2 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4"
+            >
+              <span className="inline-flex items-center rounded-full bg-primary-soft px-3 py-0.5 text-[14px] font-bold text-primary">
                 {MESSAGES.aiSuggestionLabel[lang]}
-              </p>
+              </span>
               <p className="type-body font-bold text-ink">{aiReply}</p>
               {lastSentPayload && (
                 <AiProofAndReceipt
@@ -585,7 +593,7 @@ export function ScreenAskCard({
                   proofMode={effectiveProofMode}
                 />
               )}
-            </div>
+            </motion.div>
           )}
 
           {phase === "ai_error" && (
@@ -679,9 +687,15 @@ function AiProofAndReceipt({
 }) {
   return (
     <div className="space-y-2 border-t border-line pt-2">
-      <p data-testid="screen-privacy-receipt" className="text-[18px] font-medium text-muted">
-        {formatScreenAskPrivacyReceipt(lang, payload.screenLines.length)}
-      </p>
+      <div className="flex items-start gap-2">
+        <ShieldCheck
+          className="mt-1 h-5 w-5 shrink-0 text-success"
+          aria-hidden="true"
+        />
+        <p data-testid="screen-privacy-receipt" className="text-[18px] font-medium text-muted">
+          {formatScreenAskPrivacyReceipt(lang, payload.screenLines.length)}
+        </p>
+      </div>
       {proofMode && (
         <div className="space-y-2">
           <p
