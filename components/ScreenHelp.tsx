@@ -34,6 +34,7 @@ import {
   formatStepOf,
   MESSAGES,
 } from "@/lib/messages";
+import { fetchJson } from "@/lib/net";
 import { findBlackoutBoxes } from "@/lib/screen/blackout";
 import {
   detectScreenGuide,
@@ -54,8 +55,9 @@ import { speak } from "@/lib/speech";
 import { stopAllAudio } from "@/lib/stopAll";
 import type { Guide, Lang } from "@/lib/types";
 
-// Canvas colours for the signature ring (canvas cannot read CSS tokens): saffron accent on an ink outline.
+// Canvas colours for the signature ring (canvas cannot read CSS tokens): saffron tap vs amber caution.
 const RING_SAFFRON = "#F28C28";
+const RING_AMBER = "#D97706";
 const RING_OUTLINE = "#1F2333";
 
 export interface ScreenHelpProps {
@@ -129,15 +131,21 @@ async function drawScaledScreenshot(
   return canvas;
 }
 
-/** Draws a thick saffron ring and pointing arrow around the matched button box. */
+/** Draws a thick saffron or amber caution ring and pointing arrow around the matched box. */
 function drawTargetHighlight(
   ctx: CanvasRenderingContext2D,
   box: ScreenBox,
   canvasWidth: number,
-  canvasHeight: number
+  canvasHeight: number,
+  tone: "saffron" | "amber" = "saffron"
 ) {
   const pad = Math.max(8, Math.round(canvasWidth * 0.014));
   const strokeWidth = Math.max(6, Math.round(canvasWidth * 0.01));
+  const ringColor = tone === "amber" ? RING_AMBER : RING_SAFFRON;
+  const ringFill =
+    tone === "amber"
+      ? "rgba(217, 119, 6, 0.16)"
+      : "rgba(242, 140, 40, 0.14)";
 
   const rx = Math.max(4, box.x - pad);
   const ry = Math.max(4, box.y - pad);
@@ -146,7 +154,7 @@ function drawTargetHighlight(
   const radius = Math.min(18, Math.round(Math.min(rw, rh) * 0.28));
 
   ctx.save();
-  ctx.fillStyle = "rgba(242, 140, 40, 0.14)";
+  ctx.fillStyle = ringFill;
   ctx.beginPath();
   ctx.roundRect?.(rx, ry, rw, rh, radius);
   ctx.fill();
@@ -163,7 +171,7 @@ function drawTargetHighlight(
   }
   ctx.stroke();
 
-  ctx.strokeStyle = RING_SAFFRON;
+  ctx.strokeStyle = ringColor;
   ctx.lineWidth = strokeWidth;
   ctx.beginPath();
   if (typeof ctx.roundRect === "function") {
@@ -220,7 +228,7 @@ function drawTargetHighlight(
   };
 
   drawArrow(RING_OUTLINE, strokeWidth + 4);
-  drawArrow(RING_SAFFRON, strokeWidth);
+  drawArrow(ringColor, strokeWidth);
   ctx.restore();
 }
 
@@ -305,19 +313,19 @@ export function ScreenHelp({
     let cancelled = false;
 
     if (llmAvailableProp === undefined || sarvamAvailableProp === undefined) {
-      void fetch("/api/status", { cache: "no-store" })
-        .then((res) => (res.ok ? res.json() : null))
-        .then(
-          (data: { llm?: boolean; sarvam?: boolean } | null) => {
-            if (cancelled || !data) return;
-            if (llmAvailableProp === undefined) {
-              setLlmAvailableState(Boolean(data.llm));
-            }
-            if (sarvamAvailableProp === undefined) {
-              setSarvamAvailableState(Boolean(data.sarvam));
-            }
+      void fetchJson("/api/status", { cache: "no-store" })
+        .then(({ response, body }) => {
+          if (cancelled || !response.ok || !body || typeof body !== "object") {
+            return;
           }
-        )
+          const data = body as { llm?: boolean; sarvam?: boolean };
+          if (llmAvailableProp === undefined) {
+            setLlmAvailableState(Boolean(data.llm));
+          }
+          if (sarvamAvailableProp === undefined) {
+            setSarvamAvailableState(Boolean(data.sarvam));
+          }
+        })
         .catch(() => {});
     }
 
@@ -543,10 +551,11 @@ export function ScreenHelp({
         ctx,
         matchResult.box,
         displayCanvas.width,
-        displayCanvas.height
+        displayCanvas.height,
+        isPaymentTargetWord(aiTargetWord, screenLines) ? "amber" : "saffron"
       );
     }
-  }, [canvasRevision, matchResult, phase]);
+  }, [aiTargetWord, canvasRevision, matchResult, phase, screenLines]);
 
   const handleCloseScreenHelp = useCallback(
     (fromPopstate = false) => {
@@ -659,7 +668,12 @@ export function ScreenHelp({
           ? activeGuide.languages[0]
           : lang);
 
-      setSpokenText(answer.replyText);
+      const isPaymentCaution = isPaymentTargetWord(answer.targetText, screenLines);
+      const safeReplyText = isPaymentCaution
+        ? MESSAGES.paymentButtonWarning[replyLang]
+        : answer.replyText;
+
+      setSpokenText(safeReplyText);
       setEnglishText(null);
       setAiTargetWord(answer.targetText);
 
@@ -693,13 +707,20 @@ export function ScreenHelp({
         setCanvasRevision((n) => n + 1);
       }
 
-      void speak(answer.replyText, replyLang).catch(() => {});
+      void speak(safeReplyText, replyLang).catch(() => {});
     },
-    [activeGuide, detectedWords, lang, ocrMeta.blackedOutCount, ocrMeta.ms]
+    [
+      activeGuide,
+      detectedWords,
+      lang,
+      ocrMeta.blackedOutCount,
+      ocrMeta.ms,
+      screenLines,
+    ]
   );
 
   const hasRing = matchResult?.status === "found" && Boolean(matchResult.box);
-  const showPaymentWarning = isPaymentTargetWord(aiTargetWord);
+  const showPaymentWarning = isPaymentTargetWord(aiTargetWord, screenLines);
   const allGuides = getAllGuides();
   const activeStep = activeGuide
     ? activeGuide.steps[syncedStepIndex] ?? activeGuide.steps[0]
@@ -759,6 +780,7 @@ export function ScreenHelp({
             <canvas
               ref={displayCanvasRef}
               data-has-ring={hasRing ? "true" : "false"}
+              data-ring-tone={showPaymentWarning ? "amber" : "saffron"}
               aria-label="Screenshot with sensitive numbers blacked out"
               className="h-auto w-full rounded-control"
             />
@@ -1010,7 +1032,7 @@ export function ScreenHelp({
             <p className="break-words text-[24px] leading-snug font-bold text-ink">
               {spokenText}
             </p>
-            {matchOutcome === "neither" && activeGuide && activeStep && (
+            {(matchOutcome === "neither" || !hasRing) && activeGuide && activeStep && (
               <p className="mt-2 break-words text-[20px] leading-snug font-bold text-ink">
                 {activeStep.instruction_text[activeGuideLang]}
               </p>
@@ -1031,6 +1053,7 @@ export function ScreenHelp({
             <canvas
               ref={displayCanvasRef}
               data-has-ring={hasRing ? "true" : "false"}
+              data-ring-tone={showPaymentWarning ? "amber" : "saffron"}
               aria-label="Screenshot with sensitive numbers blacked out"
               className="h-auto w-full rounded-control"
             />
@@ -1051,7 +1074,7 @@ export function ScreenHelp({
             </div>
           )}
 
-          {matchOutcome === "neither" && activeGuide && activeStep && (
+          {(matchOutcome === "neither" || !hasRing) && activeGuide && activeStep && (
             <ScreenAskCard
               compactActiveGuide
               lang={activeGuideLang}

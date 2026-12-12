@@ -93,7 +93,7 @@ describe("fetchJson (lib/net.ts)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("never retries POST/DELETE, except POST /api/alerts", async () => {
+  it("never retries POST/PATCH/DELETE (including POST /api/alerts)", async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("offline"));
     vi.stubGlobal("fetch", fetchMock);
@@ -104,17 +104,14 @@ describe("fetchJson (lib/net.ts)", () => {
     await expect(
       fetchJson("/api/family/elders/1", { method: "DELETE" }),
     ).rejects.toMatchObject({ kind: "network" });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-
-    fetchMock.mockClear();
-    const alertPost = fetchJson("/api/alerts", { method: "POST", body: "{}" });
-    const outcome = alertPost.catch((e: unknown) => e);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(await outcome).toBeInstanceOf(NetError);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await expect(
+      fetchJson("/api/alerts", { method: "POST", body: "{}" }),
+    ).rejects.toMatchObject({ kind: "network" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
 
     expect(canRetry("/api/family")).toBe(true);
-    expect(canRetry("/api/alerts", "POST")).toBe(true);
+    expect(canRetry("/api/alerts", "POST")).toBe(false);
+    expect(canRetry("/api/elders/1", "PATCH")).toBe(false);
     expect(canRetry("/api/pair/claim", "POST")).toBe(false);
     expect(canRetry("/api/guides/1", "DELETE")).toBe(false);
   });
@@ -238,8 +235,8 @@ describe("Failed alerts offer Try again and WhatsApp", () => {
       {},
       { timeout: 3000 },
     );
-    // POST /api/alerts may retry once (server ignores duplicates within 60s).
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // POST /api/alerts must NEVER auto-retry; UI shows calm recovery options after 1 attempt.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const whatsapp = screen.getByRole("link", { name: "Send on WhatsApp" });
     expect(whatsapp.getAttribute("href")).toMatch(
@@ -293,14 +290,14 @@ describe("Friendly error pages", () => {
     render(<ErrorPage error={error} reset={vi.fn()} />);
 
     expect(
-      screen.getByText("Something went wrong. Let's go back."),
+      screen.getByText("Something went wrong — tap to go home."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Back to home" }),
     ).toBeInTheDocument();
     expect(consoleSpy).toHaveBeenCalledWith(
       "BharatByte page error:",
-      "boom: secret stack",
+      "Error",
     );
   });
 
@@ -309,7 +306,7 @@ describe("Friendly error pages", () => {
     localStorage.setItem("bharatbyte_prefs_v1", JSON.stringify({ lang: "ta" }));
     render(<ErrorPage error={new Error("x")} reset={vi.fn()} />);
     expect(
-      screen.getByText("ஏதோ தவறு நடந்துவிட்டது. திரும்பிச் செல்வோம்."),
+      screen.getByText("ஏதோ தவறு நடந்துவிட்டது — முகப்புக்குத் தட்டுங்கள்."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "முகப்புக்குத் திரும்பு" }),

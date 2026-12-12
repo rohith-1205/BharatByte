@@ -13,6 +13,10 @@ import {
   type InterpretRequestPayload,
 } from "@/lib/interpretSchema";
 import { redact } from "@/lib/redact";
+import {
+  acquireInFlightSlot,
+  checkSharedNetworkRateLimit,
+} from "@/lib/security/rateLimit";
 
 const SYSTEM_PROMPT = `You label what an elderly Indian user said to a phone-help assistant. They may speak English, Tamil, Hindi or a mix, informally. Return JSON only. Never write instructions or advice.
 You get: the utterance, the active guide, the current step's instruction, and every guide's title, start_phrases and steps.
@@ -286,6 +290,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "key not set" }, { status: 501 });
   }
 
+  // Two-tier rate limit for shared Wi-Fi networks before parsing/calling the model.
+  const limit = checkSharedNetworkRateLimit(request, "interpret", 15, 60_000, 450);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Please wait a minute and try again." },
+      { status: 429 }
+    );
+  }
+
   let body: InterpretRequestPayload;
   try {
     body = (await request.json()) as InterpretRequestPayload;
@@ -300,6 +313,15 @@ export async function POST(request: Request) {
     }
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  // Per-instance concurrency cap shared with /api/screen/ask (max 5 in-flight).
+  const releaseSlot = acquireInFlightSlot("llm-expensive");
+  if (!releaseSlot) {
+    return NextResponse.json(
+      { error: "Busy, please try again." },
+      { status: 429 }
+    );
   }
 
   const controller = new AbortController();
@@ -345,5 +367,6 @@ export async function POST(request: Request) {
     );
   } finally {
     clearTimeout(timeout);
+    releaseSlot();
   }
 }

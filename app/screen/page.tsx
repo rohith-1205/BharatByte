@@ -11,7 +11,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Camera, ShieldCheck } from "lucide-react";
 import { ScreenHelp } from "@/components/ScreenHelp";
+import { SectionErrorBoundary } from "@/components/SectionErrorBoundary";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
+import { fetchJson } from "@/lib/net";
 import {
   clearActiveGuide,
   loadActiveGuide,
@@ -72,10 +74,12 @@ function ScreenPageContent() {
   // Check whether AI screen help, Sarvam voice, and family pairing (plus family guides) are available.
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/status", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { llm?: boolean; sarvam?: boolean } | null) => {
-        if (cancelled || !data) return;
+    void fetchJson("/api/status", {
+      cache: "no-store",
+    })
+      .then(({ response, body }) => {
+        const data = body as { llm?: boolean; sarvam?: boolean } | null;
+        if (cancelled || !response?.ok || !data) return;
         setLlmAvailable(Boolean(data.llm));
         setSarvamAvailable(Boolean(data.sarvam));
       })
@@ -216,8 +220,9 @@ function ScreenPageContent() {
         </section>
 
         {imageBlob && (
-          <ScreenHelp
-            imageBlob={imageBlob}
+          <SectionErrorBoundary lang={lang} sectionLabel="Screen help">
+            <ScreenHelp
+              imageBlob={imageBlob}
             activeGuide={activeGuide}
             stepIndex={stepIndex}
             lang={lang}
@@ -295,7 +300,8 @@ function ScreenPageContent() {
               // Keep activeGuide saved in localStorage so the elder can resume later.
               setTimeout(() => router.replace("/"), 0);
             }}
-          />
+            />
+          </SectionErrorBoundary>
         )}
       </div>
     </main>

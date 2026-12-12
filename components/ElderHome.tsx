@@ -62,7 +62,10 @@ interface ElderHomeProps {
   missingVoiceNote: string | null;
   speechSupported: boolean;
   micDenied: boolean;
+  usingBrowserVoice?: boolean;
   showGuideChips: boolean;
+  showLanguageButtons?: boolean;
+  onSelectLanguage?: (lang: Lang) => void;
   /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
   teachRequestText?: string | null;
   safetyReason: SafetyReason | null;
@@ -120,7 +123,10 @@ export function ElderHome({
   missingVoiceNote,
   speechSupported,
   micDenied,
+  usingBrowserVoice = false,
   showGuideChips,
+  showLanguageButtons = false,
+  onSelectLanguage,
   teachRequestText = null,
   safetyReason,
   scamFlagged,
@@ -377,6 +383,9 @@ export function ElderHome({
           <div className="flex flex-wrap items-center gap-3">
             <IconTile icon={inGuide ? ListChecks : MessageCircle} tone="guide" />
             <Badge tone={inGuide ? "accent" : "primary"}>{progressLabel}</Badge>
+            {usingBrowserVoice && (
+              <Badge tone="primary">{MESSAGES.basicVoiceBadge[lang]}</Badge>
+            )}
             {familyBadge && <Badge tone="success">{familyBadge}</Badge>}
           </div>
 
@@ -391,6 +400,35 @@ export function ElderHome({
               </p>
             )}
           </div>
+
+          {showLanguageButtons && onSelectLanguage && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label="Choose language">
+              <Button
+                variant="secondary"
+                size="elder"
+                aria-label="English"
+                onClick={() => onSelectLanguage("en")}
+              >
+                English
+              </Button>
+              <Button
+                variant="secondary"
+                size="elder"
+                aria-label="Tamil"
+                onClick={() => onSelectLanguage("ta")}
+              >
+                தமிழ்
+              </Button>
+              <Button
+                variant="secondary"
+                size="elder"
+                aria-label="Hindi"
+                onClick={() => onSelectLanguage("hi")}
+              >
+                हिंदी
+              </Button>
+            </div>
+          )}
 
           {showGuideChips && (
             <AvailableGuideChips

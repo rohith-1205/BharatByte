@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -97,6 +97,7 @@ export function FamilyHandoff({
   onOpenSettings,
 }: FamilyHandoffProps) {
   const [sendingAlert, setSendingAlert] = useState(false);
+  const sendingAlertRef = useRef(false);
   const [alertSent, setAlertSent] = useState(false);
   const [alertFailed, setAlertFailed] = useState(false);
 
@@ -113,12 +114,16 @@ export function FamilyHandoff({
     : `https://wa.me/${cleanPhone}?text=${encodeURIComponent(previewMessage)}`;
 
   async function handleSendToFamily() {
+    if (sendingAlertRef.current) return;
+    sendingAlertRef.current = true;
     setSendingAlert(true);
     setAlertFailed(false);
     const res = await sendAlert({
       kind: "help",
       guideId: guideId ?? undefined,
       stepId: stepId ?? undefined,
+    }).finally(() => {
+      sendingAlertRef.current = false;
     });
     setSendingAlert(false);
 

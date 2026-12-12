@@ -5,6 +5,7 @@
  * switches to browser voice for the rest of the session and calls onSarvamSessionFallback.
  * Never logs raw transcripts or audio anywhere.
  */
+import { fetchJson } from "@/lib/net";
 import { recordWithSilenceDetection } from "@/lib/recorder";
 import { redact } from "@/lib/redact";
 import {
@@ -161,9 +162,13 @@ async function isSarvamAvailable(): Promise<boolean> {
   if (sarvamDisabledForSession) return false;
 
   try {
-    const response = await fetch("/api/status");
-    if (!response.ok) return false;
-    const data = (await response.json()) as { sarvam?: boolean };
+    const { response, body } = await fetchJson(
+      "/api/status",
+      { cache: "no-store" },
+      { timeoutMs: CLIENT_SARVAM_TIMEOUT_MS }
+    );
+    const data = body as { sarvam?: boolean } | null;
+    if (!response?.ok || !data) return false;
     return Boolean(data.sarvam);
   } catch {
     return false;

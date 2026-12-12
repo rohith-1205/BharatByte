@@ -9,7 +9,10 @@ import { getDb, type AppDb } from "@/lib/db/client";
 import type { ApiError } from "@/lib/contracts/errors";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError } from "@/lib/security/http";
-import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import {
+  checkRateLimit,
+  checkSharedNetworkRateLimit,
+} from "@/lib/security/rateLimit";
 
 export const LOGIN_LIMIT = 5;
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -64,16 +67,22 @@ export function checkLoginRateLimit(
   action: "login" | "recover",
   email: string
 ): NextResponse<ApiError> | null {
-  const ip = getClientIp(request);
-  const byIp = checkRateLimit(`${action}-ip:${ip}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
+  // Per-device (or anon-IP fallback) + 30-device aggregate IP cap, paired with per-email cap.
+  const byClient = checkSharedNetworkRateLimit(
+    request,
+    action,
+    LOGIN_LIMIT,
+    LOGIN_WINDOW_MS,
+    LOGIN_LIMIT * 30
+  );
   const byEmail = checkRateLimit(
     `${action}-email:${email}`,
     LOGIN_LIMIT,
     LOGIN_WINDOW_MS
   );
-  if (byIp.allowed && byEmail.allowed) return null;
+  if (byClient.allowed && byEmail.allowed) return null;
 
-  const wait = Math.max(byIp.retryAfterSec, byEmail.retryAfterSec);
+  const wait = Math.max(byClient.retryAfterSec, byEmail.retryAfterSec);
   const response = apiError(
     "rate_limited",
     "Too many tries. Please wait 15 minutes and try again.",

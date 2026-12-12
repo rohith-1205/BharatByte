@@ -7,6 +7,7 @@ import type { NextResponse } from "next/server";
 
 export const FAMILY_COOKIE_NAME = "bb_family";
 export const ELDER_COOKIE_NAME = "bb_elder";
+export const DEVICE_COOKIE_NAME = "bb_device";
 export const SESSION_COOKIE_MAX_AGE_SECONDS = 180 * 24 * 60 * 60;
 export const FAMILY_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
@@ -46,6 +47,14 @@ export function clearElderCookie(response: NextResponse): void {
   response.cookies.set(ELDER_COOKIE_NAME, "", {
     ...BASE_COOKIE_OPTIONS,
     maxAge: 0,
+  });
+}
+
+/** Sets an opaque HttpOnly device-id cookie used to separate devices behind one Wi-Fi IP. */
+export function setDeviceCookie(response: NextResponse, deviceId: string): void {
+  response.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
+    ...BASE_COOKIE_OPTIONS,
+    maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
   });
 }
 

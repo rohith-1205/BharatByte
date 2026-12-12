@@ -1,8 +1,10 @@
 /**
  * Client-side helper for calling /api/interpret only when /api/status reports llm is true.
- * Sends strictly redacted text and returns null on missing key, network error, or invalid response.
+ * Uses fetchJson (8s timeout) and sends strictly redacted text; returns null on missing key,
+ * network error, busy response, or invalid payload.
  */
 import type { InterpretRequestPayload } from "@/lib/interpretSchema";
+import { fetchJson } from "@/lib/net";
 import { redact } from "@/lib/redact";
 
 /**
@@ -12,12 +14,15 @@ export async function requestLlmInterpretation(
   payload: InterpretRequestPayload
 ): Promise<unknown | null> {
   try {
-    const statusRes = await fetch("/api/status");
+    const { response: statusRes, body: statusBody } = await fetchJson(
+      "/api/status",
+      { cache: "no-store" }
+    );
     if (!statusRes.ok) return null;
-    const status = (await statusRes.json()) as { llm?: boolean };
-    if (!status.llm) return null;
+    const status = statusBody as { llm?: boolean } | null;
+    if (!status?.llm) return null;
 
-    const response = await fetch("/api/interpret", {
+    const { response, body } = await fetchJson("/api/interpret", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -27,7 +32,7 @@ export async function requestLlmInterpretation(
     });
 
     if (!response.ok) return null;
-    return (await response.json()) as unknown;
+    return body;
   } catch {
     return null;
   }

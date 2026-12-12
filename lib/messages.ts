@@ -184,9 +184,9 @@ export const MESSAGES = {
     hi: "WhatsApp पर भेजें",
   },
   somethingWentWrong: {
-    en: "Something went wrong. Let's go back.",
-    ta: "ஏதோ தவறு நடந்துவிட்டது. திரும்பிச் செல்வோம்.",
-    hi: "कुछ गड़बड़ हो गई। चलिए वापस चलते हैं।",
+    en: "Something went wrong — tap to go home.",
+    ta: "ஏதோ தவறு நடந்துவிட்டது — முகப்புக்குத் தட்டுங்கள்.",
+    hi: "कुछ गड़बड़ हो गई — होम पर जाने के लिए दबाएँ।",
   },
   pageNotFound: {
     en: "We couldn't find that page. Let's go back.",
@@ -284,9 +284,34 @@ export const MESSAGES = {
     hi: "पहले अपने परिवार को जोड़ें",
   },
   paymentButtonWarning: {
-    en: "This is a payment button. Check the amount first. Ask your family if you are not sure.",
-    ta: "இது பணம் செலுத்தும் பொத்தான். முதலில் தொகையைச் சரிபாருங்கள். சந்தேகம் இருந்தால் குடும்பத்தாரிடம் கேளுங்கள்.",
-    hi: "यह पेमेंट बटन है। पहले रकम जाँच लें। पक्का न हो तो अपने परिवार से पूछें।",
+    en: "This is the payment button. Check the amount. If anyone asked you to pay, ask your family first.",
+    ta: "இது பணம் செலுத்தும் பட்டன். தொகையைச் சரிபாருங்கள். யாராவது பணம் கட்டச் சொன்னால், முதலில் குடும்பத்திடம் கேளுங்கள்.",
+    hi: "यह भुगतान का बटन है। रकम जाँच लीजिए। अगर किसी ने पैसे भेजने को कहा है, तो पहले परिवार से पूछिए।",
+  },
+  aiSuggestionLabel: {
+    en: "AI suggestion",
+    ta: "AI பரிந்துரை",
+    hi: "AI सुझाव",
+  },
+  aiUnavailableNote: {
+    en: "AI helper is off right now. Use a guide or ask your family.",
+    ta: "AI உதவி இப்போது இல்லை. வழிகாட்டியைப் பார்க்கவும் அல்லது குடும்பத்திடம் கேளுங்கள்.",
+    hi: "AI मदद अभी उपलब्ध नहीं है। आप गाइड देख सकते हैं या परिवार से पूछ सकते हैं।",
+  },
+  basicVoiceBadge: {
+    en: "Basic voice",
+    ta: "சாதாரண குரல்",
+    hi: "सामान्य आवाज़",
+  },
+  scopeReply: {
+    en: "I help you use your phone safely. Pick a task below or tap Show my screen.",
+    ta: "உங்கள் போனைப் பாதுகாப்பாகப் பயன்படுத்த உதவுகிறேன். கீழே உள்ள வேலையைத் தேர்ந்தெடுக்கவும் அல்லது 'Show my screen' ஐத் தட்டவும்.",
+    hi: "मैं आपको आपका फोन सुरक्षित तरीके से चलाने में मदद करता हूँ। नीचे से कोई काम चुनें या 'Show my screen' दबाएँ।",
+  },
+  unsupportedLanguageReply: {
+    en: "I speak Tamil, Hindi and English today.",
+    ta: "I speak Tamil, Hindi and English today.",
+    hi: "I speak Tamil, Hindi and English today.",
   },
   orChooseTaskPrompt: {
     en: "Or pick a guide:",
@@ -784,6 +809,29 @@ export function formatCallPersonBtn(lang: Lang, name: string): string {
     return `${name} को कॉल करें`;
   }
   return `Call ${name}`;
+}
+
+/**
+ * Formats the spoken capability list for "What can you do?".
+ */
+export function formatCapabilitiesReply(
+  lang: Lang,
+  guideTitles: readonly string[]
+): string {
+  const listText = guideTitles.slice(0, 6).join(", ");
+  if (lang === "ta") {
+    return listText
+      ? `நான் ${listText} ஆகியவற்றில் உதவ முடியும். மேலும் 'Show my screen' அல்லது குடும்ப அழைப்பிலும் உதவுவேன்.`
+      : "நான் உங்கள் போனைப் பாதுகாப்பாகப் பயன்படுத்தவும், திரையைப் படிக்கவும், குடும்பத்தை அழைக்கவும் உதவ முடியும்.";
+  }
+  if (lang === "hi") {
+    return listText
+      ? `मैं ${listText} में मदद कर सकता हूँ, और आपकी स्क्रीन पढ़कर या परिवार को कॉल करने में भी मदद कर सकता हूँ।`
+      : "मैं आपको फोन सुरक्षित तरीके से चलाने, स्क्रीन पढ़ने और परिवार को कॉल करने में मदद कर सकता हूँ।";
+  }
+  return listText
+    ? `I can help with ${listText}. You can also tap Show my screen or Tell my family.`
+    : "I can help you use apps step by step, read your screen, or call your family.";
 }
 
 /**

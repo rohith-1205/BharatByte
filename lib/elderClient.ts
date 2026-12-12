@@ -1,8 +1,7 @@
 /**
- * Typed same-origin client helpers for an elder's paired phone (getMe, sendAlert).
- * All calls use requestContract, which goes through lib/net.ts fetchJson:
- * 8-second timeout, GET retries once, and POST /api/alerts may retry once
- * (safe because the server ignores duplicate alerts within 60 seconds).
+ * Typed same-origin client helpers for an elder's paired phone (getMe, sendAlert, unpairElder).
+ * All calls go through lib/net.ts fetchJson (8-second timeout; only GET retries once,
+ * while POST/PATCH/DELETE never auto-retry).
  */
 import { z } from "zod";
 import type { AlertCreate } from "@/lib/contracts/alert";
@@ -13,6 +12,7 @@ import {
   type ClientResult,
   type ElderMeData,
 } from "@/lib/familyClient";
+import { fetchJson } from "@/lib/net";
 
 const AlertCreatedSchema = z.object({
   id: z.string().min(1),
@@ -55,13 +55,15 @@ export async function unpairElder(): Promise<
   { ok: true } | { ok: false; status: number; message: string }
 > {
   try {
-    const res = await fetch("/api/elder/unpair", { method: "POST" });
-    if (res.status === 204 || res.ok) {
+    const { response } = await fetchJson("/api/elder/unpair", {
+      method: "POST",
+    });
+    if (response.status === 204 || response.ok) {
       return { ok: true };
     }
     return {
       ok: false,
-      status: res.status,
+      status: response.status,
       message: "Could not disconnect right now.",
     };
   } catch {

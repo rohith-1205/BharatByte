@@ -10,6 +10,7 @@ import { elders } from "@/lib/db/schema";
 import { requireFamilySession } from "@/lib/security/familySession";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
+import { checkRateLimit } from "@/lib/security/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -35,6 +36,12 @@ export async function POST(request: Request) {
   const auth = await requireFamilySession(request, db);
   if (!auth.ok) return auth.response;
   const family = auth.family;
+
+  // Per-family write rate limit for adding elders.
+  const rl = checkRateLimit(`family-elders-create:${family.id}`, 20, 60_000);
+  if (!rl.allowed) {
+    return apiError("rate_limited", "Please wait a minute and try again.", 429);
+  }
 
   let body: unknown;
   try {

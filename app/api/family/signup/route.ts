@@ -7,7 +7,6 @@ import { eq } from "drizzle-orm";
 import { families } from "@/lib/db/schema";
 import { SignupRequestSchema } from "@/lib/contracts/account";
 import {
-  checkSimpleLimit,
   readBody,
   startAccountRequest,
 } from "@/lib/security/accountRoute";
@@ -22,7 +21,7 @@ import {
   normalizeEmail,
   passwordProblem,
 } from "@/lib/security/password";
-import { getClientIp } from "@/lib/security/rateLimit";
+import { checkSharedNetworkRateLimit } from "@/lib/security/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -33,12 +32,20 @@ export async function POST(request: Request) {
   if (!start.ok) return start.response;
   const db = start.value;
 
-  const limited = checkSimpleLimit(
-    `signup-ip:${getClientIp(request)}`,
+  const rl = checkSharedNetworkRateLimit(
+    request,
+    "signup",
     10,
-    60 * 60 * 1000
+    60 * 60 * 1000,
+    300
   );
-  if (limited) return limited;
+  if (!rl.allowed) {
+    return apiError(
+      "rate_limited",
+      "Too many tries. Please wait a little and try again.",
+      429
+    );
+  }
 
   const body = await readBody(request, SignupRequestSchema);
   if (!body.ok) return body.response;

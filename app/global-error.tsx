@@ -16,7 +16,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("BharatByte app error:", error.message);
+    console.error("BharatByte app error:", error?.name || "Error");
   }, [error]);
 
   return (

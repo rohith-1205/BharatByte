@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -56,6 +56,7 @@ function ConnectPageContent() {
 
   const [wordCode, setWordCode] = useState(urlCode);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [errorKey, setErrorKey] = useState<ErrorKey | null>(null);
   const [connectedState, setConnectedState] = useState<{
     elderName: string;
@@ -77,15 +78,19 @@ function ConnectPageContent() {
 
   async function handleConnectSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submittingRef.current) return;
     const trimmed = wordCode.trim();
     if (!trimmed) {
       setErrorKey("bad_code");
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setErrorKey(null);
-    const res = await claimPairingCode(trimmed);
+    const res = await claimPairingCode(trimmed).finally(() => {
+      submittingRef.current = false;
+    });
 
     if (!res.ok) {
       setSubmitting(false);

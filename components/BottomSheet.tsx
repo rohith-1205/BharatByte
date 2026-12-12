@@ -26,6 +26,7 @@ import { AvailableGuideChips } from "@/components/AvailableGuideChips";
 import { TextFallbackBar } from "@/components/TextFallbackBar";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import type { EngineMode } from "@/lib/engine";
+import { MESSAGES } from "@/lib/messages";
 import { redact } from "@/lib/redact";
 import type { Lang } from "@/lib/types";
 
@@ -51,7 +52,10 @@ interface BottomSheetProps {
   } | null;
   showTextFallback: boolean;
   missingVoiceNote: string | null;
+  usingBrowserVoice?: boolean;
   showGuideChips?: boolean;
+  showLanguageButtons?: boolean;
+  onSelectLanguage?: (lang: Lang) => void;
   /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
   teachRequestText?: string | null;
   contacts?: readonly FamilyContactView[];
@@ -100,7 +104,10 @@ export function BottomSheet({
   pendingConfirm = null,
   showTextFallback,
   missingVoiceNote,
+  usingBrowserVoice = false,
   showGuideChips = false,
+  showLanguageButtons = false,
+  onSelectLanguage,
   teachRequestText = null,
   contacts = [],
   familyBadge = null,
@@ -216,6 +223,11 @@ export function BottomSheet({
               >
                 {progressLabel}
               </span>
+              {usingBrowserVoice && !isSafety && (
+                <span className="inline-flex items-center rounded-full bg-page px-2.5 py-0.5 text-[13px] font-bold text-primary">
+                  {MESSAGES.basicVoiceBadge[lang]}
+                </span>
+              )}
               {familyBadge && !isSafety && (
                 <span className="inline-flex items-center rounded-full bg-success/20 px-2.5 py-0.5 text-[13px] font-bold text-success-ink">
                   {familyBadge}
@@ -267,6 +279,34 @@ export function BottomSheet({
               >
                 {englishSubtitle}
               </p>
+            )}
+            {showLanguageButtons && onSelectLanguage && !isSafety && (
+              <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Choose language">
+                <button
+                  type="button"
+                  onClick={() => onSelectLanguage("en")}
+                  aria-label="English"
+                  className="inline-flex min-h-[60px] items-center justify-center rounded-control border border-primary bg-surface px-2 py-2 text-[16px] font-bold text-primary"
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectLanguage("ta")}
+                  aria-label="Tamil"
+                  className="inline-flex min-h-[60px] items-center justify-center rounded-control border border-primary bg-surface px-2 py-2 text-[16px] font-bold text-primary"
+                >
+                  தமிழ்
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectLanguage("hi")}
+                  aria-label="Hindi"
+                  className="inline-flex min-h-[60px] items-center justify-center rounded-control border border-primary bg-surface px-2 py-2 text-[16px] font-bold text-primary"
+                >
+                  हिंदी
+                </button>
+              </div>
             )}
             {mode === "idle" &&
               showGuideChips &&

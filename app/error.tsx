@@ -16,8 +16,8 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Only the message: no stack, no props, no transcripts.
-    console.error("BharatByte page error:", error.message);
+    // Log only the error name: never messages, stack traces, or user data.
+    console.error("BharatByte page error:", error?.name || "Error");
   }, [error]);
 
   return <FriendlyErrorScreen kind="error" onBackToHome={reset} />;

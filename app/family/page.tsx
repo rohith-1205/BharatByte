@@ -40,7 +40,9 @@ import { RecoveryCodeCard } from "@/components/family/RecoveryCodeCard";
 import { SetLoginBanner } from "@/components/family/SetLoginBanner";
 import { TeachTaskModal } from "@/components/family/TeachTaskModal";
 import { SlowActionNotice } from "@/components/SlowActionNotice";
+import { SectionErrorBoundary } from "@/components/SectionErrorBoundary";
 import { Badge, Button, Card, EmptyState, HeaderBand, PageHeader } from "@/components/ui";
+import { fetchJson } from "@/lib/net";
 import type { AlertView } from "@/lib/contracts";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import {
@@ -295,10 +297,10 @@ export default function FamilyPage() {
 
   useEffect(() => {
     setLegacyLocalPhones(loadLegacyPhones());
-    fetch("/api/status")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { llm?: boolean } | null) => {
-        setLlmAvailable(Boolean(data?.llm));
+    void fetchJson("/api/status", { cache: "no-store" })
+      .then(({ response, body }) => {
+        const data = body as { llm?: boolean } | null;
+        setLlmAvailable(Boolean(response?.ok && data?.llm));
       })
       .catch(() => {
         setLlmAvailable(false);
@@ -571,6 +573,7 @@ export default function FamilyPage() {
         )}
 
         <div className={dashboard ? "min-w-0 space-y-6" : "mx-auto max-w-[480px] space-y-6"}>
+          <SectionErrorBoundary sectionLabel="Family dashboard">
           {pageState.view === "loading" && (
             <Card>
               <p className="text-[18px] font-bold text-primary">Loading your family...</p>
@@ -805,6 +808,7 @@ export default function FamilyPage() {
               )}
             </>
           )}
+          </SectionErrorBoundary>
         </div>
       </div>
 

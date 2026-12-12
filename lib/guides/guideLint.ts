@@ -5,6 +5,7 @@
  * missing button target_words, or invalid guide step counts/languages.
  */
 import type { TeachSafety, TeachSafetyProblem } from "@/lib/contracts/teach";
+import { PAYMENT_PATTERNS } from "@/lib/paymentPatterns";
 import { checkSafety } from "@/lib/safety";
 import type { Lang } from "@/lib/types";
 
@@ -57,33 +58,7 @@ const CREDENTIAL_PATTERNS: RegExp[] = [
   /\bkhata\s*number\b/i,
 ];
 
-// Payment and money transfer patterns (English, Tamil, Tanglish, Hindi, Hinglish).
-const PAYMENT_PATTERNS: RegExp[] = [
-  /\bpay\b/i,
-  /\bpaying\b/i,
-  /\bpayment\b/i,
-  /\bpayments\b/i,
-  /\bsend\s+money\b/i,
-  /\bmoney\s+transfer\b/i,
-  /\btransfer\s+money\b/i,
-  /\btransfer\b/i,
-  /\bupi\b/i,
-  /\bgpay\b/i,
-  /\bphonepe\b/i,
-  /\bpaytm\b/i,
-  /\bnet\s*banking\b/i,
-  /\bpaise\s+(?:anuppu|bhejo|bhejna|dalo|transfer)\b/i,
-  /\bpaisa\s+(?:bhejo|anuppu|transfer)\b/i,
-  /\bpanam\s+(?:anuppu|kattu|seluthu)\b/i,
-  /\bkaasu\s+anuppu\b/i,
-  /பணம்\s*(?:அனுப்பு|அனுப்ப|கட்டு|செலுத்து)/u,
-  /யுபிஐ/u,
-  /पैसे\s*(?:भेजो|भेजें|भेज|डालो)/u,
-  /पैसा\s*(?:भेजो|भेजें|भेज)/u,
-  /भुगतान/u,
-  /पेमेंट/u,
-  /यूपीआई/u,
-];
+// Shared multilingual payment/money patterns live in lib/paymentPatterns.ts.
 
 // Remote access / screen sharing patterns.
 const REMOTE_APP_PATTERNS: RegExp[] = [

@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, CheckCircle2, Phone, ShieldAlert, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import { AlertSendFailed } from "@/components/AlertSendFailed";
@@ -51,6 +51,7 @@ export function SafetyCard({
   onFallbackToHandoff,
 }: SafetyCardProps) {
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const [sentToFamily, setSentToFamily] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
 
@@ -61,6 +62,8 @@ export function SafetyCard({
       onFallbackToHandoff?.();
       return;
     }
+    if (sendingRef.current) return;
+    sendingRef.current = true;
 
     setSending(true);
     setUnreachable(false);
@@ -69,6 +72,8 @@ export function SafetyCard({
       reason: reason ?? undefined,
       guideId: guideId ?? undefined,
       stepId: stepId ?? undefined,
+    }).finally(() => {
+      sendingRef.current = false;
     });
     setSending(false);
 

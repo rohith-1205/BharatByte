@@ -27,6 +27,7 @@ import { PilotStatusBar } from "@/components/PilotStatusBar";
 import { ObserverNotesForm } from "@/components/ObserverNotesForm";
 import { SafetyCard } from "@/components/SafetyCard";
 import { ScreenHelp } from "@/components/ScreenHelp";
+import { SectionErrorBoundary } from "@/components/SectionErrorBoundary";
 import { Settings } from "@/components/Settings";
 import { SpeechDebugPanel } from "@/components/SpeechDebugPanel";
 import { SuccessCard } from "@/components/SuccessCard";
@@ -59,6 +60,7 @@ import {
 } from "@/lib/engine";
 import { requestLlmInterpretation } from "@/lib/interpretClient";
 import {
+  getAllGuides,
   getGuideById,
   setFamilyGuides,
 } from "@/lib/guides";
@@ -67,6 +69,7 @@ import {
   MESSAGES,
   SCREEN_NAMES,
   formatCallConfirmTitle,
+  formatCapabilitiesReply,
   formatGenericCompletion,
   formatSafetyReply,
   formatScreenConfirmReply,
@@ -85,11 +88,14 @@ import {
 } from "@/lib/prefs";
 import { redact } from "@/lib/redact";
 import { prepareTeachRequestText } from "@/lib/teachRequest";
-import { wakeDatabase } from "@/lib/net";
+import { fetchJson, wakeDatabase } from "@/lib/net";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
 import {
+  isOutOfScopeUtterance,
   isShowMyScreenUtterance,
   isUnknownTaskReply,
+  isUnsupportedIndianLanguage,
+  isWhatCanYouDoUtterance,
 } from "@/lib/voiceIntents";
 import {
   isRecognitionSupported,
@@ -159,6 +165,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     useState<FamilyContactView | null>(null);
   const [, setFamilyGuidesRev] = useState(0);
   const [idleChoicesVisible, setIdleChoicesVisible] = useState(false);
+  const [languageChoicesVisible, setLanguageChoicesVisible] = useState(false);
   // What the elder asked for when we did not know the task (redacted, max 80 chars).
   // Kept in memory only for the "Ask my family to teach me" preview; never logged.
   const [teachRequestText, setTeachRequestText] = useState<string | null>(null);
@@ -227,6 +234,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const lastNudgedStepRef = useRef<string | null>(null);
   const hadActiveGuideRef = useRef(false);
   const screenPickerRef = useRef<HTMLInputElement | null>(null);
+  const noSpeechStreakRef = useRef(0);
   const wasPairedRef = useRef(false);
   const hasSpokenDisconnectRef = useRef(false);
   const engineStateRef = useRef<EngineState>(engineState);
@@ -376,13 +384,18 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setShowTextFallback(true);
     }
 
-    fetch("/api/status")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { sarvam?: boolean; llm?: boolean; vision?: boolean } | null) => {
-        const sarvamOn = Boolean(data?.sarvam);
+    void fetchJson("/api/status", { cache: "no-store" })
+      .then(({ response, body }) => {
+        const data = body as {
+          sarvam?: boolean;
+          llm?: boolean;
+          vision?: boolean;
+        } | null;
+        if (!response?.ok || !data) return;
+        const sarvamOn = Boolean(data.sarvam);
         setSarvamConnected(sarvamOn);
-        setLlmConnected(Boolean(data?.llm));
-        setVisionAvailable(Boolean(data?.llm && data?.vision));
+        setLlmConnected(Boolean(data.llm));
+        setVisionAvailable(Boolean(data.llm && data.vision));
         setDebugInfo((prev) => ({
           ...prev,
           speechMode: sarvamOn ? "sarvam" : "browser",
@@ -635,6 +648,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     stopAllAudio();
     setIsListening(false);
     setMissingVoiceLang(null);
+    setLanguageChoicesVisible(false);
     setActivityTick((n) => n + 1);
     setEngineState((prev) => ({ ...prev, lang }));
 
@@ -822,6 +836,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setShowTextFallback((prev) => prev || result.showTextFallback);
     setDisplayText(result.reply.text);
     setDisplayEnglishText(replyEnglish);
+    setLanguageChoicesVisible(false);
     if (result.reply.text !== MESSAGES.unknownTask[result.reply.lang]) {
       setIdleChoicesVisible(false);
     }
@@ -868,8 +883,134 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       confidence >= 0.5 &&
       isShowMyScreenUtterance(safeInput)
     ) {
+      setLanguageChoicesVisible(false);
       setLastHeardText(null);
       screenPickerRef.current?.click();
+      return;
+    }
+
+    if (
+      !safetyPreview.risky &&
+      confidence >= 0.5 &&
+      isUnsupportedIndianLanguage(safeInput)
+    ) {
+      const replyText = MESSAGES.unsupportedLanguageReply.en;
+      setIdleChoicesVisible(false);
+      setLanguageChoicesVisible(true);
+      setTeachRequestText(null);
+      setLastHeardText(null);
+      setDisplayText(replyText);
+      setDisplayEnglishText(null);
+      setEntries((prev) => [
+        ...prev,
+        {
+          id: nextEntryId(),
+          speaker: "assistant",
+          text: replyText,
+          englishSubtitle: null,
+          lang: "en",
+        },
+      ]);
+      await speakWithVoiceCheck(replyText, "en");
+      return;
+    }
+
+    if (
+      !safetyPreview.risky &&
+      confidence >= 0.5 &&
+      isWhatCanYouDoUtterance(safeInput)
+    ) {
+      const lang = engineState.lang;
+      const guides = getAllGuides();
+      const capText = formatCapabilitiesReply(
+        lang,
+        guides.map((g) => g.title[lang] || g.title.en)
+      );
+      const capEn =
+        lang !== "en"
+          ? formatCapabilitiesReply(
+              "en",
+              guides.map((g) => g.title.en)
+            )
+          : null;
+      setEngineState((prev) => ({
+        ...prev,
+        mode: "idle",
+        guideId: null,
+        stepIndex: 0,
+        mismatchCount: 0,
+      }));
+      setSafetyReason(null);
+      setUiScreen("phone_home");
+      setHighlightTarget(null);
+      setLanguageChoicesVisible(false);
+      setIdleChoicesVisible(true);
+      setTeachRequestText(null);
+      setDisplayText(capText);
+      setDisplayEnglishText(capEn);
+      setEntries((prev) => [
+        ...prev,
+        {
+          id: nextEntryId(),
+          speaker: "user",
+          text: safeInput,
+          englishSubtitle: EXAMPLE_USER_SUBTITLES[safeInput] ?? null,
+          lang,
+        },
+        {
+          id: nextEntryId(),
+          speaker: "assistant",
+          text: capText,
+          englishSubtitle: capEn,
+          lang,
+        },
+      ]);
+      await speakWithVoiceCheck(capText, lang);
+      return;
+    }
+
+    if (
+      !safetyPreview.risky &&
+      confidence >= 0.5 &&
+      (engineState.mode === "idle" || engineState.mode === "done") &&
+      isOutOfScopeUtterance(safeInput)
+    ) {
+      const lang = engineState.lang;
+      const replyText = MESSAGES.scopeReply[lang];
+      const replyEn = lang !== "en" ? MESSAGES.scopeReply.en : null;
+      setEngineState((prev) => ({
+        ...prev,
+        mode: "idle",
+        guideId: null,
+        stepIndex: 0,
+        mismatchCount: 0,
+      }));
+      setSafetyReason(null);
+      setUiScreen("phone_home");
+      setHighlightTarget(null);
+      setLanguageChoicesVisible(false);
+      setIdleChoicesVisible(true);
+      setTeachRequestText(null);
+      setDisplayText(replyText);
+      setDisplayEnglishText(replyEn);
+      setEntries((prev) => [
+        ...prev,
+        {
+          id: nextEntryId(),
+          speaker: "user",
+          text: safeInput,
+          englishSubtitle: EXAMPLE_USER_SUBTITLES[safeInput] ?? null,
+          lang,
+        },
+        {
+          id: nextEntryId(),
+          speaker: "assistant",
+          text: replyText,
+          englishSubtitle: replyEn,
+          lang,
+        },
+      ]);
+      await speakWithVoiceCheck(replyText, lang);
       return;
     }
 
@@ -1069,19 +1210,31 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     }
 
     if (reason === "no_speech") {
-      setListenNotice(
-        (prev) =>
-          prev ||
-          "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
-      );
+      noSpeechStreakRef.current += 1;
+      if (noSpeechStreakRef.current >= 2) {
+        setShowTextFallback(true);
+        setListenNotice(MESSAGES.retryLowConfidence[engineState.lang]);
+      } else {
+        setListenNotice(
+          (prev) =>
+            prev ||
+            "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
+        );
+      }
       return;
     }
 
     const safeFinal = redact(text).trim();
     if (safeFinal) {
+      noSpeechStreakRef.current = 0;
       setListenNotice(null);
       setLastHeardText(safeFinal);
       setHeardLang(detectedLang ?? engineState.lang);
+    } else {
+      noSpeechStreakRef.current += 1;
+      if (noSpeechStreakRef.current >= 2) {
+        setShowTextFallback(true);
+      }
     }
 
     if (safeFinal && confidence >= 0.5 && confidence <= 0.75) {
@@ -1249,7 +1402,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     clearActiveGuide();
     hadActiveGuideRef.current = false;
     lastNudgedStepRef.current = null;
+    noSpeechStreakRef.current = 0;
     setIdleChoicesVisible(false);
+    setLanguageChoicesVisible(false);
     setTeachRequestText(null);
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
@@ -1463,7 +1618,12 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               {/* Left: the simulated phone with the helper bubble and sheets */}
               <div className="w-full space-y-4 lg:col-span-5">
-                <PhoneFrame
+                <SectionErrorBoundary
+                  lang={engineState.lang}
+                  sectionLabel="Guide"
+                  onReset={handleRestart}
+                >
+                  <PhoneFrame
                   screen={uiScreen}
                   highlightTarget={highlightTarget}
                   contextLabel={phoneContextLabel}
@@ -1515,9 +1675,12 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                           pendingConfirm={pendingConfirm}
                           showTextFallback={showTextFallback}
                           missingVoiceNote={missingVoiceNote}
+                          usingBrowserVoice={usingBrowserVoice}
                           showGuideChips={
                             idleChoicesVisible && engineState.mode === "idle"
                           }
+                          showLanguageButtons={languageChoicesVisible}
+                          onSelectLanguage={applyLanguage}
                           teachRequestText={paired ? teachRequestText : null}
                           contacts={paired ? familyContacts : []}
                           familyBadge={familyBadge}
@@ -1594,7 +1757,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                       </AnimatePresence>
                     </>
                   )}
-                />
+                  />
+                </SectionErrorBoundary>
 
                 {!speechSupported && (
                   <section
@@ -1701,25 +1865,33 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 />
               )}
 
-              <ElderHome
+              <SectionErrorBoundary
                 lang={engineState.lang}
-                mode={engineState.mode}
-                stepIndex={engineState.stepIndex}
-                totalSteps={activeGuide ? activeGuide.steps.length : 0}
-                instructionText={sheetInstructionText}
-                englishSubtitle={sheetEnglishText}
-                isListening={isListening}
-                listeningMode={listeningMode}
-                listenNotice={listenNotice}
-                interimCaption={interimCaption}
-                lastHeardText={lastHeardText}
-                audioLevel={audioLevel}
-                pendingConfirm={pendingConfirm}
-                showTextFallback={showTextFallback}
-                missingVoiceNote={missingVoiceNote}
-                speechSupported={speechSupported}
-                micDenied={micDenied}
-                showGuideChips={idleChoicesVisible && engineState.mode === "idle"}
+                sectionLabel="Elder home"
+                onReset={handleRestart}
+              >
+                <ElderHome
+                  lang={engineState.lang}
+                  mode={engineState.mode}
+                  stepIndex={engineState.stepIndex}
+                  totalSteps={activeGuide ? activeGuide.steps.length : 0}
+                  instructionText={sheetInstructionText}
+                  englishSubtitle={sheetEnglishText}
+                  isListening={isListening}
+                  listeningMode={listeningMode}
+                  listenNotice={listenNotice}
+                  interimCaption={interimCaption}
+                  lastHeardText={lastHeardText}
+                  audioLevel={audioLevel}
+                  pendingConfirm={pendingConfirm}
+                  showTextFallback={showTextFallback}
+                  missingVoiceNote={missingVoiceNote}
+                  usingBrowserVoice={usingBrowserVoice}
+                  speechSupported={speechSupported}
+                  micDenied={micDenied}
+                  showGuideChips={idleChoicesVisible && engineState.mode === "idle"}
+                  showLanguageButtons={languageChoicesVisible}
+                  onSelectLanguage={applyLanguage}
                 teachRequestText={paired ? teachRequestText : null}
                 safetyReason={safetyReason}
                 scamFlagged={scamFlagged}
@@ -1759,6 +1931,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 onOpenSettings={() => setSettingsOpen(true)}
                 onRestart={handleRestart}
               />
+              </SectionErrorBoundary>
 
               {debugEnabled && <SpeechDebugPanel info={debugInfo} />}
             </div>
@@ -1800,7 +1973,12 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           >
             {/* Spacer instead of top padding, so the sticky header sits flush at the top. */}
             <div className="h-6" aria-hidden="true" />
-            <ScreenHelp
+            <SectionErrorBoundary
+              lang={engineState.lang}
+              sectionLabel="Screen help"
+              onReset={() => setScreenHelpBlob(null)}
+            >
+              <ScreenHelp
               imageBlob={screenHelpBlob}
               activeGuide={activeGuide ?? null}
               stepIndex={engineState.stepIndex}
@@ -1976,7 +2154,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 setScreenHelpBlob(null);
                 setScreenshotError(null);
               }}
-            />
+              />
+            </SectionErrorBoundary>
           </div>
         )}
 

@@ -9,6 +9,7 @@
 import type { GuideStepV2 } from "@/lib/contracts/guide";
 import { APP_DISPLAY_NAMES } from "@/lib/messages";
 import { normalize } from "@/lib/normalize";
+import { isPaymentActionTarget } from "@/lib/paymentPatterns";
 import { redact } from "@/lib/redact";
 import { findTarget } from "@/lib/screen/findTarget";
 import { getWordBbox, type OcrBox, type OcrWord } from "@/lib/screen/types";
@@ -18,8 +19,6 @@ export const MAX_SAFE_SCREEN_WORDS = 40;
 export const MAX_SCREEN_WORD_LENGTH = 40;
 
 const DIGIT_SENSITIVE_PATTERN = /^\d{4,8}$/;
-const PAYMENT_TARGET_PATTERN =
-  /pay|payment|transfer|send money|upi|place order/i;
 
 function boxesOverlap(a: OcrBox, b: OcrBox): boolean {
   const noOverlap =
@@ -164,10 +163,12 @@ export function buildSafeScreenWords(
   return result;
 }
 
-/** True when an AI-chosen button label looks like a money/payment action. */
-export function isPaymentTargetWord(word: string | null | undefined): boolean {
-  if (!word) return false;
-  return PAYMENT_TARGET_PATTERN.test(word);
+/** True when an AI-chosen button label (with optional screen context) is a payment action. */
+export function isPaymentTargetWord(
+  word: string | null | undefined,
+  screenLines?: readonly { text: string }[]
+): boolean {
+  return isPaymentActionTarget(word, screenLines);
 }
 
 /** Returns a nicely capitalized app name for a guide (e.g. "Uber", "Swiggy"). */

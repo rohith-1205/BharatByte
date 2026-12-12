@@ -148,15 +148,12 @@ describe("Section A acceptance checks", () => {
       <GlobalError error={new Error("root crash secret")} reset={vi.fn()} />
     );
     expect(
-      screen.getByText("Something went wrong. Let's go back.")
+      screen.getByText("Something went wrong — tap to go home.")
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Back to home" })
     ).toBeInTheDocument();
-    expect(errSpy).toHaveBeenCalledWith(
-      "BharatByte app error:",
-      "root crash secret"
-    );
+    expect(errSpy).toHaveBeenCalledWith("BharatByte app error:", "Error");
     first.unmount();
 
     for (const lang of ["en", "ta", "hi"] as const) {

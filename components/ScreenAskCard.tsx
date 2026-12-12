@@ -11,7 +11,7 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -53,7 +53,7 @@ import { detectQuestionLang } from "@/lib/questionLang";
 import { redact } from "@/lib/redact";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
 import { askAboutScreen } from "@/lib/screen/askClient";
-import { getGuideAppDisplayName } from "@/lib/screen/detectApp";
+import { getGuideAppDisplayName, isPaymentTargetWord } from "@/lib/screen/detectApp";
 import type { ScreenLine, ScreenZone } from "@/lib/screen/screenLines";
 import { isRecognitionSupported, listenOnce, speak } from "@/lib/speech";
 import { stopAllAudio } from "@/lib/stopAll";
@@ -133,6 +133,7 @@ export function ScreenAskCard({
   const [safetyReason, setSafetyReason] = useState<SafetyReason | null>(null);
   const [showWhatsappHandoff, setShowWhatsappHandoff] = useState(false);
   const [phase, setPhase] = useState<AskPhase>("idle");
+  const sendingAiRef = useRef(false);
   const [aiReply, setAiReply] = useState<string | null>(null);
 
   useEffect(() => {
@@ -234,35 +235,46 @@ export function ScreenAskCard({
   }
 
   async function handleSendToAi() {
-    if (!question) return;
+    if (!question || sendingAiRef.current) return;
+    sendingAiRef.current = true;
     setPhase("ai_sending");
-    const outcome = await askAboutScreen({
-      question,
-      screenLines,
-      appName,
-      lang: replyLang,
-    });
+    try {
+      const outcome = await askAboutScreen({
+        question,
+        screenLines,
+        appName,
+        lang: replyLang,
+      });
 
-    if (outcome.kind === "safety") {
-      setSafetyReason(outcome.reason);
-      setPhase("idle");
-      void speak(formatSafetyReply(lang, outcome.reason), lang).catch(() => {});
-      return;
+      if (outcome.kind === "safety") {
+        setSafetyReason(outcome.reason);
+        setPhase("idle");
+        void speak(formatSafetyReply(lang, outcome.reason), lang).catch(() => {});
+        return;
+      }
+
+      if (outcome.kind === "unavailable") {
+        setPhase("ai_error");
+        return;
+      }
+
+      // Never phrase a detected payment action as "tap here": always surface fixed caution.
+      const displayReply =
+        outcome.targetText && isPaymentTargetWord(outcome.targetText, screenLines)
+          ? MESSAGES.paymentButtonWarning[outcome.replyLang]
+          : outcome.replyText;
+
+      setAiReply(displayReply);
+      setPhase("ai_done");
+      onAiAnswer?.({
+        replyText: displayReply,
+        targetText: outcome.targetText,
+        cannotHelp: outcome.cannotHelp,
+        replyLang: outcome.replyLang,
+      });
+    } finally {
+      sendingAiRef.current = false;
     }
-
-    if (outcome.kind === "unavailable") {
-      setPhase("ai_error");
-      return;
-    }
-
-    setAiReply(outcome.replyText);
-    setPhase("ai_done");
-    onAiAnswer?.({
-      replyText: outcome.replyText,
-      targetText: outcome.targetText,
-      cannotHelp: outcome.cannotHelp,
-      replyLang: outcome.replyLang,
-    });
   }
 
   const familyPromptRaw = appName ? `On ${appName}: ${question}` : question;
@@ -298,7 +310,13 @@ export function ScreenAskCard({
 
   // Compact mode for active-guide not_found/multiple fallback: only AI ask button & preview.
   if (compactActiveGuide) {
-    if (!llmAvailable) return null;
+    if (!llmAvailable) {
+      return (
+        <p className="type-meta rounded-control border border-line bg-surface px-4 py-3 text-muted">
+          {MESSAGES.aiUnavailableNote[lang]}
+        </p>
+      );
+    }
 
     return (
       <section
@@ -316,7 +334,16 @@ export function ScreenAskCard({
           />
         )}
 
-        {phase === "idle" && (
+        {phase === "ai_done" && aiReply && (
+          <div className="space-y-1 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
+            <p className="text-[14px] font-bold uppercase tracking-wide text-primary">
+              {MESSAGES.aiSuggestionLabel[lang]}
+            </p>
+            <p className="type-body font-bold text-ink">{aiReply}</p>
+          </div>
+        )}
+
+        {(phase === "idle" || phase === "ai_done") && (
           <button
             type="button"
             onClick={() => setPhase("ai_preview")}
@@ -519,7 +546,10 @@ export function ScreenAskCard({
           })()}
 
           {phase === "ai_done" && aiReply && (
-            <div className="rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
+            <div className="space-y-1 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4">
+              <p className="text-[14px] font-bold uppercase tracking-wide text-primary">
+                {MESSAGES.aiSuggestionLabel[lang]}
+              </p>
               <p className="type-body font-bold text-ink">{aiReply}</p>
             </div>
           )}
@@ -556,7 +586,7 @@ export function ScreenAskCard({
 
           {(phase === "idle" || phase === "ai_error" || phase === "ai_done") && (
             <div className="space-y-3">
-              {llmAvailable && (
+              {llmAvailable ? (
                 <button
                   type="button"
                   onClick={() => setPhase("ai_preview")}
@@ -566,6 +596,10 @@ export function ScreenAskCard({
                   <Bot className="h-6 w-6 shrink-0" aria-hidden="true" />
                   <span>{MESSAGES.askAiBtn[lang]}</span>
                 </button>
+              ) : (
+                <p className="type-meta rounded-control border border-line bg-surface px-4 py-3 text-muted">
+                  {MESSAGES.aiUnavailableNote[lang]}
+                </p>
               )}
 
               {paired && teachRequest ? (

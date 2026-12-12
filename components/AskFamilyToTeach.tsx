@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, GraduationCap, Link2, Phone, Send, X } from "lucide-react";
 import { motion } from "framer-motion";
@@ -42,11 +42,16 @@ export function AskFamilyToTeach({
 }: AskFamilyToTeachProps) {
   const label = buttonLabel ?? MESSAGES.askFamilyToTeachBtn[lang];
   const [phase, setPhase] = useState<Phase>("offer");
+  const sendingRef = useRef(false);
   const [failureKind, setFailureKind] = useState<FailureKind>("network");
 
   async function handleSend() {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setPhase("sending");
-    const res = await sendAlert({ kind: "teach", requestText });
+    const res = await sendAlert({ kind: "teach", requestText }).finally(() => {
+      sendingRef.current = false;
+    });
     if (res.ok) {
       setPhase("sent");
       return;

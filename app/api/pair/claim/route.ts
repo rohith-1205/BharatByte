@@ -15,7 +15,7 @@ import { setElderCookie } from "@/lib/security/cookies";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
 import { hashKey, newKey, safeEqual } from "@/lib/security/keys";
-import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkSharedNetworkRateLimit } from "@/lib/security/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -38,11 +38,13 @@ export async function POST(request: Request) {
     return apiError("not_configured", "Family features need a database.", 503);
   }
 
-  const clientIp = getClientIp(request);
-  const rl = checkRateLimit(
-    `claim:${clientIp}`,
+  // Two-tier limit: per-device/anon primary cap (10/min) + 30-device aggregate IP cap (300/min).
+  const rl = checkSharedNetworkRateLimit(
+    request,
+    "claim",
     CLAIM_RATE_LIMIT,
-    RATE_WINDOW_MS
+    RATE_WINDOW_MS,
+    CLAIM_RATE_LIMIT * 30
   );
   if (!rl.allowed) {
     return apiError(

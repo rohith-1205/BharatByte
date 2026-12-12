@@ -11,7 +11,10 @@ import { redact } from "@/lib/redact";
 import { checkSafety } from "@/lib/safety";
 import { requireJson, requireSameOrigin } from "@/lib/security/guard";
 import { apiError, json } from "@/lib/security/http";
-import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import {
+  acquireInFlightSlot,
+  checkSharedNetworkRateLimit,
+} from "@/lib/security/rateLimit";
 import type { Lang } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -20,6 +23,7 @@ const SCREEN_ASK_TIMEOUT_MS = 8000;
 const SCREEN_ASK_MAX_TOKENS = 800; // Room for Tamil/Hindi JSON without cutting off mid-reply.
 const SCREEN_ASK_MAX_DISPLAY_CHARS = 320;
 const SCREEN_ASK_RATE_LIMIT = 8;
+const SCREEN_ASK_IP_AGGREGATE_LIMIT = 240; // ~30 devices on shared venue Wi-Fi
 const SCREEN_ASK_WINDOW_MS = 60_000;
 const SAFE_FALLBACK_REPLY = "I can't help with this one. Please ask your family.";
 
@@ -133,11 +137,13 @@ export async function POST(request: Request) {
   const jsonErr = requireJson(request);
   if (jsonErr) return jsonErr;
 
-  const ip = getClientIp(request);
-  const limit = checkRateLimit(
-    `screen-ask:${ip}`,
+  // Two-tier rate limit: per-device/session primary key + high aggregate per-IP cap (~30 venue devices).
+  const limit = checkSharedNetworkRateLimit(
+    request,
+    "screen-ask",
     SCREEN_ASK_RATE_LIMIT,
-    SCREEN_ASK_WINDOW_MS
+    SCREEN_ASK_WINDOW_MS,
+    SCREEN_ASK_IP_AGGREGATE_LIMIT
   );
   if (!limit.allowed) {
     return apiError(
@@ -182,6 +188,12 @@ export async function POST(request: Request) {
 
   if (!isLlmConfigured()) {
     return json({ error: "ai_unavailable" }, 501);
+  }
+
+  // Cap concurrent LLM work per function instance so bursts degrade gracefully without hanging.
+  const releaseSlot = acquireInFlightSlot("llm-expensive");
+  if (!releaseSlot) {
+    return apiError("rate_limited", "Busy, please try again.", 429);
   }
 
   const deadlineMs = Date.now() + SCREEN_ASK_TIMEOUT_MS;
@@ -301,5 +313,7 @@ export async function POST(request: Request) {
       { error: "ai_unavailable", message: "AI help is not available right now." },
       502
     );
+  } finally {
+    releaseSlot();
   }
 }

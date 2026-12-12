@@ -16,6 +16,7 @@ import { ScreenHelp } from "@/components/ScreenHelp";
 import { loadActiveGuide, saveActiveGuide } from "@/lib/activeGuide";
 import type { GuideV2 } from "@/lib/contracts/guide";
 import { getGuideById, setFamilyGuides } from "@/lib/guides";
+import { MESSAGES } from "@/lib/messages";
 import type { ScreenLine } from "@/lib/screen/screenLines";
 
 const ocrMocks = vi.hoisted(() => ({
@@ -456,22 +457,22 @@ describe("ScreenHelp Ask-about-screen UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
+    const warnings = await screen.findAllByText(
+      MESSAGES.paymentButtonWarning.en
+    );
+    expect(warnings.length).toBeGreaterThanOrEqual(1);
     expect(
-      await screen.findByText(
+      screen.queryByText(
         "Tap the green button at the bottom that says 'Pay ₹205'."
       )
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "This is a payment button. Check the amount first. Ask your family if you are not sure."
-      )
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
 
     const canvas = screen.getByLabelText(
       "Screenshot with sensitive numbers blacked out"
     );
     await waitFor(() => {
       expect(canvas).toHaveAttribute("data-has-ring", "true");
+      expect(canvas).toHaveAttribute("data-ring-tone", "amber");
     });
   });
 
@@ -521,9 +522,9 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(
-      await screen.findByText("Tap 'Enter' to add a location.")
-    ).toBeInTheDocument();
+    const replies = await screen.findAllByText("Tap 'Enter' to add a location.");
+    expect(replies.length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(MESSAGES.aiSuggestionLabel.en)).toBeInTheDocument();
   });
 
   it("when app lang is 'en' and elder asks a Tamil question, sends lang 'ta' and speaks reply in 'ta'", async () => {
@@ -860,9 +861,10 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     await screen.findByTestId("screen-ai-preview");
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    expect(
-      await screen.findByText("Tap 'Pay' at the bottom.")
-    ).toBeInTheDocument();
+    const payWarnings = await screen.findAllByText(
+      MESSAGES.paymentButtonWarning.en
+    );
+    expect(payWarnings.length).toBeGreaterThanOrEqual(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -962,15 +964,16 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     await screen.findByTestId("screen-ai-preview");
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    expect(
-      await screen.findByText("'Pay ₹205' பட்டனைத் தட்டுங்கள்")
-    ).toBeInTheDocument();
+    const taWarnings = await screen.findAllByText(
+      MESSAGES.paymentButtonWarning.ta
+    );
+    expect(taWarnings.length).toBeGreaterThanOrEqual(1);
 
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     const reqBody = JSON.parse(String(init.body)) as { lang: string };
     expect(reqBody.lang).toBe("ta");
     expect(speechMocks.speak).toHaveBeenCalledWith(
-      "'Pay ₹205' பட்டனைத் தட்டுங்கள்",
+      MESSAGES.paymentButtonWarning.ta,
       "ta"
     );
   });

@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -332,8 +332,10 @@ export function TeachTaskModal({
     setPlayingIdx(null);
   }
 
+    const savingRef = useRef(false);
   async function handleApprove() {
-    if (!canApprove || !compiledDraft) return;
+    if (!canApprove || !compiledDraft || savingRef.current) return;
+    savingRef.current = true;
     setFormError(null);
     setSaving(true);
 
@@ -352,9 +354,13 @@ export function TeachTaskModal({
       }),
     };
 
-    const res = editingGuide
-      ? await saveFamilyGuideVersion(editingGuide.id, finalGuide)
-      : await saveFamilyGuide(elder.id, finalGuide);
+    const res = await (
+      editingGuide
+        ? saveFamilyGuideVersion(editingGuide.id, finalGuide)
+        : saveFamilyGuide(elder.id, finalGuide)
+    ).finally(() => {
+      savingRef.current = false;
+    });
     setSaving(false);
 
     if (!res.ok) {

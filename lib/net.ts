@@ -1,8 +1,8 @@
 /**
  * Small network helper so slow networks never hang the app on stage.
  *  - fetchJson: same-origin fetch with an 8-second timeout that reads the JSON body.
- *  - Retry rules: GET retries once after 1 second. POST/DELETE never retry,
- *    EXCEPT POST /api/alerts (the server ignores duplicates within 60 seconds).
+ *  - Retry rules: ONLY idempotent GET/HEAD requests retry once after 1 second.
+ *    POST/PATCH/DELETE NEVER auto-retry; callers show a calm recovery message instead.
  *  - wakeDatabase: fire-and-forget GET /api/health so a sleeping database
  *    (e.g. Neon) starts waking before the user taps anything.
  */
@@ -42,14 +42,12 @@ export interface FetchJsonOptions {
 
 /**
  * Decides whether a request may be retried automatically.
- * GET is always safe to repeat. Of the writes, only POST /api/alerts is,
- * because the server treats a repeat within 60 seconds as the same alert.
+ * Only idempotent GET and HEAD requests may retry once; mutating requests
+ * (POST, PATCH, DELETE) never auto-retry so the UI shows a safe recovery choice.
  */
-export function canRetry(url: string, method = "GET"): boolean {
+export function canRetry(_url: string, method = "GET"): boolean {
   const upper = method.toUpperCase();
-  if (upper === "GET" || upper === "HEAD") return true;
-  const path = url.split("?")[0];
-  return upper === "POST" && path === "/api/alerts";
+  return upper === "GET" || upper === "HEAD";
 }
 
 function wait(ms: number): Promise<void> {
