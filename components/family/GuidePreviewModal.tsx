@@ -143,7 +143,7 @@ export function GuidePreviewModal({
 
           <div className="space-y-4 rounded-card border border-primary/15 bg-surface p-5 shadow-soft lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full bg-accent px-4 py-1 text-[16px] font-bold text-ink">
+              <span className="rounded-full bg-primary-soft px-4 py-1 text-[16px] font-bold text-primary">
                 Step {stepIndex + 1} of {steps.length}
               </span>
               <span className="text-[16px] font-bold text-primary">

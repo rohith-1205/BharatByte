@@ -327,7 +327,7 @@ export function ElderHome({
           {!isListening && editingHeard && (
             <form
               onSubmit={handleEditSubmit}
-              className="space-y-3 rounded-control border border-accent/30 bg-accent/10 p-4"
+              className="space-y-3 rounded-control border border-primary/20 bg-primary-soft/60 p-4"
             >
               <label htmlFor="elder-caption-edit" className="sr-only">
                 Edit heard text
@@ -357,7 +357,7 @@ export function ElderHome({
           )}
 
           {!isListening && !editingHeard && pendingConfirm && (
-            <div className="space-y-3 rounded-control border border-accent/30 bg-accent/10 p-4">
+            <div className="space-y-3 rounded-control border border-primary/20 bg-primary-soft/60 p-4">
               <p className="type-body font-bold text-ink">
                 {formatDidYouSay(lang, pendingConfirm.text)}
               </p>
@@ -392,7 +392,7 @@ export function ElderHome({
             !pendingConfirm &&
             !listenNotice &&
             lastHeardText && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-accent/30 bg-accent/10 px-4 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-primary/20 bg-primary-soft/60 px-4 py-2">
                 <p className="type-body font-bold text-ink">
                   {MESSAGES.heardPrefix[lang]} {lastHeardText}
                 </p>
@@ -449,7 +449,7 @@ export function ElderHome({
         <Card as="section" aria-label="Conversation" tone="guide" className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
             <IconTile icon={inGuide ? ListChecks : MessageCircle} tone="guide" />
-            <Badge tone={inGuide ? "accent" : "primary"}>{progressLabel}</Badge>
+            <Badge tone="primary">{progressLabel}</Badge>
             {voiceGuidanceActive && inGuide && (
               <Badge tone="success">{MESSAGES.voiceSessionActiveBadge[lang]}</Badge>
             )}

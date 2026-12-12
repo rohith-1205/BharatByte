@@ -1,45 +1,45 @@
 @import "tailwindcss";
 
 /*
- * BharatByte design tokens (Tailwind CSS v4 @theme). Warm off-white page, white cards
- * with a hairline border and one soft shadow, a deep indigo header band, and colour that
- * means something: indigo = guides/steps, teal = family, saffron = mic and screen help,
- * amber = help/caution, red = scam/safety (see components/ui/tones.ts).
- * Also: the 1.25x "Larger text" scale, elder/family type sizes, focus ring and reduced motion.
+ * BharatByte design tokens ("Kolam & marigold", Tailwind CSS v4 @theme).
+ * Kolam cream page (#FBF3E3), warm paper cards (#FFFDF8), deep indigo ink (#1C2260),
+ * marigold (#F2A12E, reserved for mic + tap-target ring), peacock (#0D7A6C, family),
+ * turmeric (#C77A00, caution/payment), kumkum (#B3261E, scam safety only).
+ * Also: Fraunces / Noto Serif display font, 1.25x "Larger text" scale, focus ring, reduced motion.
  */
 @theme {
   /* Neutrals */
-  --color-page: #F8F7F4;
-  --color-surface: #FFFFFF;
-  --color-line: #E7E4DC;
-  --color-ink: #1F2333;
-  --color-muted: #5B6070;
+  --color-page: #FBF3E3;
+  --color-surface: #FFFDF8;
+  --color-line: #EADCC2;
+  --color-ink: #1B1D2E;
+  --color-muted: #5C5A6E;
 
   /* Brand */
-  --color-primary: #2B3A8F;
-  --color-primary-hover: #22307A;
-  --color-primary-soft: #EEF0F8;
-  --color-primary-deep: #24306F; /* lower edge of the header band */
-  --color-accent: #F28C28;
-  --color-accent-hover: #E07B17;
-  --color-accent-ink: #9A4A00; /* saffron for icons/text on light tints (AA) */
+  --color-primary: #1C2260;
+  --color-primary-hover: #151A4D;
+  --color-primary-soft: #ECEBF6;
+  --color-primary-deep: #141A4C;
+  --color-accent: #F2A12E;
+  --color-accent-hover: #E08E17;
+  --color-accent-ink: #8A5300; /* marigold ink for borders/accents where AA applies */
 
-  /* Status (ink variants keep text at WCAG AA on white and on the soft fills) */
-  --color-success: #0E8F7E;
-  --color-success-ink: #0A6B5F;
-  --color-success-strong: #0B7D6E; /* filled teal buttons: white text stays AA */
-  --color-success-soft: #E7F4F1;
-  --color-warning: #B26A00;
-  --color-warning-ink: #7F4C00;
-  --color-warning-soft: #FFF5E6;
-  --color-danger: #C2362F;
-  --color-danger-ink: #9B2A24;
-  --color-danger-soft: #FBEDEC;
+  /* Status (ink variants keep text at WCAG AA/AAA on warm paper and soft fills) */
+  --color-success: #0D7A6C;
+  --color-success-ink: #0A6156;
+  --color-success-strong: #0D7A6C; /* filled peacock buttons: white text stays AA (5.2:1) */
+  --color-success-soft: #DDF0EB;
+  --color-warning: #C77A00;
+  --color-warning-ink: #6E4300;
+  --color-warning-soft: #FDEBC4;
+  --color-danger: #B3261E;
+  --color-danger-ink: #9C2019;
+  --color-danger-soft: #FBE5E1;
 
   /* Shape */
-  --radius-card: 12px;
-  --radius-control: 10px;
-  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 16px rgba(16, 24, 40, 0.06);
+  --radius-card: 20px;
+  --radius-control: 16px;
+  --shadow-soft: 0 10px 26px rgba(28, 34, 96, 0.08);
 
   /* Motion: one curve, two durations */
   --ease-calm: cubic-bezier(0.2, 0, 0, 1);
@@ -49,6 +49,7 @@
   --font-latin: "Plus Jakarta Sans";
   --font-tamil: "Noto Sans Tamil";
   --font-devanagari: "Noto Sans Devanagari";
+  --font-display: "Fraunces", "Noto Serif Tamil", "Noto Serif Devanagari", serif;
   --text-scale: 1;
 }
 
@@ -81,10 +82,24 @@ body {
   font-weight: 600;
 }
 
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+:lang(ta),
+:lang(hi) {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
 .type-instruction {
   font-size: calc(26px * var(--text-scale));
-  line-height: 1.4;
+  line-height: 1.45;
   font-weight: 700;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
 }
 
 .type-body {
@@ -136,14 +151,30 @@ textarea:focus-visible,
   outline-color: #FFFFFF;
 }
 
+/* Indigo surface dot texture (only gradient permitted in the design system) */
+.bb-kolam-dots {
+  background-image: radial-gradient(
+    rgba(251, 243, 227, 0.1) 1.25px,
+    transparent 1.25px
+  );
+  background-size: 20px 20px;
+}
+
+/* Elder interactive elements: avoid double-tap zoom delay */
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 /* Mic halo: one gentle, slow pulse while listening only (off for reduced motion) */
 @keyframes bb-halo {
   0%,
   100% {
-    box-shadow: 0 0 0 8px rgba(242, 140, 40, 0.22);
+    box-shadow: 0 0 0 8px rgba(242, 161, 46, 0.24);
   }
   50% {
-    box-shadow: 0 0 0 14px rgba(242, 140, 40, 0.1);
+    box-shadow: 0 0 0 14px rgba(242, 161, 46, 0.12);
   }
 }
 

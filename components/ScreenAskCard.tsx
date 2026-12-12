@@ -418,9 +418,9 @@ export function ScreenAskCard({
   return (
     <section
       aria-label={MESSAGES.askAboutScreenTitle[lang]}
-      className="space-y-4 rounded-card border border-line border-l-4 border-l-accent bg-surface p-4 shadow-soft sm:p-5"
+      className="space-y-4 rounded-card border border-line border-l-4 border-l-primary bg-surface p-4 shadow-soft sm:p-5"
     >
-      {/* Saffron = screen help: tile + title, then a one-line prompt */}
+      {/* Screen help: tile + title, then a one-line prompt */}
       <div className="space-y-2">
         <div className="flex items-center gap-3">
           <IconTile icon={ScanSearch} tone="screen" />

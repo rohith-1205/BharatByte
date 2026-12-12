@@ -97,8 +97,8 @@ describe("Section A acceptance checks", () => {
     expect(m.short_name).toBe("BharatByte");
     expect(m.start_url).toBe("/");
     expect(m.display).toBe("standalone");
-    expect(m.theme_color).toBe("#2B3A8F");
-    expect(m.background_color).toBe("#FFF8EE");
+    expect(m.theme_color).toBe("#1C2260");
+    expect(m.background_color).toBe("#FBF3E3");
 
     expect(m.icons).toEqual(
       expect.arrayContaining([

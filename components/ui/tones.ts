@@ -8,7 +8,7 @@ export type Tone = "guide" | "family" | "screen" | "caution" | "safety";
 export const TONE_BORDER: Record<Tone, string> = {
   guide: "border-l-4 border-l-primary",
   family: "border-l-4 border-l-success",
-  screen: "border-l-4 border-l-accent",
+  screen: "border-l-4 border-l-primary",
   caution: "border-l-4 border-l-warning",
   safety: "border-l-4 border-l-danger",
 };
@@ -17,7 +17,7 @@ export const TONE_BORDER: Record<Tone, string> = {
 export const TONE_TILE: Record<Tone, string> = {
   guide: "bg-primary/10 text-primary",
   family: "bg-success/10 text-success-ink",
-  screen: "bg-accent/10 text-accent-ink",
+  screen: "bg-primary/10 text-primary",
   caution: "bg-warning/10 text-warning-ink",
   safety: "bg-danger/10 text-danger-ink",
 };

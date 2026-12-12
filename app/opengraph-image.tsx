@@ -18,7 +18,7 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#FFF8EE",
+          backgroundColor: "#FBF3E3",
           padding: "56px 64px",
           fontFamily: "sans-serif",
         }}
@@ -35,7 +35,7 @@ export default function OpenGraphImage() {
               width: "64px",
               height: "64px",
               borderRadius: "18px",
-              backgroundColor: "#2B3A8F",
+              backgroundColor: "#1C2260",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -46,7 +46,7 @@ export default function OpenGraphImage() {
                 width: "22px",
                 height: "22px",
                 borderRadius: "9999px",
-                backgroundColor: "#F28C28",
+                backgroundColor: "#F2A12E",
               }}
             />
           </div>
@@ -54,7 +54,7 @@ export default function OpenGraphImage() {
             style={{
               fontSize: "38px",
               fontWeight: 800,
-              color: "#2B3A8F",
+              color: "#1C2260",
             }}
           >
             BharatByte
@@ -67,7 +67,7 @@ export default function OpenGraphImage() {
               fontSize: "54px",
               fontWeight: 800,
               lineHeight: 1.15,
-              color: "#2B3A8F",
+              color: "#1C2260",
             }}
           >
             When an app confuses your parents, BharatByte talks them through
@@ -77,7 +77,7 @@ export default function OpenGraphImage() {
             style={{
               fontSize: "28px",
               fontWeight: 600,
-              color: "#1A1F36",
+              color: "#1B1D2E",
             }}
           >
             Voice-first step-by-step guidance in Tamil, Hindi & English with
@@ -98,13 +98,13 @@ export default function OpenGraphImage() {
                 <div
                   key={chip}
                   style={{
-                    backgroundColor: "#FFFFFF",
-                    border: "2px solid #E5DAC5",
+                    backgroundColor: "#FFFDF8",
+                    border: "2px solid #EADCC2",
                     borderRadius: "9999px",
                     padding: "10px 24px",
                     fontSize: "22px",
                     fontWeight: 700,
-                    color: "#2B3A8F",
+                    color: "#1C2260",
                   }}
                 >
                   {chip}
@@ -117,7 +117,7 @@ export default function OpenGraphImage() {
               height: "8px",
               width: "100%",
               borderRadius: "9999px",
-              background: "linear-gradient(90deg, #F28C28 0%, #0E9F8E 100%)",
+              backgroundColor: "#1C2260",
             }}
           />
         </div>

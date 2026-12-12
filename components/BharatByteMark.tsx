@@ -12,9 +12,11 @@ interface BharatByteMarkProps {
 }
 
 export function BharatByteMark({ className = "h-8 w-8", variant = "default" }: BharatByteMarkProps) {
-  const bubble = variant === "light" ? "#FFFFFF" : "#2B3A8F";
+  const bubble = variant === "light" ? "#FFFFFF" : "#1C2260";
   return (
     <svg
+      width={36}
+      height={36}
       viewBox="0 0 36 36"
       fill="none"
       aria-hidden="true"
@@ -31,8 +33,8 @@ export function BharatByteMark({ className = "h-8 w-8", variant = "default" }: B
         strokeWidth="2.4"
         strokeLinecap="round"
       />
-      {/* Warm saffron beacon dot */}
-      <circle cx="18" cy="15.8" r="3.6" fill="#F28C28" />
+      {/* Warm marigold beacon dot */}
+      <circle cx="18" cy="15.8" r="3.6" fill="#F2A12E" />
     </svg>
   );
 }

@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Voice-first step-by-step phone help for India's elders with on-device screen reading.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FFF8EE",
-    theme_color: "#2B3A8F",
+    background_color: "#FBF3E3",
+    theme_color: "#1C2260",
     icons: [
       {
         src: "/icons/icon-192.png",

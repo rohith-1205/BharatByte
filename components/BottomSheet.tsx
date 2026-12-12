@@ -241,7 +241,7 @@ export function BottomSheet({
               <span
                 className={`type-chip rounded-full px-3 py-0.5 font-bold ${isSafety
                   ? "bg-white text-danger-ink"
-                  : "bg-accent text-ink"
+                  : "bg-primary-soft text-primary"
                   }`}
               >
                 {progressLabel}

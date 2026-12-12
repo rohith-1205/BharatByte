@@ -1,9 +1,8 @@
 /**
  * Root App Router layout for BharatByte.
- * Self-hosts Plus Jakarta Sans, Noto Sans Tamil, and Noto Sans Devanagari via @fontsource
- * so builds work cleanly offline / inside Docker with zero Google Fonts network dependency,
- * sets SEO & Open Graph metadata with metadataBase, and uses the warm off-white page colour.
- * Also renders the calm OfflineBanner on every page while the browser is offline.
+ * Self-hosts Plus Jakarta Sans, Noto Sans Tamil, and Noto Sans Devanagari plus weight-700
+ * Fraunces, Noto Serif Tamil, and Noto Serif Devanagari via @fontsource so builds work offline
+ * with zero network font requests, sets viewport-fit=cover, and renders the calm OfflineBanner.
  */
 import type { Metadata, Viewport } from "next";
 import "@fontsource/plus-jakarta-sans/400.css";
@@ -15,6 +14,9 @@ import "@fontsource/noto-sans-tamil/700.css";
 import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/500.css";
 import "@fontsource/noto-sans-devanagari/700.css";
+import "@fontsource/fraunces/700.css";
+import "@fontsource/noto-serif-tamil/700.css";
+import "@fontsource/noto-serif-devanagari/700.css";
 import "./globals.css";
 import { OfflineBanner } from "@/components/OfflineBanner";
 
@@ -22,7 +24,8 @@ const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
 
 export const viewport: Viewport = {
-  themeColor: "#2B3A8F",
+  themeColor: "#1C2260",
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -64,7 +67,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-page antialiased">
+      <body className="min-h-dvh bg-page text-ink antialiased">
         <OfflineBanner />
         {children}
       </body>

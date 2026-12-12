@@ -22,7 +22,8 @@ const TONES: Record<BadgeTone, string> = {
   success: "border-success/30 bg-success-soft text-success-ink",
   warning: "border-warning/30 bg-warning-soft text-warning-ink",
   danger: "border-danger/30 bg-danger-soft text-danger-ink",
-  accent: "border-accent bg-accent text-ink",
+  // Badges never use marigold (reserved for mic + tap ring); step badges use primary ink.
+  accent: "border-primary/25 bg-primary-soft text-primary",
   band: "border-white/25 bg-white/10 text-white",
   bandFamily: "border-white/20 bg-success-strong text-white",
 };

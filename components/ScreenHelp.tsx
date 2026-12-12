@@ -55,10 +55,10 @@ import { speak } from "@/lib/speech";
 import { stopAllAudio } from "@/lib/stopAll";
 import type { Guide, Lang } from "@/lib/types";
 
-// Canvas colours for the signature ring (canvas cannot read CSS tokens): saffron tap vs amber caution.
-const RING_SAFFRON = "#F28C28";
-const RING_AMBER = "#D97706";
-const RING_OUTLINE = "#1F2333";
+// Canvas colours for the target ring (canvas cannot read CSS tokens): marigold tap vs turmeric payment caution.
+const RING_SAFFRON = "#F2A12E";
+const RING_AMBER = "#C77A00";
+const RING_OUTLINE = "#1B1D2E";
 
 export interface ScreenHelpProps {
   imageBlob: Blob;
@@ -146,7 +146,7 @@ function drawTargetHighlight(
   const ringFill =
     tone === "amber"
       ? "rgba(217, 119, 6, 0.16)"
-      : "rgba(242, 140, 40, 0.14)";
+      : "rgba(242, 161, 46, 0.14)";
 
   const rx = Math.max(4, box.x - pad);
   const ry = Math.max(4, box.y - pad);
@@ -740,7 +740,7 @@ export function ScreenHelp({
       className="mx-auto w-full max-w-[560px] space-y-4 rounded-card border border-line bg-surface p-4 text-ink shadow-soft sm:p-6"
     >
       {/* Sticky indigo header strip: white title + Close, then the privacy and step pills */}
-      <div className="bb-band sticky top-0 z-20 -mx-4 -mt-4 space-y-2 rounded-t-card bg-gradient-to-b from-primary to-primary-deep px-4 py-3 text-white sm:-mx-6 sm:-mt-6 sm:px-6">
+      <div className="bb-band bb-kolam-dots sticky top-0 z-20 -mx-4 -mt-4 space-y-2 rounded-t-card bg-primary px-4 py-3 text-white sm:-mx-6 sm:-mt-6 sm:px-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="min-w-0 text-[calc(22px*var(--text-scale))] font-semibold leading-tight text-white">
             {MESSAGES.screenHelpTitle[lang]}
@@ -762,7 +762,7 @@ export function ScreenHelp({
           </Badge>
           {activeGuide && phase === "ready" && (
             <>
-              <Badge tone="accent">
+              <Badge tone="band">
                 {formatStepOf(lang, syncedStepIndex + 1, activeGuide.steps.length)}
               </Badge>
               <Badge tone="band">

@@ -84,8 +84,8 @@ export function PairingScreen({
         margin: 2,
         width: 260,
         color: {
-          dark: "#2B3A8F",
-          light: "#FFFFFF",
+          dark: "#1C2260",
+          light: "#FFFDF8",
         },
       });
       setQrSvgDataUrl(`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`);

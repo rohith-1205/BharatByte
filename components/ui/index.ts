@@ -15,3 +15,4 @@ export { IconTile } from "@/components/ui/IconTile";
 export { SectionTitle } from "@/components/ui/SectionTitle";
 export { TONE_BORDER, TONE_TILE, type Tone } from "@/components/ui/tones";
 export { HeaderBand } from "@/components/ui/HeaderBand";
+export { Kolam } from "@/components/ui/Kolam";
