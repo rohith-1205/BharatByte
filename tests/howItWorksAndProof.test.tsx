@@ -164,10 +164,12 @@ describe("/how-it-works page, status panel, offline check, and build-stats.json"
 
     render(<HowItWorksContent initialStats={sampleStats} />);
 
-    expect(await screen.findByTestId("status-voice")).toHaveTextContent("Sarvam ok");
-    expect(screen.getByTestId("status-ai")).toHaveTextContent("on");
-    expect(screen.getByTestId("status-db")).toHaveTextContent("ok (14 ms)");
-    expect(screen.getByTestId("status-offline")).toHaveTextContent("ready");
+    await waitFor(() => {
+      expect(screen.getByTestId("status-voice")).toHaveTextContent("Sarvam ok");
+      expect(screen.getByTestId("status-ai")).toHaveTextContent("on");
+      expect(screen.getByTestId("status-db")).toHaveTextContent("ok (14 ms)");
+      expect(screen.getByTestId("status-offline")).toHaveTextContent("ready");
+    });
 
     expect(
       screen.getByText(
@@ -204,12 +206,14 @@ describe("/how-it-works page, status panel, offline check, and build-stats.json"
 
     render(<HowItWorksContent initialStats={sampleStats} />);
 
-    expect(await screen.findByTestId("status-voice")).toHaveTextContent("basic voice");
-    expect(screen.getByTestId("status-ai")).toHaveTextContent("off");
-    expect(screen.getByTestId("status-db")).toHaveTextContent("off (no key)");
-    expect(screen.getByTestId("status-offline")).toHaveTextContent(
-      "not cached yet — open once online"
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("status-voice")).toHaveTextContent("basic voice");
+      expect(screen.getByTestId("status-ai")).toHaveTextContent("off");
+      expect(screen.getByTestId("status-db")).toHaveTextContent("off (no key)");
+      expect(screen.getByTestId("status-offline")).toHaveTextContent(
+        "not cached yet — open once online"
+      );
+    });
   });
 
   it("Server page app/how-it-works reads public/build-stats.json directly", async () => {
