@@ -1,7 +1,7 @@
 {
   "app_id": "swiggy",
   "guide_id": "swiggy_change_address",
-  "guide_version": "1.1",
+  "guide_version": "1.2",
   "title": {
     "en": "Change Swiggy Delivery Address",
     "ta": "Swiggy டெலிவரி முகவரியை மாற்றுவது எப்படி",
@@ -78,23 +78,22 @@
     {
       "step_id": "step_03",
       "screen": "address_form",
-      "target": "house_input",
-      "target_words": ["House"],
+      "target": "confirm_location_btn",
+      "target_words": ["Confirm & proceed", "Confirm proceed"],
       "instruction_text": {
-        "en": "Type your house or flat number in the first box, then your area. Tell me when it's done, or tell me what you see.",
-        "ta": "முதல் பெட்டியில் உங்கள் வீடு அல்லது பிளாட் எண்ணை எழுதி, பிறகு உங்கள் பகுதியை எழுதுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
-        "hi": "पहले बॉक्स में अपना मकान या फ्लैट नंबर लिखें, फिर अपना इलाका लिखें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+        "en": "Check the green pin is on your house. Then tap the green 'Confirm & proceed' button at the bottom. Tell me when it's done, or tell me what you see.",
+        "ta": "பச்சை பின் உங்கள் வீட்டின் மீது இருக்கிறதா என்று பாருங்கள். பிறகு கீழே உள்ள பச்சை 'Confirm & proceed' பட்டனைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "देख लें कि हरा पिन आपके घर पर है। फिर नीचे हरे 'Confirm & proceed' बटन पर टैप करें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
       },
       "simple_text": {
-        "en": "Type your house number first, then your area.",
-        "ta": "முதலில் வீட்டு எண்ணையும், பிறகு பகுதியையும் எழுதுங்கள்.",
-        "hi": "पहले मकान नंबर, फिर अपना इलाका लिखें।"
+        "en": "Tap the green button at the bottom.",
+        "ta": "கீழே உள்ள பச்சை பட்டனைத் தட்டுங்கள்.",
+        "hi": "नीचे हरा बटन दबाएँ।"
       },
       "expected_screen_keywords": [
-        "House",
-        "Flat",
-        "Area",
-        "Save address"
+        "Search an area or address",
+        "Confirm & proceed",
+        "away from your current location"
       ],
       "completion_signal": "user_says_done",
       "next_step": "step_04"
@@ -103,23 +102,23 @@
       "step_id": "step_04",
       "screen": "address_form",
       "target": "save_address_btn",
-      "target_words": ["Save address"],
+      "target_words": [],
       "instruction_text": {
-        "en": "Tap 'Save address' at the bottom. Tell me when it's done, or tell me what you see.",
-        "ta": "கீழே உள்ள 'Save address' ஐ அழுத்துங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
-        "hi": "नीचे 'Save address' दबाएँ। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+        "en": "Tap 'House'. Fill 'House / Flat number' and 'Floor'. Then scroll down and tap the green button at the bottom. Tell me when it's done, or tell me what you see.",
+        "ta": "'House' என்பதைத் தட்டுங்கள். 'House / Flat number' மற்றும் 'Floor' ஆகியவற்றை நிரப்புங்கள். பிறகு கீழே நகர்த்தி பச்சை பட்டனைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "'House' पर टैप करें। 'House / Flat number' और 'Floor' भरें। फिर नीचे खिसकाकर हरा बटन दबाएँ। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
       },
       "simple_text": {
-        "en": "Tap 'Save address' at the bottom.",
-        "ta": "கீழே உள்ள 'Save address' ஐ அழுத்துங்கள்.",
-        "hi": "नीचे 'Save address' दबाएँ।"
+        "en": "Fill your house number and floor, then tap the green button at the bottom.",
+        "ta": "வீட்டு எண் மற்றும் மாடியை நிரப்பி, கீழே உள்ள பச்சை பட்டனைத் தட்டுங்கள்.",
+        "hi": "मकान नंबर और मंज़िल भरें, फिर नीचे हरा बटन दबाएँ।"
       },
       "expected_screen_keywords": [
-        "Save address",
-        "House",
-        "Area",
-        "Home",
-        "Work"
+        "Location Details",
+        "House / Flat number",
+        "Floor",
+        "Receiver Details",
+        "Save address as"
       ],
       "completion_signal": "user_says_done",
       "next_step": null

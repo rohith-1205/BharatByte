@@ -1,7 +1,7 @@
 {
   "app_id": "whatsapp",
   "guide_id": "whatsapp_video_call",
-  "guide_version": "1.1",
+  "guide_version": "1.2",
   "title": {
     "en": "Make a WhatsApp Video Call",
     "ta": "WhatsApp வீடியோ கால் செய்வது எப்படி",
@@ -36,10 +36,10 @@
       },
       "expected_screen_keywords": [
         "Chats",
-        "Calls",
         "Updates",
         "Communities",
-        "Search"
+        "Calls",
+        "Ask Meta AI or Search"
       ],
       "completion_signal": "user_says_done",
       "next_step": "step_02"

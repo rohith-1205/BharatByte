@@ -1,7 +1,7 @@
 {
   "app_id": "uber",
   "guide_id": "uber_book_ride",
-  "guide_version": "1.1",
+  "guide_version": "1.2",
   "title": {
     "en": "Book an Uber Ride",
     "ta": "Uber வண்டி புக் செய்வது எப்படி",
@@ -82,21 +82,23 @@
       "step_id": "step_03",
       "screen": "uber_rides",
       "target": "ride_auto",
-      "target_words": ["Uber Auto"],
+      "target_words": ["Auto"],
       "instruction_text": {
-        "en": "Choose a ride, for example 'Uber Auto'. Tell me when it's done, or tell me what you see.",
-        "ta": "ஒரு வண்டியைத் தேர்ந்தெடுக்கவும், உதாரணமாக 'Uber Auto'. முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
-        "hi": "कोई सवारी चुनें, जैसे 'Uber Auto'। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+        "en": "Tap 'Auto' in the list. Then tap the big 'Choose…' button at the bottom. Tell me when it's done, or tell me what you see.",
+        "ta": "பட்டியலில் 'Auto' என்பதைத் தட்டுங்கள். பிறகு கீழே உள்ள பெரிய 'Choose…' பட்டனைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "लिस्ट में 'Auto' पर टैप करें। फिर नीचे बड़े 'Choose…' बटन पर टैप करें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
       },
       "simple_text": {
-        "en": "Tap 'Uber Auto' to select your ride.",
-        "ta": "'Uber Auto' என்பதைத் தட்டி வண்டியைத் தேர்ந்தெடுக்கவும்.",
-        "hi": "सवारी चुनने के लिए 'Uber Auto' दबाएँ।"
+        "en": "Tap 'Auto', then the big button at the bottom.",
+        "ta": "'Auto' தட்டி, பிறகு கீழே உள்ள பெரிய பட்டனைத் தட்டுங்கள்.",
+        "hi": "'Auto' दबाएँ, फिर नीचे बड़ा बटन दबाएँ।"
       },
       "expected_screen_keywords": [
-        "Uber Auto",
-        "Uber Go",
-        "Choose a ride"
+        "Economy",
+        "Auto",
+        "Bike Saver",
+        "Go Priority",
+        "No bargaining"
       ],
       "completion_signal": "user_says_done",
       "next_step": "step_04"
@@ -105,22 +107,21 @@
       "step_id": "step_04",
       "screen": "uber_rides",
       "target": "confirm_btn",
-      "target_words": ["Confirm"],
+      "target_words": ["Confirm pickup"],
       "instruction_text": {
-        "en": "Tap 'Confirm' at the bottom to book your ride. Tell me when it's done, or tell me what you see.",
-        "ta": "புக் செய்ய கீழே உள்ள 'Confirm' என்பதைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
-        "hi": "राइड बुक करने के लिए नीचे 'Confirm' दबाएँ। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
+        "en": "Check the pickup place. Then tap 'Confirm pickup' at the bottom. Tell me when it's done, or tell me what you see.",
+        "ta": "பிக்கப் இடத்தைச் சரிபார்க்கவும். பிறகு கீழே உள்ள 'Confirm pickup' என்பதைத் தட்டுங்கள். முடிந்ததும் சொல்லுங்கள், அல்லது திரையில் என்ன தெரிகிறது என்று சொல்லுங்கள்.",
+        "hi": "पिकअप की जगह जांच लें। फिर नीचे 'Confirm pickup' पर टैप करें। हो जाए तो बताएँ, या स्क्रीन पर क्या दिख रहा है बताएँ।"
       },
       "simple_text": {
-        "en": "Tap 'Confirm' at the bottom.",
-        "ta": "கீழே உள்ள 'Confirm' ஐத் தட்டுங்கள்.",
-        "hi": "नीचे 'Confirm' दबाएँ।"
+        "en": "Tap 'Confirm pickup' at the bottom.",
+        "ta": "கீழே உள்ள 'Confirm pickup' ஐத் தட்டுங்கள்.",
+        "hi": "नीचे 'Confirm pickup' दबाएँ।"
       },
       "expected_screen_keywords": [
-        "Confirm",
-        "Uber Auto",
-        "Cash",
-        "Pickup"
+        "Confirm pickup spot",
+        "Drag map to move pin",
+        "Confirm pickup"
       ],
       "completion_signal": "user_says_done",
       "next_step": null

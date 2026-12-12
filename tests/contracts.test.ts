@@ -65,10 +65,12 @@ describe("Shared contracts", () => {
       expect(parsed.languages).toEqual(["en", "ta", "hi"]);
 
       for (const step of parsed.steps) {
-        const isDynamicOrIconStep =
-          parsed.guide_id === "whatsapp_video_call" &&
-          (step.step_id === "step_01" || step.step_id === "step_02");
-        if (step.target !== null && !isDynamicOrIconStep) {
+        const isDynamicOrUnverifiedStep =
+          (parsed.guide_id === "whatsapp_video_call" &&
+            (step.step_id === "step_01" || step.step_id === "step_02")) ||
+          (parsed.guide_id === "swiggy_change_address" &&
+            step.step_id === "step_04");
+        if (step.target !== null && !isDynamicOrUnverifiedStep) {
           expect(step.target_words.length).toBeGreaterThanOrEqual(1);
         } else {
           expect(step.target_words).toEqual([]);

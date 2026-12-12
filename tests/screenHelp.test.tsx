@@ -267,13 +267,18 @@ describe("ScreenHelp", () => {
   it("never skips two steps forward or jumps backwards from a screenshot", async () => {
     const onStepSynced = vi.fn();
 
-    // At step 1 (index 0), OCR has Step 3 keywords/button (Save address) -> must NOT jump to step 3!
+    // At step 1 (index 0), OCR has Step 3 map keywords/button (Confirm & proceed) -> must NOT jump to step 3!
     ocrMocks.readScreenshot.mockResolvedValueOnce({
       ms: 300,
       words: [
-        { text: "House", confidence: 92, box: { x: 24, y: 120, width: 70, height: 26 } },
-        { text: "Flat", confidence: 91, box: { x: 110, y: 120, width: 60, height: 26 } },
-        { text: "Area", confidence: 90, box: { x: 24, y: 200, width: 60, height: 26 } },
+        { text: "Search", confidence: 92, box: { x: 24, y: 120, width: 65, height: 26 } },
+        { text: "an", confidence: 92, box: { x: 94, y: 120, width: 25, height: 26 } },
+        { text: "area", confidence: 92, box: { x: 124, y: 120, width: 45, height: 26 } },
+        { text: "or", confidence: 92, box: { x: 174, y: 120, width: 25, height: 26 } },
+        { text: "address", confidence: 92, box: { x: 204, y: 120, width: 80, height: 26 } },
+        { text: "Confirm", confidence: 93, box: { x: 40, y: 650, width: 80, height: 30 } },
+        { text: "&", confidence: 91, box: { x: 125, y: 650, width: 20, height: 30 } },
+        { text: "proceed", confidence: 93, box: { x: 150, y: 650, width: 80, height: 30 } },
       ],
     });
 

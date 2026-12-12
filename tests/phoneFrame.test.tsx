@@ -5,6 +5,8 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { PhoneFrame } from "@/components/PhoneFrame";
+import { AddressForm } from "@/components/screens/AddressForm";
+import { UberRides } from "@/components/screens/UberRides";
 import type { ScreenName } from "@/lib/types";
 
 function InteractivePhoneHarness({
@@ -22,7 +24,7 @@ function InteractivePhoneHarness({
     wa_permission: "allow_btn",
     uber_home: "where_to",
     uber_search: "destination_result",
-    uber_rides: "confirm_btn",
+    uber_rides: "ride_auto",
   };
 
   return (
@@ -86,10 +88,104 @@ describe("PhoneFrame", () => {
     fireEvent.click(document.getElementById("where_to")!);
     fireEvent.click(document.getElementById("destination_result")!);
     fireEvent.click(document.getElementById("ride_auto")!);
+    fireEvent.click(screen.getByRole("button", { name: /Choose Auto/i }));
     fireEvent.click(document.getElementById("confirm_btn")!);
 
     expect(
       await screen.findByRole("heading", { name: "Ride confirmed" })
     ).toBeInTheDocument();
+  });
+
+  it("Swiggy AddressForm: map stage shows confirm_location_btn and hides the form; tapping 'Confirm & proceed' shows the form", () => {
+    render(
+      <AddressForm
+        highlightTarget="confirm_location_btn"
+        onSaveAddress={() => {}}
+        onBack={() => {}}
+      />
+    );
+
+    expect(document.getElementById("confirm_location_btn")).toBeInTheDocument();
+    expect(screen.getByText("Search an area or address")).toBeInTheDocument();
+    expect(document.getElementById("house_input")).toBeNull();
+    expect(document.getElementById("save_address_btn")).toBeNull();
+
+    fireEvent.click(document.getElementById("confirm_location_btn")!);
+
+    expect(document.getElementById("confirm_location_btn")).toBeNull();
+    expect(screen.getByLabelText("House / Flat no.")).toHaveAttribute(
+      "id",
+      "house_input"
+    );
+    expect(document.getElementById("save_address_btn")).toBeInTheDocument();
+  });
+
+  it("Uber UberRides: tapping Auto selects it and the ride list stays visible", () => {
+    render(
+      <UberRides
+        highlightTarget="ride_auto"
+        onConfirmRide={() => {}}
+        onBack={() => {}}
+      />
+    );
+
+    const bikeBtn = screen.getByRole("button", { name: /Bike Saver/i });
+    fireEvent.click(bikeBtn);
+    expect(bikeBtn).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: /Choose Bike Saver/i })
+    ).toBeInTheDocument();
+
+    const autoBtn = document.getElementById("ride_auto")!;
+    fireEvent.click(autoBtn);
+    expect(autoBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Choose a ride" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Choose Auto/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Confirm pickup spot" })).toBeNull();
+  });
+
+  it("Uber UberRides: tapping Choose opens the pickup stage; setting highlightTarget to 'confirm_btn' also shows the pickup stage", () => {
+    const { rerender } = render(
+      <UberRides
+        highlightTarget="ride_auto"
+        onConfirmRide={() => {}}
+        onBack={() => {}}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Choose Auto/i }));
+    expect(
+      screen.getByRole("heading", { name: "Confirm pickup spot" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Drag map to move pin")).toBeInTheDocument();
+    expect(document.getElementById("confirm_btn")).toHaveTextContent(
+      "Confirm pickup"
+    );
+
+    // Re-sync cleanly when highlightTarget changes: null returns to rides, confirm_btn opens pickup
+    rerender(
+      <UberRides
+        highlightTarget={null}
+        onConfirmRide={() => {}}
+        onBack={() => {}}
+      />
+    );
+    expect(screen.getByRole("heading", { name: "Choose a ride" })).toBeInTheDocument();
+
+    rerender(
+      <UberRides
+        highlightTarget="confirm_btn"
+        onConfirmRide={() => {}}
+        onBack={() => {}}
+      />
+    );
+    expect(
+      screen.getByRole("heading", { name: "Confirm pickup spot" })
+    ).toBeInTheDocument();
+    expect(document.getElementById("confirm_btn")).toHaveTextContent(
+      "Confirm pickup"
+    );
   });
 });

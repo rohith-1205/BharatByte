@@ -34,6 +34,7 @@ interface CandidateMatch {
   box: OcrBox;
   confidence: number;
   wordIndices: number[];
+  isWholeLine: boolean;
 }
 
 /** Normalizes text by lowercasing and trimming common outer punctuation. */
@@ -189,6 +190,7 @@ export function findTarget(
                 ),
                 confidence: minConfidence,
                 wordIndices: collectedWords.map((item) => item.index),
+                isWholeLine: collectedWords.length === line.length,
               });
             }
             break;
@@ -230,7 +232,19 @@ export function findTarget(
 
   const clampConfidence = (value: number) => Math.max(0, Math.min(100, value));
 
-  if (distinctMatches.length > 1) {
+  let selected: CandidateMatch | null = null;
+  if (distinctMatches.length === 1) {
+    selected = distinctMatches[0];
+  } else {
+    // Disambiguate when 2+ matches exist (e.g. Uber heading "Confirm pickup spot"
+    // vs standalone button "Confirm pickup"): pick ONLY if one spans an entire line.
+    const wholeLineMatches = distinctMatches.filter((m) => m.isWholeLine);
+    if (wholeLineMatches.length === 1) {
+      selected = wholeLineMatches[0];
+    }
+  }
+
+  if (!selected) {
     return {
       status: "multiple",
       confidence: clampConfidence(
@@ -239,15 +253,14 @@ export function findTarget(
     };
   }
 
-  const bestBox = distinctMatches[0].box;
   return {
     status: "found",
     box: {
-      x: bestBox.x0,
-      y: bestBox.y0,
-      width: Math.max(0, bestBox.x1 - bestBox.x0),
-      height: Math.max(0, bestBox.y1 - bestBox.y0),
+      x: selected.box.x0,
+      y: selected.box.y0,
+      width: Math.max(0, selected.box.x1 - selected.box.x0),
+      height: Math.max(0, selected.box.y1 - selected.box.y0),
     },
-    confidence: clampConfidence(distinctMatches[0].confidence),
+    confidence: clampConfidence(selected.confidence),
   };
 }

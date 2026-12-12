@@ -33,7 +33,7 @@ describe("handleUtterance", () => {
     const s3 = handleUtterance(s2.state, "finished", 0.9);
     expect(s3.state.stepIndex).toBe(2);
     expect(s3.screen).toBe("address_form");
-    expect(s3.highlightTarget).toBe("house_input");
+    expect(s3.highlightTarget).toBe("confirm_location_btn");
 
     const s4 = handleUtterance(s3.state, "ok done", 0.9);
     expect(s4.state.stepIndex).toBe(3);
