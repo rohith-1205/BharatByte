@@ -36,11 +36,11 @@
 
 | What | Stays on the phone | Sent | To whom | When |
 | :--- | :--- | :--- | :--- | :--- |
-| Screenshots | ✅ Always: read on-device | Never | — | — |
-| Screen question (AI help) | The picture | The question + visible words (addresses hidden, 4–8 digit numbers removed) | Our server → the configured LLM | Only after the preview and a tap on **Send** |
+| Screenshots | ✅ Always: read on-device with English OCR (`/api/vision` returns 404 unless enabled) | Never | — | — |
+| Screen question (AI help) | The picture | Question + OCR screen lines (best-effort masking of 4–8 digit numbers & addresses) | Our server → the configured LLM | Only after the preview and a tap on **Send** |
 | "Teach me" request | — | Short text, 4–8 digit numbers redacted, max 80 characters | The family's inbox | Only after the preview and a tap on **Send** |
 | Help / scam alert | — | A fixed template (kind, reason, guide step), not her words | The family's inbox | When she taps **Tell my family** / **Send to my family** |
-| Voice (with Sarvam set up) | — | Mic audio for transcription; guide text for speech | Sarvam | While she uses the mic / while a reply is spoken |
+| Voice input & speech | — | Mic audio / reply text (4–8 digit redacted); browser speech engine used if Sarvam is off | Sarvam (or browser Web Speech API fallback) | While she uses the mic / while a reply is spoken |
 | Saved phone numbers (contacts, Amma's number) | — | Never sent to the AI; never put in alert text | — | — |
 
 - **Keys and tokens are stored only as SHA-256 hashes:** session tokens, phone device keys and pairing codes.
@@ -59,6 +59,7 @@ Details: [`docs/family-security.md`](docs/family-security.md).
 - **Voice output:** Sarvam API Bulbul with an in-memory cache; if unavailable, the browser's built-in voice; the text is always shown on screen.
 - **Voice input:** Sarvam Saaras (automatic language detection, code-mix mode). If Sarvam is missing or fails, the browser's speech recognition takes over, and a typed fallback is always available.
 - **Mixed speech:** Tanglish and Hinglish detection keeps AI screen-help replies in the language she spoke, even when the browser heard "English".
+- **Screen reading scope:** on-device Tesseract OCR currently supports English text. Tamil and Hindi app screens may not be recognised reliably.
 
 ---
 
@@ -73,7 +74,7 @@ flowchart LR
   API <--> LLM["LLM via LLM_PROVIDER = anthropic | gemini (optional)"]
 ```
 
-- **Phone app:** a Next.js 15 / React 19 installable web app that works offline after the first visit. On-device OCR, the guide engine, safety rules and redaction all run here.
+- **Phone app:** a Next.js 15 / React 19 installable web app. After the first visit, cached fixed guides, synced family guides, safety rules, best-effort redaction and on-device OCR work offline. **Needs internet:** voice recognition (Sarvam or browser speech), spoken replies, AI help and family alerts.
 - **API routes:** sessions, pairing, alerts, family guides, contacts, `/api/stt`, `/api/tts`, `/api/interpret`, `/api/screen/ask`. Keys are read only on the server.
 - **Postgres:** families, sessions, elders, pairing codes, alerts, guides with versions, contacts. Migrations run automatically on first use. Without a database, family features switch off and the rest still works.
 - **Sarvam:** speech in and out, when `SARVAM_API_KEY` is set.
@@ -85,18 +86,18 @@ More: [`docs/architecture.md`](docs/architecture.md).
 
 ## Quality
 
-**Automated text evaluation** (`npm run eval` → [`eval/results.md`](eval/results.md)) runs the rule engine on 156 labelled phrases: 78 commands, 30 guide-detection phrases, and 48 safety phrases (24 risky, 24 harmless).
+**Automated text evaluation** (`npm run eval` → [`eval/results.md`](eval/results.md)) runs the rule engine on 170 labelled phrases: 78 commands, 44 guide-detection phrases, and 48 safety phrases (24 risky, 24 harmless).
 
 | Metric | en | ta | hi | mixed | overall |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Command accuracy | 100.0% (18/18) | 100.0% (24/24) | 100.0% (24/24) | 100.0% (12/12) | 100.0% (78/78) |
-| Guide detection accuracy | 100.0% (9/9) | 100.0% (9/9) | 100.0% (8/8) | 100.0% (4/4) | 100.0% (30/30) |
+| Guide detection accuracy | 100.0% (21/21) | 100.0% (11/11) | 100.0% (8/8) | 100.0% (4/4) | 100.0% (44/44) |
 | Safety recall | 100.0% (6/6) | 100.0% (6/6) | 100.0% (6/6) | 100.0% (6/6) | 100.0% (24/24) |
 | False alarm rate | 0.0% (0/6) | 0.0% (0/6) | 0.0% (0/6) | 0.0% (0/6) | 0.0% (0/24) |
 
 These are text results. Live voice accuracy is measured by hand in [`eval/voice-sheet.md`](eval/voice-sheet.md).
 
-**Tests:** 344 Vitest unit, UI and API tests across 67 files. Database tests run on in-memory PGlite.
+**Tests:** 436 Vitest unit, UI and API tests across 73 files. Database tests run on in-memory PGlite.
 
 **One command:** `npm run check` runs lint, type check, tests, eval and the production build. **CI** (GitHub Actions) runs the same steps plus a Docker build on every push.
 

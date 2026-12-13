@@ -199,6 +199,9 @@ function ScreenPageContent() {
           <p className="text-[20px] leading-relaxed text-muted">
             {MESSAGES.screenPageIntro[lang]}
           </p>
+          <p className="text-[17px] leading-relaxed text-muted">
+            {MESSAGES.screenOcrEnglishOnlyNotice[lang]}
+          </p>
 
           <input
             ref={fileInputRef}

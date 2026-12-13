@@ -704,6 +704,16 @@ export const MESSAGES = {
     ta: "இன்னும் சேமிக்கப்படவில்லை — இணையத்தில் ஒருமுறை திறக்கவும்",
     hi: "अभी कैश नहीं हुआ — एक बार ऑनलाइन खोलें",
   },
+  statusNeedsInternetSummary: {
+    en: "Needs internet: voice recognition, spoken replies, AI help and family alerts.",
+    ta: "இணையம் தேவை: குரல் அடையாளம், பேசும் பதில்கள், AI உதவி மற்றும் குடும்ப எச்சரிக்கைகள்.",
+    hi: "इंटरनेट ज़रूरी है: आवाज़ पहचान, बोलकर जवाब, AI मदद और परिवार अलर्ट।",
+  },
+  screenOcrEnglishOnlyNotice: {
+    en: "Screen reading currently supports English text. Tamil and Hindi app screens may not be recognised reliably.",
+    ta: "திரை வாசிப்பு இப்போது ஆங்கில உரைக்கு மட்டுமே வேலை செய்கிறது. தமிழ் மற்றும் இந்தி திரைகளைத் துல்லியமாகப் படிக்க முடியாமல் போகலாம்.",
+    hi: "स्क्रीन पढ़ना अभी अंग्रेज़ी टेक्स्ट के लिए काम करता है। तमिल और हिंदी ऐप स्क्रीन शायद ठीक से न पढ़ी जाएँ।",
+  },
   pipelineHeading: {
     en: "End-to-end architecture",
     ta: "முழு செயல்முறை அமைப்பு",

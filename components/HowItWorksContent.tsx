@@ -130,7 +130,7 @@ const FALLBACK_ROWS = [
   {
     failure: "Network offline or slow",
     behavior:
-      "GET requests retry once after 1s; POST/PATCH/DELETE never auto-retry and show Retry + WhatsApp; waits over 1.5s show Connecting notice.",
+      "Needs internet: voice recognition, spoken replies, AI help and family alerts. Pre-cached guides and on-device OCR still work; GET retries once after 1s, while POST/PATCH/DELETE never auto-retry and offer Retry + WhatsApp.",
   },
   {
     failure: "OCR reads 0 words or ambiguous button",
@@ -143,7 +143,7 @@ const PRIVACY_ROWS = [
   {
     item: "Screenshot pixels",
     stays: "Kept only in device RAM / Share Target Cache Storage",
-    sentTo: "Nowhere (never leaves phone; /api/vision returns 404 by default)",
+    sentTo: "Nowhere (never leaves phone; /api/vision returns 404 unless enabled)",
     tap: "Automatic on share or pick",
   },
   {
@@ -153,20 +153,20 @@ const PRIVACY_ROWS = [
     tap: "Local toggle / session",
   },
   {
-    item: "Microphone audio (Sarvam mode)",
+    item: "Microphone audio (voice input)",
     stays: "Recorded briefly in memory with 1.8s silence cutoff; never stored",
-    sentTo: "Optional /api/stt (Sarvam Saaras) for 4–8 digit redacted text",
+    sentTo: "Optional /api/stt (Sarvam Saaras), or browser Web Speech API when Sarvam is unavailable",
     tap: "After tapping Tap to speak",
   },
   {
     item: "Unmatched voice utterance",
-    stays: "Redacted (4–8 digits removed) before leaving browser",
+    stays: "Best-effort redaction removes 4–8 digit runs before leaving browser",
     sentTo: "Optional /api/interpret only when deterministic rules need help",
     tap: "Automatic on unmatched turn when AI is on",
   },
   {
     item: "Screen question + cleaned text lines",
-    stays: "Images, 4–8 digit numbers, and address-like lines stripped on phone",
+    stays: "Images stripped on phone; best-effort masking hides 4–8 digit numbers and address-like lines before preview",
     sentTo: "Optional /api/screen/ask (max 60 lines / 2000 chars, zero images)",
     tap: "After tapping Ask BharatByte AI and Send on the preview",
   },
@@ -371,6 +371,8 @@ export function HowItWorksContent({ initialStats }: HowItWorksContentProps) {
               </p>
             </Card>
           </div>
+          <p className="type-meta text-muted">{MESSAGES.statusNeedsInternetSummary[lang]}</p>
+          <p className="type-meta text-muted">{MESSAGES.screenOcrEnglishOnlyNotice[lang]}</p>
         </section>
 
         {/* HTML/CSS Pipeline diagram (zero images) */}

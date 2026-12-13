@@ -176,6 +176,12 @@ describe("/how-it-works page, status panel, offline check, and build-stats.json"
         "Scam checks run on what you say before routing. Screen-help answers and AI-drafted guides pass deterministic safety validation. The AI interpreter can only return labels from a fixed list."
       )
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(MESSAGES.statusNeedsInternetSummary.en)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(MESSAGES.screenOcrEnglishOnlyNotice.en)
+    ).toBeInTheDocument();
 
     expect(screen.getByText("78/78")).toBeInTheDocument();
     expect(screen.getByText("30/30")).toBeInTheDocument();

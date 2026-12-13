@@ -798,6 +798,9 @@ export function ScreenHelp({
             {ocrMeta.blackedOutCount} sensitive{" "}
             {ocrMeta.blackedOutCount === 1 ? "number" : "numbers"} hidden
           </p>
+          <p className="type-meta text-muted">
+            {MESSAGES.screenOcrEnglishOnlyNotice[lang]}
+          </p>
 
           {showPaymentWarning && (
             <div
