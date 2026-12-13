@@ -7,6 +7,7 @@ import { SafetyCard } from "@/components/SafetyCard";
 import { detectCommand, COMMAND_PHRASES } from "@/lib/commands";
 import { getGuideById } from "@/lib/guides";
 import { askHomeAi } from "@/lib/homeAskClient";
+import { clearHomeAiConversation, getHomeAiConversation, MAX_HOME_AI_PAIRS, rememberHomeAiPair } from "@/lib/homeAiConversation";
 import type { HomeAskPair } from "@/lib/homeAskClient";
 import { detectQuestionLang } from "@/lib/questionLang";
 import { MESSAGES } from "@/lib/messages";
@@ -44,7 +45,8 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
   const [showLanguageChoices, setShowLanguageChoices] = useState(false);
   const [status, setStatus] = useState("");
   const [answer, setAnswer] = useState("");
-  const [history, setHistory] = useState<HomeAskPair[]>([]);
+  // Earlier pairs from this conversation, so a follow-up asked from the big Home mic keeps its context.
+  const [history, setHistory] = useState<HomeAskPair[]>(() => getHomeAiConversation());
   const [sentHistory, setSentHistory] = useState<HomeAskPair[]>([]);
   const [guideId, setGuideId] = useState<string | null>(null);
   const [safetyReason, setSafetyReason] = useState<SafetyReason | null>(null);
@@ -54,7 +56,7 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
     setQuestion(redact(initialQuestion).slice(0, 200));
     setReplyLang(utteranceLang ?? detectQuestionLang(initialQuestion, lang));
     setPhase("offer");
-    setHistory([]);
+    setHistory(getHomeAiConversation());
     setAnswer("");
     setSafetyReason(null);
   }, [initialQuestion, lang, utteranceLang]);
@@ -62,6 +64,7 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
   function closeSession() {
     stopAllAudio();
     setListening(false);
+    clearHomeAiConversation();
     setHistory([]);
     setSentHistory([]);
     setAnswer("");
@@ -136,7 +139,7 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
     sendingRef.current = true;
     setPhase("sending");
     setStatus(MESSAGES.homeAiSending[replyLang]);
-    const outgoingHistory = history.slice(-3);
+    const outgoingHistory = history.slice(-MAX_HOME_AI_PAIRS);
     setSentHistory(outgoingHistory);
     try {
       const outcome = await askHomeAi({ question, history: outgoingHistory, lang: replyLang });
@@ -153,10 +156,7 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
       setAnswer(outcome.replyText);
       setGuideId(outcome.suggestedGuideId);
       setReplyLang(outcome.replyLang);
-      setHistory((previous) => {
-        const next = [...previous, { question, answer: outcome.replyText }];
-        return next.length <= 3 ? next : [next[0], ...next.slice(-2)];
-      });
+      setHistory(rememberHomeAiPair({ question, answer: outcome.replyText }));
       setPhase("answer");
       setStatus(MESSAGES.homeAiAnswerReady[replyLang]);
       void speak(outcome.replyText, outcome.replyLang).catch(() => {});
@@ -214,7 +214,7 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
           </div>
           {suggestedGuide && <button type="button" onClick={() => { closeSession(); onSelectGuide(suggestedGuide.guide_id); }} aria-label={MESSAGES.homeAiStartGuide[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white"><Play className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiStartGuide[replyLang]} · {suggestedGuide.title[replyLang] ?? suggestedGuide.title.en}</button>}
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <button type="button" onClick={() => { setQuestion(""); setDraft(""); setTyping(false); setPhase("followup"); }} aria-label={MESSAGES.homeAiAskAnother[replyLang]} className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white"><Mic className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiAskAnother[replyLang]}</button>
+            <button type="button" onClick={() => { setQuestion(""); setDraft(""); setTyping(false); setStatus(""); setPhase("followup"); }} aria-label={MESSAGES.homeAiAskAnother[replyLang]} className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white"><Mic className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiAskAnother[replyLang]}</button>
             <button type="button" onClick={closeSession} aria-label={MESSAGES.homeAiClose[replyLang]} className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary"><X className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiClose[replyLang]}</button>
           </div>
           <div aria-live="polite" className="min-h-5 text-[16px] text-muted">{status === MESSAGES.homeAiAnswerReady[replyLang] ? status : ""}</div>

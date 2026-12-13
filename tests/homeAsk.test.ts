@@ -51,6 +51,28 @@ describe("POST /api/home/ask", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("sends earlier pairs to the model and tells it to answer follow-ups in that context", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
+    const fetchMock = vi.fn().mockResolvedValue(modelReply({ reply_text: "Open Blinkit, search for milk, add it to your cart and check out in the app.", reply_lang: "en", cannot_help: false, suggested_guide_id: null }));
+    vi.stubGlobal("fetch", fetchMock);
+    const history = [{ question: "How do I open Blinkit app in mobile?", answer: "Look for the Blinkit icon and tap it." }];
+    const response = await POST(request({ question: "How do I order milk in it?", history, lang: "en" }, "192.0.2.90"));
+    expect(await response.json()).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("Blinkit") });
+    const sent = JSON.stringify(JSON.parse(fetchMock.mock.calls[0][1].body));
+    expect(sent).toContain("How do I open Blinkit app in mobile?");
+    expect(sent).toContain("follow-up");
+  });
+
+  it("lets a payment follow-up through when the earlier question was an order", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
+    const fetchMock = vi.fn().mockResolvedValue(modelReply({ reply_text: "At checkout in the Blinkit app, choose how to pay and confirm there.", reply_lang: "en", cannot_help: false, suggested_guide_id: null }));
+    vi.stubGlobal("fetch", fetchMock);
+    const history = [{ question: "How do I order milk on Blinkit?", answer: "Search for milk and add it to your cart." }];
+    const response = await POST(request({ question: "How do I make a payment?", history, lang: "en" }, "192.0.2.91"));
+    expect(await response.json()).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("checkout") });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("returns 501 when unconfigured", async () => {
     const response = await POST(request(body));
     expect(response.status).toBe(501);

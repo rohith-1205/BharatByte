@@ -93,6 +93,7 @@ import {
   type UserPrefs,
 } from "@/lib/prefs";
 import { redact } from "@/lib/redact";
+import { clearHomeAiConversation } from "@/lib/homeAiConversation";
 import { prepareTeachRequestText } from "@/lib/teachRequest";
 import { fetchJson, wakeDatabase } from "@/lib/net";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
@@ -177,6 +178,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const [teachRequestText, setTeachRequestText] = useState<string | null>(null);
   const [homeAiQuestion, setHomeAiQuestion] = useState<string | null>(null);
   const [homeAiLang, setHomeAiLang] = useState<Lang | null>(null);
+  // When the Home AI panel goes away (the elder moved on), forget that AI conversation.
+  // A new unknown question that replaces the panel keeps it, so follow-ups have context.
+  useEffect(() => {
+    if (homeAiQuestion === null) clearHomeAiConversation();
+  }, [homeAiQuestion]);
   const [browserRecognitionLang, setBrowserRecognitionLang] = useState<Lang | null>(null);
   const [nextBrowserRecognitionLang, setNextBrowserRecognitionLang] = useState<Lang | null>(null);
   const [showBrowserLanguageChoices, setShowBrowserLanguageChoices] = useState(false);

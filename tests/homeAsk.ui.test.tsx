@@ -3,6 +3,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AvailableGuideChips } from "@/components/AvailableGuideChips";
+import { clearHomeAiConversation } from "@/lib/homeAiConversation";
 
 const mocks = vi.hoisted(() => ({
   ask: vi.fn(),
@@ -20,6 +21,7 @@ function renderUnknown(llmAvailable = true) {
 describe("Home AI question flow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearHomeAiConversation();
     mocks.ask.mockResolvedValue({ kind: "answer", replyText: "I cannot check live weather.", replyLang: "en", cannotHelp: true, suggestedGuideId: null });
     mocks.speak.mockResolvedValue(undefined);
     mocks.listen.mockResolvedValue({ text: "What about tomorrow?", confidence: 0.9, detectedLang: "en" });
@@ -67,6 +69,34 @@ describe("Home AI question flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
     await waitFor(() => expect(mocks.ask).toHaveBeenCalledTimes(2));
     expect(mocks.ask.mock.calls[1][0]).toMatchObject({ history: [{ question: "How do I check the weather?", answer: "I cannot check live weather." }] });
+  });
+
+  it("keeps the earlier pair when the follow-up comes from the big Home mic (a new panel)", async () => {
+    const view = renderUnknown();
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    await screen.findByText("I cannot check live weather.");
+
+    // The Home mic heard a new unknown request, so the parent shows a fresh panel for it.
+    view.rerender(<AvailableGuideChips lang="en" onSelectGuide={vi.fn()} onTellFamily={vi.fn()} homeAiQuestion="What about tomorrow?" llmAvailable />);
+    await screen.findByText("What about tomorrow?");
+    expect(screen.getByText(/This question and up to 3 earlier question-and-answer pairs/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    await waitFor(() => expect(mocks.ask).toHaveBeenCalledTimes(2));
+    expect(mocks.ask.mock.calls[1][0]).toMatchObject({ question: "What about tomorrow?", history: [{ question: "How do I check the weather?", answer: "I cannot check live weather." }] });
+  });
+
+  it("forgets the conversation after I'm done", async () => {
+    const view = renderUnknown();
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    await screen.findByText("I cannot check live weather.");
+    fireEvent.click(screen.getByRole("button", { name: "I'm done" }));
+    await screen.findByRole("button", { name: "Ask BharatByte AI" });
+
+    view.rerender(<AvailableGuideChips lang="en" onSelectGuide={vi.fn()} onTellFamily={vi.fn()} homeAiQuestion="Something new" llmAvailable />);
+    await screen.findByText("Something new");
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    await waitFor(() => expect(mocks.ask).toHaveBeenCalledTimes(2));
+    expect(mocks.ask.mock.calls[1][0]).toMatchObject({ question: "Something new", history: [] });
   });
 
   it("closes on an exit phrase without another AI call", async () => {
