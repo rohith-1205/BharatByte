@@ -29,7 +29,7 @@ const OutputSchema = z.object({
   suggested_guide_id: z.string().trim().min(1).max(80).nullable().optional(),
 }).strict();
 
-const SYSTEM = "You give brief, safe general answers to an elderly Indian phone user. Answer the latest question in the question's language: English, Tamil, or Hindi. Tanglish must receive Tamil script; Hinglish must receive Devanagari. Keep reply_text plain, simple, and no longer than 2 short sentences. Do not give steps for payments, banking, OTPs, PINs, passwords, bank details, or remote access apps. Do not claim to have done anything, tap, call, pay, send, or listen. For weather, news, current prices, or schedules say you cannot check live information. For medical, legal, or money decisions provide general information only and recommend a trusted person or qualified professional. Never invent phone task steps. If a fixed existing guide exactly fits, set suggested_guide_id to its id; otherwise null. cannot_help is true when you cannot safely answer. Return only JSON: {reply_text, reply_lang, cannot_help, suggested_guide_id}.";
+const SYSTEM = "You give brief, safe general answers to an elderly Indian phone user. Answer only the latest question in the question's language: English, Tamil, or Hindi. Tanglish must receive Tamil script; Hinglish must receive Devanagari. Keep reply_text plain, useful, and no longer than 2 short sentences. Home AI gives general information about the user's question; it does not inspect or describe a screen. Do not give steps for payments, banking, OTPs, PINs, passwords, bank details, or remote access apps. Do not claim to have done anything, tap, call, pay, send, or listen. For weather, news, current prices, or schedules say you cannot check live information. For medical, legal, or money decisions provide general information only and recommend a trusted person or qualified professional. Never invent phone task steps. If a fixed existing guide exactly fits, set suggested_guide_id to its id; otherwise null. cannot_help is true when you cannot safely answer. Return only JSON: {reply_text, reply_lang, cannot_help, suggested_guide_id}.";
 const NO_LIVE_INFO: Record<Lang, string> = MESSAGES.homeAiLiveInfoLimit;
 const PAYMENT_RE = /(?:\b(?:pay(?:ment)?|paying|transfer(?:ring)? money|send money|bank transfer|upi|bill payment|bank)\b|பணம்|செலுத்த|கட்டணம்|பரிமாற்றம்|भुगतान|पैसे|ट्रांसफर|बैंक)/iu;
 const CREDENTIAL_RE = /(?:\b(?:otp|one.time.password|pin|m.?pin|password|passcode|cvv|bank details|account number|ifsc|anydesk|teamviewer|quick.?support|rustdesk|screen share)\b|ஓடிபி|பின்|கடவுச்சொல்|வங்கி விவரம்|எனிடெஸ்க்|திரை பகிர்வு|ओटीपी|पिन|पासवर्ड|बैंक विवरण|एनीडेस्क|टीमव्यूअर)/iu;
@@ -92,9 +92,9 @@ export async function POST(request: Request) {
   if (safety) return json({ kind: "safety", reason: safety }, 200);
 
   const lang = detectQuestionLang(question, parsed.data.lang);
-  if (LIVE_RE.test(contextualText)) return json({ kind: "answer", reply_text: LIVE_FIXED[lang], reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
-  if (PAYMENT_RE.test(contextualText)) return json({ kind: "answer", reply_text: MESSAGES.paymentButtonWarning[lang], reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
-  if (DECISION_RE.test(contextualText)) return json({ kind: "answer", reply_text: MESSAGES.homeAiDecisionLimit[lang], reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
+  if (LIVE_RE.test(question)) return json({ kind: "answer", reply_text: LIVE_FIXED[lang], reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
+  if (PAYMENT_RE.test(question)) return json({ kind: "answer", reply_text: MESSAGES.homeAiPaymentLimit[lang], reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
+  if (DECISION_RE.test(question)) return json({ kind: "answer", reply_text: MESSAGES.homeAiDecisionLimit[lang], reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
   if (!isLlmConfigured()) return json({ error: "ai_unavailable" }, 501);
 
   const releaseSlot = acquireInFlightSlot("llm-expensive");
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     if (answerSafety) {
       return json({ kind: "answer", reply_text: formatSafetyReply(lang, answerSafety), reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
     }
-    if (PAYMENT_RE.test(reply)) return json({ kind: "answer", reply_text: MESSAGES.paymentButtonWarning[lang], reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
+    if (PAYMENT_RE.test(reply)) return json({ kind: "answer", reply_text: MESSAGES.homeAiPaymentLimit[lang], reply_lang: lang, cannot_help: true, suggested_guide_id: null }, 200);
     if (!scriptMatches(reply, lang) && lang !== "en" && Date.now() < deadline - 200) {
       const language = lang === "ta" ? "Tamil script" : "Devanagari Hindi";
       try {

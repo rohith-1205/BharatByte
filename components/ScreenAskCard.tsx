@@ -6,8 +6,8 @@
  *     questions open SafetyCard inline without calling AI or family ask.
  *  3. Safe questions reveal "Ask BharatByte AI" (only when llmAvailable) and
  *     "Ask my family" (only when paired, reusing AskFamilyToTeach; else linking to /connect).
- *  4. Tapping "Ask BharatByte AI" opens a privacy preview ("Not the picture") before
- *     calling POST /api/screen/ask with the redacted question + sanitized words only.
+ *  4. The privacy preview shows the exact redacted question and words before the
+ *     elder taps "Ask BharatByte AI" to call the text-only screen helper.
  */
 "use client";
 
@@ -24,7 +24,6 @@ import {
   MessageSquare,
   Mic,
   Play,
-  Send,
   ShieldCheck,
   Square,
   Users,
@@ -95,7 +94,7 @@ export interface ScreenAskCardProps {
   onExit?: () => void;
 }
 
-type AskPhase = "idle" | "ai_preview" | "ai_sending" | "ai_done" | "ai_error";
+type AskPhase = "idle" | "ai_sending" | "ai_done" | "ai_error";
 
 /**
  * Distinguishes questions ("payment mudinjidha?", "is payment done?") from explicit
@@ -376,7 +375,7 @@ export function ScreenAskCard({
         {(phase === "idle" || phase === "ai_done") && (
           <button
             type="button"
-            onClick={() => setPhase("ai_preview")}
+            onClick={() => void handleSendToAi()}
             aria-label={MESSAGES.askAiBtn[lang]}
             className="bg-primary flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control px-5 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
           >
@@ -385,16 +384,10 @@ export function ScreenAskCard({
           </button>
         )}
 
-        {(phase === "ai_preview" || phase === "ai_sending") && (
-          <AiPreviewBox
-            lang={lang}
-            question={question}
-            screenLines={screenLines}
-            sending={phase === "ai_sending"}
-            onSend={() => void handleSendToAi()}
-            onCancel={() => setPhase("idle")}
-          />
+        {(phase === "idle" || phase === "ai_sending" || phase === "ai_done") && llmAvailable && (
+          <AiContextPreview lang={lang} question={question} screenLines={screenLines} />
         )}
+        {phase === "ai_sending" && <SlowActionNotice busy lang={lang} />}
 
         {phase === "ai_error" && (
           <div className="space-y-2 rounded-control border border-warning/30 bg-warning-soft p-4">
@@ -615,29 +608,21 @@ export function ScreenAskCard({
             </div>
           )}
 
-          {(phase === "ai_preview" || phase === "ai_sending") && llmAvailable && (
-            <AiPreviewBox
-              lang={lang}
-              question={question}
-              screenLines={screenLines}
-              sending={phase === "ai_sending"}
-              onSend={() => void handleSendToAi()}
-              onCancel={() => setPhase("idle")}
-            />
-          )}
-
           {(phase === "idle" || phase === "ai_error" || phase === "ai_done") && (
             <div className="space-y-3">
               {llmAvailable ? (
-                <button
-                  type="button"
-                  onClick={() => setPhase("ai_preview")}
-                  aria-label={MESSAGES.askAiBtn[lang]}
-                  className="bg-primary flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control px-5 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover"
-                >
-                  <Bot className="h-6 w-6 shrink-0" aria-hidden="true" />
-                  <span>{MESSAGES.askAiBtn[lang]}</span>
-                </button>
+                <>
+                  <AiContextPreview lang={lang} question={question} screenLines={screenLines} />
+                  <button
+                    type="button"
+                    onClick={() => void handleSendToAi()}
+                    aria-label={MESSAGES.askAiBtn[lang]}
+                    className="bg-primary flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control px-5 py-3 text-[20px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover disabled:opacity-60"
+                  >
+                    <Bot className="h-6 w-6 shrink-0" aria-hidden="true" />
+                    <span>{MESSAGES.askAiBtn[lang]}</span>
+                  </button>
+                </>
               ) : (
                 <p className="type-meta rounded-control border border-line bg-surface px-4 py-3 text-muted">
                   {MESSAGES.aiUnavailableNote[lang]}
@@ -664,6 +649,8 @@ export function ScreenAskCard({
               )}
             </div>
           )}
+
+          {phase === "ai_sending" && <SlowActionNotice busy lang={lang} />}
         </div>
       )}
     </section>
@@ -727,26 +714,20 @@ function getZoneLabel(zone: ScreenZone, lang: Lang): string {
   return MESSAGES.zoneMiddle[lang];
 }
 
-interface AiPreviewBoxProps {
+interface AiContextPreviewProps {
   lang: Lang;
   question: string;
   screenLines: ScreenLine[];
-  sending: boolean;
-  onSend: () => void;
-  onCancel: () => void;
 }
 
-function AiPreviewBox({
+function AiContextPreview({
   lang,
   question,
   screenLines,
-  sending,
-  onSend,
-  onCancel,
-}: AiPreviewBoxProps) {
+}: AiContextPreviewProps) {
   return (
     <div
-      data-testid="screen-ai-preview"
+      data-testid="screen-ai-context"
       className="bg-surface space-y-4 rounded-control border border-primary/30 p-4 shadow-soft"
     >
       <p className="text-[22px] leading-snug font-bold text-primary">
@@ -787,33 +768,6 @@ function AiPreviewBox({
         )}
       </div>
 
-      <SlowActionNotice busy={sending} lang={lang} />
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <button
-          type="button"
-          disabled={sending}
-          onClick={onSend}
-          aria-label={MESSAGES.teachSendBtn[lang]}
-          className="inline-flex min-h-16 flex-1 items-center justify-center gap-2 rounded-control border border-primary bg-primary px-5 py-3 text-[20px] font-bold text-white transition-colors duration-150 ease-calm hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Send className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <span>
-            {sending ? MESSAGES.teachSending[lang] : MESSAGES.teachSendBtn[lang]}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          disabled={sending}
-          onClick={onCancel}
-          aria-label={MESSAGES.teachCancelBtn[lang]}
-          className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-primary/35 bg-surface px-5 py-3 text-[20px] font-bold text-primary disabled:opacity-60"
-        >
-          <X className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <span>{MESSAGES.teachCancelBtn[lang]}</span>
-        </button>
-      </div>
     </div>
   );
 }

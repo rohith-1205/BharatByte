@@ -32,19 +32,18 @@ describe("Home AI question flow", () => {
     expect(screen.queryByRole("button", { name: "Ask BharatByte AI" })).toBeNull();
   });
 
-  it("keeps the AI preview in the utterance language when the app language differs", () => {
+  it("shows consent in the utterance language and sends with one Ask tap", async () => {
     render(<AvailableGuideChips lang="ta" homeAiLang="en" onSelectGuide={vi.fn()} onTellFamily={vi.fn()} homeAiQuestion="How do I check the weather?" llmAvailable />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
     expect(screen.getByText("Only this question will be sent. Not your name, contacts or screen.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Review your question" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    expect(await screen.findByText("I cannot check live weather.")).toBeInTheDocument();
+    expect(mocks.ask).toHaveBeenCalledTimes(1);
   });
 
-  it("requires Send, shows the answer and receipt, then sends follow-up with recent context", async () => {
+  it("sends in one tap, shows the answer and receipt, then sends follow-up with recent context", async () => {
     renderUnknown();
     expect(screen.getByRole("button", { name: "Ask my family to teach me" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    expect(mocks.ask).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByText("I cannot check live weather.");
     expect(screen.getByText("AI suggestion")).toBeInTheDocument();
     expect(screen.getByText(/No name, contacts or screen were sent/)).toBeInTheDocument();
@@ -55,7 +54,7 @@ describe("Home AI question flow", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Type what you want to do here" }), { target: { value: "What about tomorrow?" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     await screen.findByText("What about tomorrow?");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
     await waitFor(() => expect(mocks.ask).toHaveBeenCalledTimes(2));
     expect(mocks.ask.mock.calls[1][0]).toMatchObject({ history: [{ question: "How do I check the weather?", answer: "I cannot check live weather." }] });
   });
@@ -64,7 +63,6 @@ describe("Home AI question flow", () => {
     mocks.listen.mockResolvedValueOnce({ text: "I'm done", confidence: 0.9, detectedLang: "en" });
     renderUnknown();
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByText("I cannot check live weather.");
     fireEvent.click(screen.getByRole("button", { name: "Ask another question" }));
     fireEvent.click(screen.getByRole("button", { name: "Tap the mic to ask" }));

@@ -292,18 +292,15 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-
-    const preview = await screen.findByTestId("screen-ai-preview");
+    const preview = screen.getByTestId("screen-ai-context");
     expect(preview).toHaveTextContent(
       "I'll send your question and the words on your screen. Not the picture."
     );
     expect(preview).toHaveTextContent("WORDS ON SCREEN");
     expect(preview).toHaveTextContent("Bottom");
     expect(preview).toHaveTextContent("Continue");
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     expect(
       await screen.findByText("Tap 'Continue' at the bottom.")
@@ -449,13 +446,10 @@ describe("ScreenHelp Ask-about-screen UI", () => {
       { target: { value: "How do I pay for my order" } }
     );
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-
-    const preview = await screen.findByTestId("screen-ai-preview");
+    const preview = screen.getByTestId("screen-ai-context");
     expect(preview).toHaveTextContent("Home [address hidden]");
     expect(preview).not.toHaveTextContent("Arunachalam");
-
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
 
     const warnings = await screen.findAllByText(
       MESSAGES.paymentButtonWarning.en
@@ -515,13 +509,11 @@ describe("ScreenHelp Ask-about-screen UI", () => {
       await screen.findByText("This looks like a different screen.")
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-
-    const preview = await screen.findByTestId("screen-ai-preview");
+    const preview = screen.getByTestId("screen-ai-context");
     expect(preview).toHaveTextContent(swiggy.steps[1].simple_text.en);
-    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     const replies = await screen.findAllByText("Tap 'Enter' to add a location.");
     expect(replies.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(MESSAGES.aiSuggestionLabel.en)).toBeInTheDocument();
@@ -568,10 +560,6 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    await screen.findByTestId("screen-ai-preview");
-
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-
     expect(
       await screen.findByText("'Add Items' பொத்தானைத் தட்டுங்கள்.")
     ).toBeInTheDocument();
@@ -858,8 +846,7 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    await screen.findByTestId("screen-ai-preview");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findAllByText(MESSAGES.paymentButtonWarning.en);
 
     const payWarnings = await screen.findAllByText(
       MESSAGES.paymentButtonWarning.en
@@ -957,12 +944,11 @@ describe("ScreenHelp Ask-about-screen UI", () => {
 
     // Verbatim Tanglish transcript stays on screen (not transliterated).
     expect(
-      await screen.findByText("payment Eppadi seivathu")
-    ).toBeInTheDocument();
+      (await screen.findAllByText("payment Eppadi seivathu")).length
+    ).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    await screen.findByTestId("screen-ai-preview");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findAllByText(MESSAGES.paymentButtonWarning.ta);
 
     const taWarnings = await screen.findAllByText(
       MESSAGES.paymentButtonWarning.ta
@@ -1023,11 +1009,10 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
     expect(onClose).not.toHaveBeenCalled();
-    expect(await screen.findByText("payment mudinjidha?")).toBeInTheDocument();
+    expect((await screen.findAllByText("payment mudinjidha?")).length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    await screen.findByTestId("screen-ai-preview");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText("ஆம், கட்டணம் முடிந்துவிட்டது.");
 
     expect(
       await screen.findByText("ஆம், கட்டணம் முடிந்துவிட்டது.")

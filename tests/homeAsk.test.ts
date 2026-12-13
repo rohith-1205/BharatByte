@@ -1,6 +1,7 @@
 /** Regression coverage for the Send-gated, text-only Home AI route. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/home/ask/route";
+import { MESSAGES } from "@/lib/messages";
 import { clearRateLimits, acquireInFlightSlot } from "@/lib/security/rateLimit";
 
 function request(body: unknown, ip = "192.0.2.50"): Request {
@@ -60,8 +61,17 @@ describe("POST /api/home/ask", () => {
     const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
     const response = await POST(request({ ...body, question: "How do I make a payment?" }));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ kind: "answer", cannot_help: true, suggested_guide_id: null });
+    expect(await response.json()).toMatchObject({ kind: "answer", reply_text: MESSAGES.homeAiPaymentLimit.en, cannot_help: true, suggested_guide_id: null });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers the current Home question without letting old payment context turn it into screen help", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
+    const fetchMock = vi.fn().mockResolvedValue(modelReply({ reply_text: "To book a train, check the official railway booking service for routes and availability.", reply_lang: "en", cannot_help: false, suggested_guide_id: null }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(request({ question: "How do I book a train?", history: [{ question: "How do I make a payment?", answer: "Use the official service." }], lang: "en" }));
+    expect(await response.json()).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("book a train") });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("uses the fixed caution for Tamil payment requests too", async () => {

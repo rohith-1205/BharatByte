@@ -1,8 +1,8 @@
-/** Optional Send-gated text answer flow shown only after an unknown Home request. */
+/** Optional one-tap text answer flow shown only after an unknown Home request. */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bot, Check, Keyboard, Mic, Play, RotateCcw, Send, ShieldCheck, Square, X } from "lucide-react";
+import { Bot, Check, Keyboard, Mic, Play, RotateCcw, ShieldCheck, Square, X } from "lucide-react";
 import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
 import { SafetyCard } from "@/components/SafetyCard";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
@@ -173,9 +173,13 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
   return (
     <section aria-label={MESSAGES.askAiBtn[replyLang]} className="mt-3 space-y-3 rounded-card border border-primary/25 bg-surface p-4 shadow-soft sm:p-5">
       {phase === "offer" && (
-        <button type="button" onClick={() => setPhase("preview")} aria-label={MESSAGES.homeAskAiBtn[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control border border-primary bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft hover:bg-primary-hover">
-          <Bot className="h-6 w-6 shrink-0" aria-hidden="true" /><span>{MESSAGES.homeAskAiBtn[replyLang]}</span>
-        </button>
+        <div className="space-y-3">
+          <blockquote className="break-words rounded-control border border-line border-l-4 border-l-primary bg-page px-4 py-3 text-[20px] font-bold text-ink">{question}</blockquote>
+          <p className="text-[18px] leading-snug text-muted">{MESSAGES.homeAiPreviewPrivacy[replyLang]}</p>
+          <button type="button" onClick={() => void send()} aria-label={MESSAGES.homeAskAiBtn[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control border border-primary bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft hover:bg-primary-hover">
+            <Bot className="h-6 w-6 shrink-0" aria-hidden="true" /><span>{MESSAGES.homeAskAiBtn[replyLang]}</span>
+          </button>
+        </div>
       )}
 
       {(phase === "preview" || phase === "edit" || phase === "sending") && (
@@ -193,7 +197,7 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
           {history.length > 0 && <p className="text-[18px] text-muted">{MESSAGES.homeAiHistoryIncluded[replyLang].replace("{count}", String(history.length))}</p>}
           <div aria-live="polite" className="min-h-6 text-[16px] text-muted">{phase === "sending" ? status : ""}</div>
           {phase !== "edit" && <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <button type="button" disabled={phase === "sending"} onClick={() => void send()} aria-label={MESSAGES.homeAiSendBtn[replyLang]} className="inline-flex min-h-[60px] min-w-0 flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white disabled:opacity-60 sm:basis-40"><Send className="h-6 w-6 shrink-0" aria-hidden="true" />{MESSAGES.homeAiSendBtn[replyLang]}</button>
+            <button type="button" disabled={phase === "sending"} onClick={() => void send()} aria-label={MESSAGES.homeAskAiBtn[replyLang]} className="inline-flex min-h-[60px] min-w-0 flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white disabled:opacity-60 sm:basis-40"><Bot className="h-6 w-6 shrink-0" aria-hidden="true" />{MESSAGES.homeAskAiBtn[replyLang]}</button>
             <button type="button" disabled={phase === "sending"} onClick={() => { setDraft(question); setPhase("edit"); }} aria-label={MESSAGES.homeAiEditBtn[replyLang]} className="inline-flex min-h-[60px] min-w-0 flex-1 items-center justify-center gap-2 rounded-control border border-primary/30 bg-surface px-4 py-3 text-[20px] font-bold text-primary sm:basis-40"><Keyboard className="h-6 w-6 shrink-0" aria-hidden="true" />{MESSAGES.homeAiEditBtn[replyLang]}</button>
             <button type="button" disabled={phase === "sending"} onClick={() => setPhase("offer")} aria-label={MESSAGES.homeAiCancelBtn[replyLang]} className="inline-flex min-h-[60px] min-w-0 flex-1 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary sm:basis-40"><X className="h-6 w-6 shrink-0" aria-hidden="true" />{MESSAGES.homeAiCancelBtn[replyLang]}</button>
           </div>}

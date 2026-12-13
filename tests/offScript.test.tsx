@@ -337,8 +337,7 @@ describe("Payment caution rules, amber ring, unavailable AI note, and guideLint"
     );
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    await screen.findByTestId("screen-ai-preview");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByTestId("screen-ai-context");
 
     const cautions = await screen.findAllByText(MESSAGES.paymentButtonWarning.en);
     expect(cautions.length).toBeGreaterThanOrEqual(1);
@@ -388,8 +387,7 @@ describe("Payment caution rules, amber ring, unavailable AI note, and guideLint"
     );
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    await screen.findByTestId("screen-ai-preview");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByTestId("screen-ai-context");
 
     const normalReplies = await screen.findAllByText("Tap 'Continue' to save settings.");
     expect(normalReplies.length).toBeGreaterThanOrEqual(1);

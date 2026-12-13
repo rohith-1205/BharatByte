@@ -302,12 +302,13 @@ export const MESSAGES = {
   homeAiCancelBtn: { en: "Cancel", ta: "வேண்டாம்", hi: "रद्द करें" },
   homeAiSending: { en: "Sending", ta: "அனுப்புகிறது", hi: "भेज रहे हैं" },
   homeAiAnswerReady: { en: "Answer ready", ta: "பதில் தயார்", hi: "जवाब तैयार" },
-  homeAiPrivacyReceipt: { en: "For this answer request, the redacted question and up to 3 recent pairs were sent as text after Send. No name, contacts or screen were sent.", ta: "இந்தப் பதிலுக்காக, அனுப்பிய பிறகு மறைக்கப்பட்ட கேள்வியும் சமீபத்திய 3 ஜோடிகளும் உரையாக அனுப்பப்பட்டன. பெயர், தொடர்புகள், திரை அனுப்பப்படவில்லை.", hi: "इस जवाब के लिए भेजें दबाने के बाद छिपाया गया सवाल और हाल के 3 जोड़े टेक्स्ट में भेजे गए। नाम, संपर्क या स्क्रीन नहीं भेजे गए।" },
+  homeAiPrivacyReceipt: { en: "For this answer, the redacted question and up to 3 recent pairs were sent as text when you tapped Ask BharatByte AI. No name, contacts or screen were sent.", ta: "இந்தப் பதிலுக்காக, BharatByte AI-யிடம் கேளுங்கள் என்பதைத் தட்டியபோது மறைக்கப்பட்ட கேள்வியும் சமீபத்திய 3 ஜோடிகளும் உரையாக அனுப்பப்பட்டன. பெயர், தொடர்புகள், திரை அனுப்பப்படவில்லை.", hi: "इस जवाब के लिए BharatByte AI से पूछें दबाने पर छिपाया गया सवाल और हाल के 3 जोड़े टेक्स्ट में भेजे गए। नाम, संपर्क या स्क्रीन नहीं भेजे गए।" },
   homeAiAskAnother: { en: "Ask another question", ta: "இன்னொரு கேள்வி கேளுங்கள்", hi: "एक और सवाल पूछें" },
   homeAiStartGuide: { en: "Start the guide", ta: "வழிகாட்டியைத் தொடங்கு", hi: "गाइड शुरू करें" },
   homeAiClose: { en: "I'm done", ta: "முடிந்தது", hi: "मेरा हो गया" },
   homeAiLiveInfoLimit: { en: "I can't check live weather, news, prices or schedules. Please check a trusted source.", ta: "இப்போதைய வானிலை, செய்திகள், விலைகள் அல்லது நேரங்களை என்னால் சரிபார்க்க முடியாது. நம்பகமான மூலத்தில் பாருங்கள்.", hi: "मैं अभी का मौसम, खबरें, कीमतें या समय नहीं देख सकता। कृपया किसी भरोसेमंद स्रोत से जाँचें।" },
   homeAiDecisionLimit: { en: "I can share general information, but I can't make medical, legal or money decisions for you. Please ask a trusted person or qualified professional.", ta: "பொதுவான தகவலைச் சொல்ல முடியும். ஆனால் மருத்துவம், சட்டம் அல்லது பணம் பற்றிய முடிவை உங்களுக்காக எடுக்க முடியாது. நம்பகமானவர் அல்லது தகுதியான நிபுணரிடம் கேளுங்கள்.", hi: "मैं सामान्य जानकारी दे सकता हूँ, लेकिन चिकित्सा, कानूनी या पैसों का फैसला आपके लिए नहीं कर सकता। किसी भरोसेमंद व्यक्ति या योग्य विशेषज्ञ से पूछें।" },
+  homeAiPaymentLimit: { en: "I can’t guide a payment or money transfer. Use the official service and ask someone you trust if you’re unsure.", ta: "பணம் செலுத்தவோ பணம் அனுப்பவோ வழிகாட்ட முடியாது. அதிகாரப்பூர்வ சேவையைப் பயன்படுத்துங்கள்; சந்தேகம் இருந்தால் நம்பகமான ஒருவரிடம் கேளுங்கள்.", hi: "मैं भुगतान या पैसे भेजने के निर्देश नहीं दे सकता। आधिकारिक सेवा का उपयोग करें और संदेह हो तो किसी भरोसेमंद व्यक्ति से पूछें।" },
   homeAiHistoryIncluded: { en: "Recent question-and-answer pairs included: {count}.", ta: "சமீபத்திய கேள்வி-பதில் ஜோடிகள்: {count}.", hi: "शामिल हाल के सवाल-जवाब: {count}." },
   homeAiProofMode: { en: "Proof mode: {count} recent pairs, 0 images", ta: "சரிபார்ப்பு: {count} சமீபத்திய ஜோடிகள், 0 படங்கள்", hi: "प्रूफ़ मोड: {count} हाल के जोड़े, 0 तस्वीरें" },
   homeAiUnavailable: { en: "AI help is not available right now. You can choose a guide or ask your family.", ta: "AI உதவி இப்போது கிடைக்கவில்லை. ஒரு வழிகாட்டியைத் தேர்ந்தெடுக்கவும் அல்லது குடும்பத்திடம் கேளுங்கள்.", hi: "AI मदद अभी उपलब्ध नहीं है। कोई गाइड चुनें या परिवार से पूछें।" },
@@ -1168,12 +1169,12 @@ export function formatScreenAskPrivacyReceipt(
   lineCount: number
 ): string {
   if (lang === "ta") {
-    return `திரைப்படம் இந்த போனிலேயே படிக்கப்பட்டது. படம் எதுவும் பதிவேற்றப்படவில்லை. நீங்கள் அனுப்பு தட்டிய பிறகு ${lineCount} வரிகள் திரை உரை அனுப்பப்பட்டன.`;
+    return `திரைப்படம் இந்த போனிலேயே படிக்கப்பட்டது. படம் எதுவும் பதிவேற்றப்படவில்லை. BharatByte AI-யிடம் கேளுங்கள் என்பதைத் தட்டிய பிறகு ${lineCount} வரிகள் திரை உரை அனுப்பப்பட்டன.`;
   }
   if (lang === "hi") {
-    return `स्क्रीनशॉट इसी फ़ोन पर पढ़ा गया। कोई तस्वीर अपलोड नहीं की गई। आपके भेजें दबाने के बाद स्क्रीन टेक्स्ट की ${lineCount} पंक्तियाँ भेजी गईं।`;
+    return `स्क्रीनशॉट इसी फ़ोन पर पढ़ा गया। कोई तस्वीर अपलोड नहीं की गई। BharatByte AI से पूछें दबाने के बाद स्क्रीन टेक्स्ट की ${lineCount} पंक्तियाँ भेजी गईं।`;
   }
-  return `Screenshot read on this phone. No image uploaded. ${lineCount} lines of screen text were sent after you tapped Send.`;
+  return `Screenshot read on this phone. No image uploaded. ${lineCount} lines of screen text were sent after you tapped Ask BharatByte AI.`;
 }
 
 /** Label showing the check run date from public/build-stats.json. */

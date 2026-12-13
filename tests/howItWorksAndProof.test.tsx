@@ -417,14 +417,13 @@ describe("Links, Settings Proof mode toggle, guard-rejected Proof chip, and priv
     );
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
-    await screen.findByTestId("screen-ai-preview");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByTestId("screen-ai-context");
 
     const receipt = await screen.findByTestId("screen-privacy-receipt");
     expect(sentBodies).toHaveLength(1);
     const actualSentLines = sentBodies[0].screenLines as unknown[];
     expect(receipt).toHaveTextContent(
-      `Screenshot read on this phone. No image uploaded. ${actualSentLines.length} lines of screen text were sent after you tapped Send.`
+      `Screenshot read on this phone. No image uploaded. ${actualSentLines.length} lines of screen text were sent after you tapped Ask BharatByte AI.`
     );
 
     expect(screen.getByTestId("screen-proof-sent")).toHaveTextContent(
