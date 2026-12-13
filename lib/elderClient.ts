@@ -45,7 +45,7 @@ export function sendAlert(
 export function getElderGuides(): Promise<ClientResult<GuideV2[]>> {
   return requestContract(
     "/api/elder/guides",
-    { method: "GET" },
+    { method: "GET", cache: "no-store" },
     z.array(GuideSchema)
   );
 }

@@ -43,7 +43,7 @@ import { formatDidYouSay, formatStepOf, MESSAGES } from "@/lib/messages";
 import { EASE_OUT, MOTION_TIMINGS } from "@/lib/motion";
 import { redact } from "@/lib/redact";
 import type { SafetyReason } from "@/lib/safety";
-import type { Lang } from "@/lib/types";
+import type { Guide, Lang } from "@/lib/types";
 
 interface ElderHomeProps {
   lang: Lang;
@@ -78,6 +78,7 @@ interface ElderHomeProps {
   proofMode?: boolean;
   lastTurnProof?: TurnProof | null;
   showGuideChips: boolean;
+  familyGuides?: readonly Guide[];
   showLanguageButtons?: boolean;
   onSelectLanguage?: (lang: Lang) => void;
   /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
@@ -157,6 +158,7 @@ export function ElderHome({
   proofMode = false,
   lastTurnProof = null,
   showGuideChips,
+  familyGuides = [],
   showLanguageButtons = false,
   onSelectLanguage,
   teachRequestText = null,
@@ -638,6 +640,35 @@ export function ElderHome({
               proofMode={proofMode}
               onFallbackToHandoff={onFallbackToHandoff}
             />
+          )}
+
+          {paired && mode === "idle" && !showGuideChips && familyGuides.length > 0 && (
+            <section
+              aria-label={MESSAGES.familyTaughtTasksHeading[lang]}
+              className="space-y-3 rounded-card border border-primary/20 bg-surface p-4 shadow-soft"
+            >
+              <SectionTitle icon={BookOpen} tone="guide" as="h3" size="elder">
+                {MESSAGES.familyTaughtTasksHeading[lang]}
+              </SectionTitle>
+              <div className="flex flex-wrap gap-3">
+                {familyGuides.map((guide) => {
+                  const guideLang = guide.languages?.[0] ?? lang;
+                  const title = guide.title[guideLang] ?? guide.title[lang];
+                  return (
+                    <Button
+                      key={guide.guide_id}
+                      variant="secondary"
+                      size="elder"
+                      icon={BookOpen}
+                      aria-label={title}
+                      onClick={() => onSelectGuide(guide.guide_id)}
+                    >
+                      {title}
+                    </Button>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {showTextFallback ? (

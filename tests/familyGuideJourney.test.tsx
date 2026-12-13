@@ -141,6 +141,9 @@ describe("Family guide journey Steps B-H & E2E", () => {
       expect(getAllGuides().some((g) => g.guide_id === v1.guide_id)).toBe(true);
     });
     expect(loadCachedFamilyGuides()[0].guide_version).toBe("1");
+    expect(
+      await screen.findByRole("button", { name: v1.title.ta! })
+    ).toBeInTheDocument();
 
     // Edit to v2 on server, then tap "What can you help with?" -> immediate sync replaces v1 with v2.
     serverGuides = [v2];

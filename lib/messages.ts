@@ -6,6 +6,11 @@ import type { Lang, LocalText, ScreenName } from "@/lib/types";
 import type { SafetyReason } from "@/lib/safety";
 
 export const MESSAGES = {
+  familyTaughtTasksHeading: {
+    en: "Tasks your family taught",
+    ta: "உங்கள் குடும்பம் கற்றுக்கொடுத்த பணிகள்",
+    hi: "आपके परिवार द्वारा सिखाए गए काम",
+  },
   teachSpeakAppName: {
     en: "Speak app name",
     ta: "செயலி பெயரைச் சொல்லுங்கள்",

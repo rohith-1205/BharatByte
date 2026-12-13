@@ -2349,6 +2349,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   welcomeBackVisible={welcomeBackVisible}
                   proofMode={Boolean(prefs.proofMode)}
                   lastTurnProof={lastTurnProof}
+                  familyGuides={getAllGuides().filter((guide) => guide.source === "family")}
                   speechSupported={speechSupported}
                   micDenied={micDenied}
                   showGuideChips={idleChoicesVisible && engineState.mode === "idle"}
