@@ -299,54 +299,30 @@ export function ElderHome({
                 opacity={0.14}
                 className="pointer-events-none absolute -right-4 -top-4"
               />
-              <div className="relative z-10 flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="relative flex h-12 w-12 shrink-0 items-center justify-center"
-                  >
-                    <span className="bb-listen-ring-1 absolute inset-0 rounded-full border-2 border-accent" />
-                    <span className="bb-listen-ring-2 absolute inset-0 rounded-full border-2 border-accent" />
-                    <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-accent text-ink">
-                      <Mic className="h-4 w-4" aria-hidden="true" />
-                    </span>
+              {/* Stack listening status cleanly above buttons so words never squeeze vertically. */}
+              <div className="relative z-10 flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="relative flex h-12 w-12 shrink-0 items-center justify-center"
+                >
+                  <span className="bb-listen-ring-1 absolute inset-0 rounded-full border-2 border-accent" />
+                  <span className="bb-listen-ring-2 absolute inset-0 rounded-full border-2 border-accent" />
+                  <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-accent text-ink">
+                    <Mic className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="type-body font-bold text-white">
-                      {interimCaption ||
-                        listenNotice ||
-                        (listeningMode === "sarvam"
-                          ? "Listening... speak now"
-                          : MESSAGES.listeningShort[lang])}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="type-body font-bold text-white">
+                    {interimCaption ||
+                      listenNotice ||
+                      (listeningMode === "sarvam"
+                        ? "Listening... speak now"
+                        : MESSAGES.listeningShort[lang])}
+                  </p>
+                  {voiceWindowActive && (
+                    <p className="text-[16px] font-medium text-page/90">
+                      {MESSAGES.voiceWindowHint[lang]}
                     </p>
-                    {voiceWindowActive && (
-                      <p className="text-[16px] font-medium text-page/90">
-                        {MESSAGES.voiceWindowHint[lang]}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={onStopListening ?? onMicTap}
-                    aria-label={MESSAGES.stopListeningBtn[lang]}
-                    className="inline-flex min-h-16 shrink-0 items-center justify-center gap-2 rounded-control border border-page bg-page px-4 py-2 text-[18px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
-                  >
-                    <Square className="h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
-                    <span>{MESSAGES.stopListeningBtn[lang]}</span>
-                  </button>
-                  {onTypeInstead && (
-                    <button
-                      type="button"
-                      onClick={onTypeInstead}
-                      aria-label={MESSAGES.typeInsteadBtn[lang]}
-                      className="inline-flex min-h-16 shrink-0 items-center justify-center gap-2 rounded-control border border-white/40 bg-white/10 px-4 py-2 text-[18px] font-bold text-white transition-[colors,transform] duration-100 ease-out hover:bg-white/20 active:scale-[0.98] motion-reduce:transform-none"
-                    >
-                      <Pencil className="h-5 w-5 shrink-0" aria-hidden="true" />
-                      <span>{MESSAGES.typeInsteadBtn[lang]}</span>
-                    </button>
                   )}
                 </div>
               </div>
@@ -367,6 +343,28 @@ export function ElderHome({
                   />
                 </div>
               )}
+              <div className="relative z-10 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={onStopListening ?? onMicTap}
+                  aria-label={MESSAGES.stopListeningBtn[lang]}
+                  className="inline-flex min-h-16 min-w-[120px] flex-1 items-center justify-center gap-2 rounded-control border border-page bg-page px-4 py-2 text-[18px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
+                >
+                  <Square className="h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
+                  <span>{MESSAGES.stopListeningBtn[lang]}</span>
+                </button>
+                {onTypeInstead && (
+                  <button
+                    type="button"
+                    onClick={onTypeInstead}
+                    aria-label={MESSAGES.typeInsteadBtn[lang]}
+                    className="inline-flex min-h-16 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-control border border-white/40 bg-white/10 px-4 py-2 text-[18px] font-bold text-white transition-[colors,transform] duration-100 ease-out hover:bg-white/20 active:scale-[0.98] motion-reduce:transform-none"
+                  >
+                    <Pencil className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span>{MESSAGES.typeInsteadBtn[lang]}</span>
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -383,9 +381,9 @@ export function ElderHome({
                 type="text"
                 value={editDraft}
                 onChange={(e) => setEditDraft(e.target.value)}
-                className="min-h-[60px] w-full rounded-control border border-line bg-surface px-4 text-[calc(20px*var(--text-scale))] text-ink hover:border-muted"
+                className="min-h-[60px] w-full min-w-0 rounded-control border border-line bg-surface px-4 text-[calc(20px*var(--text-scale))] text-ink hover:border-muted"
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2">
                 <Button type="submit" variant="primary" size="elder" icon={Send} aria-label={MESSAGES.sendBtn[lang]}>
                   {MESSAGES.sendBtn[lang]}
                 </Button>
@@ -439,7 +437,7 @@ export function ElderHome({
             !listenNotice &&
             lastHeardText && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-primary/20 bg-primary-soft/60 px-4 py-2">
-                <p className="type-body font-bold text-ink">
+                <p className="type-body min-w-0 flex-1 font-bold text-ink">
                   {MESSAGES.heardPrefix[lang]} {lastHeardText}
                 </p>
                 <Button
@@ -544,7 +542,7 @@ export function ElderHome({
             )}
             {inGuide && targetWord && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="inline-flex min-h-[42px] items-center gap-2 rounded-full border-2 border-accent bg-surface px-3.5 py-1 text-[calc(17px*var(--text-scale))] font-bold text-ink">
+                <span className="inline-flex min-h-[42px] max-w-full flex-wrap items-center gap-2 rounded-full border-2 border-accent bg-surface px-3.5 py-1 text-[calc(17px*var(--text-scale))] font-bold text-ink">
                   <Eye className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <span className="text-muted">{MESSAGES.lookForThisLabel[lang]}:</span>
                   <span>{targetWord}</span>
@@ -559,7 +557,7 @@ export function ElderHome({
             {proofMode && lastTurnProof && (
               <p
                 data-testid="proof-mode-chip"
-                className="inline-block rounded-control border border-line bg-page px-2.5 py-1 font-mono text-[13px] font-bold text-primary"
+                className="inline-block max-w-full break-words rounded-control border border-line bg-page px-2.5 py-1 font-mono text-[13px] font-bold text-primary"
               >
                 {`route: ${lastTurnProof.route} | lang: ${lastTurnProof.langSource} | stt: ${lastTurnProof.sttSource} | ${lastTurnProof.latencyMs}ms`}
               </p>
@@ -637,7 +635,7 @@ export function ElderHome({
                 {MESSAGES.doneBtn[lang]}
               </Button>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
                 <Button variant="secondary" className="flex-col gap-1" size="elder" icon={RotateCcw} aria-label={MESSAGES.repeatBtn[lang]} onClick={onRepeat}>
                   {MESSAGES.repeatBtn[lang]}
                 </Button>
@@ -668,7 +666,7 @@ export function ElderHome({
                   icon={HelpCircle}
                   aria-label={MESSAGES.helpBtn[lang]}
                   onClick={onHelp}
-                  className={showBackButton ? "col-span-2" : "flex-col gap-1"}
+                  className={showBackButton ? "min-[380px]:col-span-2" : "flex-col gap-1"}
                 >
                   {MESSAGES.helpBtn[lang]}
                 </Button>

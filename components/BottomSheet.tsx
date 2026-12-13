@@ -225,24 +225,24 @@ export function BottomSheet({
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ duration: MOTION_TIMINGS.sheetSlideSec, ease: EASE_OUT }}
-          className={`absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-card border-t-4 px-4 py-3 shadow-soft ${showGuideChips
-            ? "max-h-[76%]"
+          className={`absolute inset-x-0 bottom-0 z-30 space-y-2 overflow-y-auto overscroll-contain rounded-t-card border-t-4 px-4 py-3 shadow-soft ${showGuideChips
+            ? "max-h-[78%]"
             : showTextFallback ||
               showScreenshotOption ||
               Boolean(pendingConfirm) ||
               editingHeard
-              ? "max-h-[68%]"
+              ? "max-h-[72%]"
               : hasCaptionArea
-                ? "max-h-[60%]"
-                : "max-h-[54%]"
+                ? "max-h-[64%]"
+                : "max-h-[58%]"
             } ${isSafety
               ? "border-danger-ink bg-danger text-white"
               : "border-primary bg-white text-ink"
             }`}
         >
           {/* Compact header row: status/step badge + optional switch task + hide button */}
-          <div className="flex items-center justify-between gap-2 pb-2">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-start justify-between gap-2 pb-1">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <span
                 className={`type-chip rounded-full px-3 py-0.5 font-bold ${isSafety
                   ? "bg-white text-danger-ink"
@@ -277,7 +277,7 @@ export function BottomSheet({
               type="button"
               onClick={onCollapse}
               aria-label="Collapse voice helper"
-              className={`type-chip inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1 font-bold ${isSafety ? "bg-white/20 text-white" : "bg-page text-primary"
+              className={`type-chip inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-3 py-1 font-bold ${isSafety ? "bg-white/20 text-white" : "bg-page text-primary"
                 }`}
             >
               <ChevronDown className="h-4 w-4" aria-hidden="true" />
@@ -449,7 +449,7 @@ export function BottomSheet({
               />
             </div>
           ) : (
-            <div className="mt-2 grid grid-cols-4 items-center gap-2">
+            <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(82px,1fr))] items-stretch gap-2">
               <motion.button
                 type="button"
                 onClick={onMicTap}
@@ -458,12 +458,12 @@ export function BottomSheet({
                     ? MESSAGES.listeningTapToStop[lang]
                     : MESSAGES.tapToSpeakBtn[lang]
                 }
-                className={`inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-white px-2 py-1.5 font-bold shadow-soft ${isListening
+                className={`inline-flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border border-white px-2 py-1.5 font-bold shadow-soft ${isListening
                   ? "bg-primary text-white"
                   : "bg-primary text-white"
                   }`}
               >
-                <Mic className="h-5 w-5" aria-hidden="true" />
+                <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span className="text-[14px] leading-tight">
                   {isListening ? "Stop" : "Speak"}
                 </span>
@@ -473,9 +473,9 @@ export function BottomSheet({
                 type="button"
                 aria-label={MESSAGES.repeatBtn[lang]}
                 onClick={onRepeat}
-                className="inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-line bg-page px-2 py-1.5 text-[15px] font-bold text-ink"
+                className="inline-flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border border-line bg-page px-2 py-1.5 text-[15px] font-bold leading-tight text-ink"
               >
-                <RotateCcw className="h-5 w-5 text-primary" aria-hidden="true" />
+                <RotateCcw className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <span>{MESSAGES.repeatBtn[lang]}</span>
               </button>
 
@@ -483,9 +483,9 @@ export function BottomSheet({
                 type="button"
                 aria-label={MESSAGES.pauseBtn[lang]}
                 onClick={onPause}
-                className="inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-success bg-success/20 px-2 py-1.5 text-[15px] font-bold text-success-ink"
+                className="inline-flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border border-success bg-success/20 px-2 py-1.5 text-[15px] font-bold leading-tight text-success-ink"
               >
-                <Pause className="h-5 w-5" aria-hidden="true" />
+                <Pause className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>{MESSAGES.pauseBtn[lang]}</span>
               </button>
 
@@ -493,9 +493,9 @@ export function BottomSheet({
                 type="button"
                 aria-label={MESSAGES.helpBtn[lang]}
                 onClick={onHelp}
-                className="inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-warning/40 bg-warning-soft px-2 py-1.5 text-[16px] font-bold text-warning-ink"
+                className="inline-flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border border-warning/40 bg-warning-soft px-2 py-1.5 text-[16px] font-bold leading-tight text-warning-ink"
               >
-                <HelpCircle className="h-5 w-5" aria-hidden="true" />
+                <HelpCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>{MESSAGES.helpBtn[lang]}</span>
               </button>
             </div>
@@ -560,8 +560,9 @@ export function BottomSheet({
                 data-testid="listening-window"
                 className="bb-kolam-dots relative space-y-2 overflow-hidden rounded-control border border-white/15 bg-primary p-3 text-white shadow-soft"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
+                {/* Keep status text on a wide block so words never wrap vertically beside Stop. */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-[180px] flex-1 items-center gap-2">
                     <span
                       aria-hidden="true"
                       className="relative flex h-9 w-9 shrink-0 items-center justify-center"
@@ -572,7 +573,7 @@ export function BottomSheet({
                         <Mic className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-[calc(20px*var(--text-scale))] font-bold leading-snug text-white">
                         {interimCaption ||
                           listenNotice ||
@@ -591,7 +592,7 @@ export function BottomSheet({
                     type="button"
                     onClick={onStopListening ?? onMicTap}
                     aria-label={MESSAGES.stopListeningBtn[lang]}
-                    className="inline-flex min-h-16 shrink-0 items-center gap-1 rounded-control border border-page bg-page px-3 py-1.5 text-[16px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
+                    className="inline-flex min-h-14 flex-1 items-center justify-center gap-1 rounded-control border border-page bg-page px-3 py-1.5 text-[16px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none sm:min-w-[96px] sm:flex-none"
                   >
                     <Square className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
                     <span>{MESSAGES.stopListeningBtn[lang]}</span>
@@ -630,9 +631,9 @@ export function BottomSheet({
                   type="text"
                   value={editDraft}
                   onChange={(e) => setEditDraft(e.target.value)}
-                  className="type-body min-h-[60px] w-full rounded-control border border-primary/30 bg-surface px-3 text-ink"
+                  className="type-body min-h-[60px] w-full min-w-0 rounded-control border border-primary/30 bg-surface px-3 text-ink"
                 />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2">
                   <button
                     type="submit"
                     aria-label={MESSAGES.sendEditedAria[lang]}
@@ -664,7 +665,7 @@ export function BottomSheet({
                     {LANG_DISPLAY[activeCaptionLang]}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(98px,1fr))] gap-2">
                   <button
                     type="button"
                     onClick={onConfirmPending}
@@ -713,10 +714,10 @@ export function BottomSheet({
               !listenNotice &&
               lastHeardText && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-page px-3 py-2 text-ink">
-                  <p className="text-[calc(22px*var(--text-scale))] font-bold leading-snug">
+                  <p className="min-w-0 flex-1 text-[calc(22px*var(--text-scale))] font-bold leading-snug">
                     Heard: {lastHeardText}
                   </p>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="type-meta rounded-full border border-line bg-surface px-2.5 py-0.5 font-bold text-primary">
                       {LANG_DISPLAY[activeCaptionLang]}
                     </span>

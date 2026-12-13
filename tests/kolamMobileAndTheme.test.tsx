@@ -35,7 +35,7 @@ describe("Kolam and marigold design system & mobile UX", () => {
     expect(css).toContain("#C77A00");
     expect(css).toContain("#B3261E");
     expect(css).toContain("var(--text-scale)");
-    expect(css).toContain("overflow-wrap: anywhere");
+    expect(css).toContain("overflow-wrap: break-word");
     expect(css).toContain("touch-action: manipulation");
     expect(css).toContain(".bb-kolam-dots");
     expect(css).toContain("prefers-reduced-motion: reduce");

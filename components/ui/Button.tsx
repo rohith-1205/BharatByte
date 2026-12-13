@@ -21,7 +21,7 @@ export type ButtonVariant =
 export type ButtonSize = "md" | "elder";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-control border font-bold " +
+  "inline-flex max-w-full min-w-0 items-center justify-center gap-2 rounded-control border font-bold " +
   "transition-[colors,transform] duration-100 ease-out disabled:cursor-not-allowed disabled:opacity-50 " +
   "active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none text-center";
 
@@ -84,7 +84,7 @@ export function Button(props: ButtonProps | LinkButtonProps) {
   const content = (
     <>
       {Icon && <Icon className={`${ICON_SIZES[props.size ?? "md"]} shrink-0`} aria-hidden="true" />}
-      <span>{props.children}</span>
+      <span className="min-w-0">{props.children}</span>
     </>
   );
 

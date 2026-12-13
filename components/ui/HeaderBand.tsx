@@ -18,16 +18,19 @@ export function HeaderBand({
 }) {
   return (
     <header
-      className={`bb-band bb-kolam-dots relative overflow-hidden bg-primary text-white ${
+      className={`bb-band bb-kolam-dots relative z-30 bg-primary text-white ${
         overlap ? "pb-[36px]" : "pb-3"
       }`}
     >
-      <Kolam
-        size={156}
-        color="#FBF3E3"
-        opacity={0.2}
-        className="pointer-events-none absolute -right-10 -top-10"
-      />
+      {/* Keep the decorative Kolam clipped to the indigo band without clipping header dropdowns. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <Kolam
+          size={156}
+          color="#FBF3E3"
+          opacity={0.2}
+          className="pointer-events-none absolute -right-10 -top-10"
+        />
+      </div>
       <div className={`relative z-10 mx-auto flex ${maxWidth} flex-wrap items-center justify-between gap-2 px-4 pt-[8px] sm:gap-3 sm:px-6 sm:pt-3`}>
         {children}
       </div>

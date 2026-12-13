@@ -20,8 +20,8 @@ interface ElderBottomNavProps {
 }
 
 const TAB_CLASS =
-  "group flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-control px-1 py-1.5 " +
-  "text-[calc(14px*var(--text-scale))] leading-[1.35] transition-colors duration-150 ease-calm";
+  "group flex min-h-16 min-w-0 flex-1 flex-col items-center justify-start gap-1 rounded-control px-1 pb-1.5 pt-2 " +
+  "text-[min(calc(13px*var(--text-scale)),16px)] leading-tight transition-colors duration-150 ease-calm sm:px-2";
 
 function TabContent({
   icon: Icon,
@@ -46,7 +46,7 @@ function TabContent({
         <Icon className="h-6 w-6 shrink-0" aria-hidden="true" />
       </span>
       <span
-        className={`min-w-0 max-w-full text-center break-words leading-tight ${
+        className={`min-w-0 max-w-full text-center leading-tight ${
           active ? "font-bold text-primary" : "font-medium text-muted group-hover:text-ink"
         }`}
       >

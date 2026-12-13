@@ -456,7 +456,7 @@ export function ScreenAskCard({
               ? MESSAGES.listeningSpeakNow[lang]
               : MESSAGES.askAboutScreenMicLabel[lang]
           }
-          className={`flex min-h-16 flex-1 items-center justify-center gap-3 rounded-control border px-5 py-3 text-[20px] font-bold transition-colors duration-150 ease-calm ${
+          className={`flex min-h-16 min-w-0 flex-1 items-center justify-center gap-3 rounded-control border px-5 py-3 text-[20px] font-bold transition-colors duration-150 ease-calm ${
             isListening
               ? "border-primary bg-primary-soft text-primary ring-4 ring-accent"
               : "border-primary bg-primary text-white hover:bg-primary-hover"
@@ -500,7 +500,7 @@ export function ScreenAskCard({
             onChange={(e) => setDraftText(e.target.value)}
             placeholder={MESSAGES.typeInsteadPlaceholder[lang]}
             aria-label={MESSAGES.typeInsteadPlaceholder[lang]}
-            className="min-h-[60px] flex-1 rounded-control border border-primary/35 bg-surface px-4 py-3 text-[20px] font-medium text-ink"
+            className="min-h-[60px] w-full min-w-0 flex-1 rounded-control border border-primary/35 bg-surface px-4 py-3 text-[20px] font-medium text-ink"
           />
           <button
             type="submit"

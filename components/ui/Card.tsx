@@ -15,7 +15,7 @@ interface CardProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
 }
 
-const PADDING = { none: "", sm: "p-4", md: "p-6" };
+const PADDING = { none: "", sm: "p-4", md: "p-4 sm:p-6" };
 
 export function Card({
   as: Tag = "div",

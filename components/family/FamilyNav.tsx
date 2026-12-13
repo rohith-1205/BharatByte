@@ -46,12 +46,12 @@ export function FamilyNav({
         {SECTIONS.map(({ id, label, icon: Icon }) => {
           const active = id === current;
           return (
-            <li key={id} className="flex-1">
+            <li key={id} className="min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => onChange(id)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-control px-2 text-[14px] font-bold transition-[colors,transform] duration-100 ease-out active:scale-[0.98] motion-reduce:transform-none lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[16px] ${
+                className={`flex min-h-14 w-full flex-col items-center justify-start gap-1 rounded-control px-1.5 pb-1.5 pt-2 text-[14px] font-bold transition-[colors,transform] duration-100 ease-out active:scale-[0.98] motion-reduce:transform-none lg:min-h-11 lg:flex-row lg:items-center lg:justify-start lg:gap-3 lg:px-3 lg:py-2 lg:text-[16px] ${
                   active
                     ? "bg-primary-soft text-primary lg:bg-white/15 lg:text-white"
                     : "text-muted hover:bg-page hover:text-ink lg:text-white/80 lg:hover:bg-white/10 lg:hover:text-white"

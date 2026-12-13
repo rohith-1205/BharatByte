@@ -44,11 +44,10 @@ export function SuccessCard({
       animate={inline ? { opacity: 1, y: 0 } : { y: 0 }}
       exit={inline ? { opacity: 0 } : { y: "100%" }}
       transition={{ duration: MOTION_TIMINGS.sheetSlideSec, ease: EASE_OUT }}
-      className={`${
-        inline
-          ? "relative w-full rounded-[24px] border border-line border-l-4 border-l-success"
-          : "absolute inset-x-0 bottom-0 z-40 rounded-t-[24px] border-t border-line pb-[calc(24px+env(safe-area-inset-bottom))]"
-      } flex flex-col items-center gap-4 bg-surface p-6 text-center text-ink shadow-soft`}
+      className={`${inline
+        ? "relative w-full rounded-[24px] border border-line border-l-4 border-l-success"
+        : "absolute inset-x-0 bottom-0 z-40 rounded-t-[24px] border-t border-line pb-[calc(24px+env(safe-area-inset-bottom))]"
+        } flex flex-col items-center gap-4 bg-surface p-6 text-center text-ink shadow-soft`}
     >
       <div className="relative flex h-[144px] w-[144px] items-center justify-center">
         <Kolam

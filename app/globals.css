@@ -94,13 +94,15 @@ body {
 :lang(hi) {
   line-height: 1.5;
   letter-spacing: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .font-display,
 .type-hero,
 .type-section {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .type-instruction {
@@ -108,25 +110,29 @@ body {
   line-height: 1.45;
   font-weight: 700;
   letter-spacing: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .type-body {
   font-size: calc(20px * var(--text-scale));
   line-height: 1.5;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .type-chip {
   font-size: calc(18px * var(--text-scale));
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .type-meta {
   font-size: calc(16px * var(--text-scale));
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* Family screens use a denser scale: body 16px, headings 22px */
@@ -246,7 +252,7 @@ a,
 
 /* Room for the fixed elder bottom navigation, including the phone's safe area */
 .pb-bottom-nav {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {
