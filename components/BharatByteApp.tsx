@@ -176,6 +176,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   // Kept in memory only for the "Ask my family to teach me" preview; never logged.
   const [teachRequestText, setTeachRequestText] = useState<string | null>(null);
   const [homeAiQuestion, setHomeAiQuestion] = useState<string | null>(null);
+  const [homeAiLang, setHomeAiLang] = useState<Lang | null>(null);
+  const [browserRecognitionLang, setBrowserRecognitionLang] = useState<Lang | null>(null);
+  const [nextBrowserRecognitionLang, setNextBrowserRecognitionLang] = useState<Lang | null>(null);
+  const [showBrowserLanguageChoices, setShowBrowserLanguageChoices] = useState(false);
   const [screenHelpBlob, setScreenHelpBlob] = useState<Blob | null>(null);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
@@ -1133,6 +1137,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setIdleChoicesVisible(true);
       setTeachRequestText(null);
       setHomeAiQuestion(redact(safeInput).replace(/\s+/g, " ").trim().slice(0, 200));
+      setHomeAiLang(replyLang);
       setDisplayText(replyText);
       setDisplayEnglishText(replyEn);
       setLastTurnProof(proof);
@@ -1244,6 +1249,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       // so the option still appears if the pairing check finishes after the elder spoke.
       setTeachRequestText(prepareTeachRequestText(rawText));
       setHomeAiQuestion(redact(rawText).replace(/\s+/g, " ").trim().slice(0, 200));
+      setHomeAiLang(result.reply.lang);
       setLastHeardText(null);
       setIdleChoicesVisible(true);
       applyEngineResult(prevState, result, "", proof);
@@ -1553,9 +1559,12 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setIsListening(true);
 
     let denied = false;
+    const browserLang = nextBrowserRecognitionLang ?? browserRecognitionLang ?? engineState.lang;
+    setNextBrowserRecognitionLang(null);
     const { text, confidence, detectedLang, reason, source } = await listenOnce(
       engineState.lang,
       {
+        browserLang,
         onPermissionDenied: () => {
           denied = true;
           setMicDenied(true);
@@ -1590,6 +1599,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     }
 
     if (reason === "no_speech") {
+      setShowBrowserLanguageChoices(source === "browser");
       noSpeechStreakRef.current += 1;
       if (noSpeechStreakRef.current >= 2) {
         setShowTextFallback(true);
@@ -1598,7 +1608,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
         setListenNotice(
           (prev) =>
             prev ||
-            "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
+            MESSAGES.cannotHearMic[engineState.lang]
         );
       }
       return;
@@ -1610,11 +1620,14 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
     const safeFinal = redact(text).trim();
     if (safeFinal) {
+      setShowBrowserLanguageChoices(false);
+      if (activeSource === "browser") setBrowserRecognitionLang(browserLang);
       noSpeechStreakRef.current = 0;
       setListenNotice(null);
       setLastHeardText(safeFinal);
       setHeardLang(detectedLang ?? engineState.lang);
     } else {
+      setShowBrowserLanguageChoices(source === "browser");
       noSpeechStreakRef.current += 1;
       if (noSpeechStreakRef.current >= 2) {
         setShowTextFallback(true);
@@ -2331,6 +2344,9 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   onSelectLanguage={applyLanguage}
                   teachRequestText={paired ? teachRequestText : null}
                   homeAiQuestion={homeAiQuestion}
+                  homeAiLang={homeAiLang}
+                  showBrowserLanguageChoices={showBrowserLanguageChoices}
+                  onSelectBrowserLanguage={(lang) => setNextBrowserRecognitionLang(lang)}
                   llmAvailable={llmConnected}
                   safetyReason={safetyReason}
                   scamFlagged={scamFlagged}

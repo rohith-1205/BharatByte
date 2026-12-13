@@ -32,6 +32,13 @@ describe("Home AI question flow", () => {
     expect(screen.queryByRole("button", { name: "Ask BharatByte AI" })).toBeNull();
   });
 
+  it("keeps the AI preview in the utterance language when the app language differs", () => {
+    render(<AvailableGuideChips lang="ta" homeAiLang="en" onSelectGuide={vi.fn()} onTellFamily={vi.fn()} homeAiQuestion="How do I check the weather?" llmAvailable />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
+    expect(screen.getByText("Only this question will be sent. Not your name, contacts or screen.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Review your question" })).toBeInTheDocument();
+  });
+
   it("requires Send, shows the answer and receipt, then sends follow-up with recent context", async () => {
     renderUnknown();
     expect(screen.getByRole("button", { name: "Ask my family to teach me" })).toBeInTheDocument();

@@ -266,6 +266,20 @@ describe("HomePage off-script, unsupported language, 2-try fallback, and Basic v
       await screen.findByPlaceholderText("Type what you want to say")
     ).toBeInTheDocument();
   });
+
+  it("offers browser recognition languages after no speech and uses the choice for one listen only", async () => {
+    render(<HomePage />);
+    speechMocks.listenOnce.mockResolvedValueOnce({ text: "", confidence: 0, reason: "no_speech", source: "browser" });
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Speak in: தமிழ்" }));
+    speechMocks.listenOnce.mockImplementationOnce(async (_lang, options) => {
+      expect(options?.browserLang).toBe("ta");
+      return { text: "வணக்கம்", confidence: 0.9, source: "browser" };
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Tap to speak" }));
+    await waitFor(() => expect(speechMocks.listenOnce).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(window.localStorage.getItem("bharatbyte_prefs_v1") ?? "{}").lang).toBe("en");
+  });
 });
 
 describe("Payment caution rules, amber ring, unavailable AI note, and guideLint", () => {

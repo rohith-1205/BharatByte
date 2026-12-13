@@ -6,6 +6,16 @@ import { swiggyChangeAddressGuide } from "@/lib/guides";
 import { createInitialState, handleUtterance } from "@/lib/engine";
 
 describe("handleUtterance", () => {
+  it("replies in detected utterance language without changing a different app preference", () => {
+    const english = handleUtterance(createInitialState("ta"), "tell me a joke", 0.9, "en");
+    expect(english.reply.lang).toBe("en");
+    expect(english.state.lang).toBe("ta");
+
+    const tamil = handleUtterance(createInitialState("en"), "எனக்கு உதவி வேண்டும்", 0.9, "ta");
+    expect(tamil.reply.lang).toBe("ta");
+    expect(tamil.state.lang).toBe("en");
+  });
+
   it("completes the full happy path from idle through all 4 steps to done", () => {
     let state = createInitialState("en");
 

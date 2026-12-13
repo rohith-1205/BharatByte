@@ -8,6 +8,7 @@
 import { fetchJson } from "@/lib/net";
 import { recordWithSilenceDetection } from "@/lib/recorder";
 import { redact } from "@/lib/redact";
+import { MESSAGES } from "@/lib/messages";
 import {
   cancelQueuedSpeech,
   getSpeakEpoch,
@@ -36,6 +37,8 @@ export interface SpeechDebugInfo {
 }
 
 export interface ListenOptions {
+  /** Browser-only locale override for this listen; Sarvam remains auto-detected. */
+  browserLang?: Lang;
   noSpeechTimeoutMs?: number;
   onPermissionDenied?: () => void;
   onSarvamSessionFallback?: () => void;
@@ -332,6 +335,7 @@ function pickAudioFilename(mimeType: string): string {
 }
 
 async function listenWithSarvam(
+  lang: Lang,
   options?: ListenOptions
 ): Promise<ListenResult | null> {
   let permissionDenied = false;
@@ -374,7 +378,7 @@ async function listenWithSarvam(
       confidence: 0,
     });
     options?.onStatusMessage?.(
-      "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
+      MESSAGES.cannotHearMic[lang]
     );
     return {
       text: "",
@@ -420,7 +424,7 @@ async function listenWithSarvam(
         options?.onSarvamSessionFallback,
         `STT HTTP ${response.status}`
       );
-      options?.onStatusMessage?.("Please say that once more.");
+      options?.onStatusMessage?.(MESSAGES.speechRetryNotice[lang]);
       return null;
     }
 
@@ -454,7 +458,7 @@ async function listenWithSarvam(
         options?.onSarvamSessionFallback,
         "STT empty transcript"
       );
-      options?.onStatusMessage?.("Please say that once more.");
+      options?.onStatusMessage?.(MESSAGES.speechRetryNotice[lang]);
       return null;
     }
 
@@ -495,7 +499,7 @@ async function listenWithSarvam(
       options?.onSarvamSessionFallback,
       isAbort ? "STT timeout" : "STT network error"
     );
-    options?.onStatusMessage?.("Please say that once more.");
+    options?.onStatusMessage?.(MESSAGES.speechRetryNotice[lang]);
     return null;
   } finally {
     clearTimeout(timeout);
@@ -513,14 +517,14 @@ export async function listenOnce(
 ): Promise<ListenResult> {
   if (await isSarvamAvailable()) {
     options?.onListeningModeChange?.("sarvam");
-    const sarvamResult = await listenWithSarvam(options);
+    const sarvamResult = await listenWithSarvam(lang, options);
     if (sarvamResult !== null) {
       return sarvamResult;
     }
   }
 
   options?.onListeningModeChange?.("browser");
-  return listenWithBrowser(lang, options);
+  return listenWithBrowser(options?.browserLang ?? lang, options);
 }
 
 function stopActiveSpeech(): void {

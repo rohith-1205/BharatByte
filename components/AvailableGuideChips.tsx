@@ -24,6 +24,7 @@ interface AvailableGuideChipsProps {
   contacts?: readonly FamilyContactView[];
   /** Home-only: shows the optional answer flow for an unknown, redacted request. */
   homeAiQuestion?: string | null;
+  homeAiLang?: Lang | null;
   llmAvailable?: boolean;
   paired?: boolean;
   proofMode?: boolean;
@@ -38,6 +39,7 @@ export function AvailableGuideChips({
   teachRequestText = null,
   contacts = [],
   homeAiQuestion = null,
+  homeAiLang = null,
   llmAvailable = false,
   paired = false,
   proofMode = false,
@@ -50,7 +52,7 @@ export function AvailableGuideChips({
       {teachRequestText && (
         <AskFamilyToTeach
           key={teachRequestText}
-          lang={lang}
+          lang={homeAiLang ?? lang}
           requestText={teachRequestText}
           contacts={contacts}
         />
@@ -60,6 +62,7 @@ export function AvailableGuideChips({
           key={homeAiQuestion}
           question={homeAiQuestion}
           lang={lang}
+          utteranceLang={homeAiLang}
           llmAvailable={llmAvailable}
           paired={paired}
           contacts={contacts}

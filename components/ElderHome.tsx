@@ -82,6 +82,9 @@ interface ElderHomeProps {
   /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
   teachRequestText?: string | null;
   homeAiQuestion?: string | null;
+  homeAiLang?: Lang | null;
+  showBrowserLanguageChoices?: boolean;
+  onSelectBrowserLanguage?: (lang: Lang) => void;
   llmAvailable?: boolean;
   safetyReason: SafetyReason | null;
   scamFlagged: boolean;
@@ -156,6 +159,9 @@ export function ElderHome({
   onSelectLanguage,
   teachRequestText = null,
   homeAiQuestion = null,
+  homeAiLang = null,
+  showBrowserLanguageChoices = false,
+  onSelectBrowserLanguage,
   llmAvailable = false,
   safetyReason,
   scamFlagged,
@@ -435,6 +441,17 @@ export function ElderHome({
             </p>
           )}
 
+          {!isListening && showBrowserLanguageChoices && (
+            <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-control border border-line bg-page px-3 py-2" aria-label={MESSAGES.speakInLabel[lang]}>
+              <span className="text-[16px] font-bold text-ink">{MESSAGES.speakInLabel[lang]}</span>
+              {([['en', MESSAGES.speechLanguageEnglish[lang]], ['ta', MESSAGES.speechLanguageTamil[lang]], ['hi', MESSAGES.speechLanguageHindi[lang]]] as const).map(([choice, label]) => (
+                <button key={choice} type="button" onClick={() => onSelectBrowserLanguage?.(choice)} className="min-h-12 rounded-control border border-primary/30 px-3 py-1 text-[16px] font-bold text-primary" aria-label={`${MESSAGES.speakInLabel[lang]} ${label}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {!isListening &&
             !editingHeard &&
             !pendingConfirm &&
@@ -605,6 +622,7 @@ export function ElderHome({
               teachRequestText={teachRequestText}
               contacts={contacts}
               homeAiQuestion={homeAiQuestion}
+              homeAiLang={homeAiLang}
               llmAvailable={llmAvailable}
               paired={paired}
               proofMode={proofMode}

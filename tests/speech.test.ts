@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as recorderMod from "@/lib/recorder";
+import { MESSAGES } from "@/lib/messages";
 import {
   isRecognitionSupported,
   isSarvamDisabledForSession,
@@ -117,6 +118,21 @@ describe("lib/speech", () => {
       detectedLang: null,
       source: "browser",
     });
+  });
+
+  it("uses a browser-only locale override for this listen", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ sarvam: false }), { status: 200 })));
+    let capturedLang = "";
+    class MockRecognition {
+      lang = ""; interimResults = false; maxAlternatives = 1; continuous = false;
+      onresult: ((e: unknown) => void) | null = null; onerror: ((e: unknown) => void) | null = null; onend: (() => void) | null = null;
+      start() { capturedLang = this.lang; this.onresult?.({ results: { length: 1, 0: { isFinal: true, 0: { transcript: "வணக்கம்", confidence: 0.9 } } } }); }
+      stop() {} abort() {}
+    }
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = MockRecognition;
+    const result = await listenOnce("en", { browserLang: "ta" });
+    expect(capturedLang).toBe("ta-IN");
+    expect(result.text).toBe("வணக்கம்");
   });
 
   it("falls back to browser on 502 and switches to browser for the rest of the session after 2 failures", async () => {
@@ -268,7 +284,7 @@ describe("lib/speech", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1); // Only /api/status, NEVER /api/stt
     expect(statuses).toContain(
-      "I didn't hear anything. Tap the mic and speak when you see 'Listening'."
+      MESSAGES.cannotHearMic.en
     );
     expect(isSarvamDisabledForSession()).toBe(false);
     expect(debugSnapshots.at(-1)).toMatchObject({
@@ -346,7 +362,7 @@ describe("lib/speech", () => {
       detectedLang: null,
       source: "browser",
     });
-    expect(statuses).toContain("Please say that once more.");
+    expect(statuses).toContain(MESSAGES.speechRetryNotice.ta);
     expect(modes).toEqual(["sarvam", "browser"]);
     expect(isSarvamDisabledForSession()).toBe(false);
     expect(onSessionFallback).not.toHaveBeenCalled();
