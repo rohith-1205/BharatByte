@@ -459,11 +459,15 @@ export function BottomSheet({
                     : MESSAGES.tapToSpeakBtn[lang]
                 }
                 className={`inline-flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border border-white px-2 py-1.5 font-bold shadow-soft ${isListening
-                  ? "bg-primary text-white"
+                  ? "bb-stop-listening"
                   : "bg-primary text-white"
                   }`}
               >
-                <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
+                {isListening ? (
+                  <Square className="h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
+                ) : (
+                  <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
+                )}
                 <span className="text-[14px] leading-tight">
                   {isListening ? "Stop" : "Speak"}
                 </span>
@@ -592,7 +596,7 @@ export function BottomSheet({
                     type="button"
                     onClick={onStopListening ?? onMicTap}
                     aria-label={MESSAGES.stopListeningBtn[lang]}
-                    className="inline-flex min-h-14 flex-1 items-center justify-center gap-1 rounded-control border border-page bg-page px-3 py-1.5 text-[16px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none sm:min-w-[96px] sm:flex-none"
+                    className="bb-stop-listening inline-flex min-h-14 flex-1 items-center justify-center gap-1 rounded-control border px-3 py-1.5 text-[16px] font-bold shadow-soft transition-[colors,transform] duration-100 ease-out active:scale-[0.98] motion-reduce:transform-none sm:min-w-[96px] sm:flex-none"
                   >
                     <Square className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
                     <span>{MESSAGES.stopListeningBtn[lang]}</span>

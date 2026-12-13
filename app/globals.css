@@ -276,7 +276,6 @@ a,
 }
 
 .bb-voice-hero > p,
-.bb-voice-hero .text-primary,
 .bb-conversation-card .text-ink {
   color: var(--bb-warm-white);
 }
@@ -300,6 +299,44 @@ a,
 
 .bb-conversation-card [class~="text-primary"] {
   color: #f0ad68;
+}
+
+/* Keep primary and secondary actions visibly separate from the dark conversation surface. */
+.bb-conversation-card button.bg-primary,
+.bb-conversation-card a.bg-primary {
+  border-color: #397bfa;
+  background-color: #397bfa;
+  color: #fff7ea;
+}
+
+.bb-conversation-card button.bg-primary:hover,
+.bb-conversation-card a.bg-primary:hover {
+  border-color: #2864d0;
+  background-color: #2864d0;
+}
+
+.bb-conversation-card button.bg-surface,
+.bb-conversation-card a.bg-surface {
+  border-color: rgba(255, 247, 234, 0.3);
+  background-color: #293a55;
+}
+
+.bb-conversation-card button.bg-surface:hover,
+.bb-conversation-card a.bg-surface:hover {
+  background-color: #334968;
+}
+
+/* The stop action stays unmistakable, including over the dark home hero. */
+.bb-stop-listening {
+  border-color: #e99442;
+  background-color: #b84636;
+  color: #fff7ea;
+}
+
+.bb-stop-listening:hover {
+  border-color: #ffd08c;
+  background-color: #963a2d;
+  color: #fff7ea;
 }
 
 .bb-voice-control {
@@ -437,6 +474,30 @@ a,
 
 .family-ui [class~="text-primary"] {
   color: #f0ad68;
+}
+
+.family-ui button.bg-primary,
+.family-ui a.bg-primary {
+  border-color: #2864d0;
+  background-color: #2864d0;
+  color: #fff7ea;
+}
+
+.family-ui button.bg-primary:hover,
+.family-ui a.bg-primary:hover {
+  border-color: #1f52b5;
+  background-color: #1f52b5;
+}
+
+.family-ui button.bg-surface,
+.family-ui a.bg-surface {
+  border-color: rgba(255, 247, 234, 0.3);
+  background-color: #293a55;
+}
+
+.family-ui button.bg-surface:hover,
+.family-ui a.bg-surface:hover {
+  background-color: #334968;
 }
 
 .family-ui [class~="text-success-ink"] {

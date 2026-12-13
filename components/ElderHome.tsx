@@ -368,7 +368,7 @@ export function ElderHome({
                   type="button"
                   onClick={onStopListening ?? onMicTap}
                   aria-label={MESSAGES.stopListeningBtn[lang]}
-                  className="inline-flex min-h-16 min-w-[120px] flex-1 items-center justify-center gap-2 rounded-control border border-page bg-page px-4 py-2 text-[18px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
+                  className="bb-stop-listening inline-flex min-h-16 min-w-[120px] flex-1 items-center justify-center gap-2 rounded-control border px-4 py-2 text-[18px] font-bold shadow-soft transition-[colors,transform] duration-100 ease-out active:scale-[0.98] motion-reduce:transform-none"
                 >
                   <Square className="h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
                   <span>{MESSAGES.stopListeningBtn[lang]}</span>
