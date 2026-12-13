@@ -65,13 +65,17 @@ describe("POST /api/home/ask", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("answers the current Home question without letting old payment context turn it into screen help", async () => {
+  it("gives train and flight booking overviews without mistaking normal checkout for a payment request", async () => {
     vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
-    const fetchMock = vi.fn().mockResolvedValue(modelReply({ reply_text: "To book a train, check the official railway booking service for routes and availability.", reply_lang: "en", cannot_help: false, suggested_guide_id: null }));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(modelReply({ reply_text: "Choose your route and date, enter passenger details, review the fare, then complete payment inside the official railway booking app.", reply_lang: "en", cannot_help: false, suggested_guide_id: null }))
+      .mockResolvedValueOnce(modelReply({ reply_text: "Choose your flight and date, enter passenger details, review the fare, then complete payment inside the airline's official app or website.", reply_lang: "en", cannot_help: false, suggested_guide_id: null }));
     vi.stubGlobal("fetch", fetchMock);
-    const response = await POST(request({ question: "How do I book a train?", history: [{ question: "How do I make a payment?", answer: "Use the official service." }], lang: "en" }));
-    expect(await response.json()).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("book a train") });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const train = await POST(request({ question: "How do I book a train?", history: [{ question: "How do I make a payment?", answer: "Use the official service." }], lang: "en" }, "192.0.2.51"));
+    expect(await train.json()).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("complete payment inside the official railway booking app") });
+    const flight = await POST(request({ question: "How do I book a flight?", history: [], lang: "en" }, "192.0.2.52"));
+    expect(await flight.json()).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("airline's official app or website") });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("uses the fixed caution for Tamil payment requests too", async () => {

@@ -251,6 +251,15 @@ export function MyFamilySheet({
             </div>
           </>
         )}
+        <Button
+          href="/family"
+          aria-label={MESSAGES.settingsFamilyMemberLink[lang]}
+          variant="ghost"
+          icon={Users}
+          fullWidth
+        >
+          {MESSAGES.settingsFamilyMemberLink[lang]}
+        </Button>
       </div>
     </Sheet>
   );

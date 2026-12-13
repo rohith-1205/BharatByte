@@ -130,6 +130,13 @@ describe("Connection lifecycle UI (elder home, /connect, /family)", () => {
       "/connect"
     );
 
+    fireEvent.click(screen.getAllByRole("button", { name: "My family" })[0]);
+    const familySheet = await screen.findByRole("dialog", { name: "My family" });
+    expect(
+      within(familySheet).getByRole("link", { name: "I'm a family member" })
+    ).toHaveAttribute("href", "/family");
+    fireEvent.click(within(familySheet).getByRole("button", { name: "Close" }));
+
     // Tapping "Tell my family" explains how to connect alongside Settings fallback
     fireEvent.click(screen.getByRole("button", { name: "Tell my family" }));
     expect(
