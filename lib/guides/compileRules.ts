@@ -113,7 +113,8 @@ const NON_TARGET_WORDS = new Set([
 
 /**
  * Splits a block of dictated or pasted instructions on newlines, numbered list markers
- * ("1.", "2)"), and multilingual transition connectors (then/next/after that,
+ * ("1.", "2)"), sentence punctuation (comma, full stop, semicolon, "!", "?", Hindi "।"),
+ * and multilingual transition connectors (then/next/after that,
  * apram/appuram/piragu/அப்புறம்/பிறகு, phir/uske baad/फिर/उसके बाद).
  */
 export function splitSteps(text: string): string[] {
@@ -124,7 +125,11 @@ export function splitSteps(text: string): string[] {
     "\n"
   );
 
-  const lines = withNumberBreaks.split(/\n+/);
+  // Every comma or full stop (followed by a space or the end) also starts a new step,
+  // so "Open Zomato, search the restaurant. Add to cart" becomes three steps.
+  const withPunctuationBreaks = withNumberBreaks.replace(/[.,;!?।]+(?=\s|$)/gu, "\n");
+
+  const lines = withPunctuationBreaks.split(/\n+/);
   const connectorRegex =
     /(?:,\s*|\s+)(?:\b(?:after\s+that|then|next|appuram|apram|piragu|uske\s+baad|phir)\b|(?:அப்புறம்|பிறகு|उसके\s+बाद|फिर)(?=\s|$))/giu;
 

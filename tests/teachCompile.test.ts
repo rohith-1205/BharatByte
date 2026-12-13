@@ -172,6 +172,23 @@ describe("compileRules", () => {
     ]);
   });
 
+  it("splits dictated text on every comma and full stop", () => {
+    const dictated =
+      "Open the Zomato app, search for the restaurant, select the dish you like. add to cart, proceed for payment.";
+    expect(splitSteps(dictated)).toEqual([
+      "Open the Zomato app",
+      "search for the restaurant",
+      "select the dish you like",
+      "add to cart",
+      "proceed for payment",
+    ]);
+    expect(splitSteps("WhatsApp திறங்கள், Video அழுத்துங்கள்। फिर Call दबाइए")).toEqual([
+      "WhatsApp திறங்கள்",
+      "Video அழுத்துங்கள்",
+      "Call दबाइए",
+    ]);
+  });
+
   it("extracts 'Search' from Tanglish sentences and redacts 4-8 digit numbers", () => {
     const guide = compileGuideFromRules({
       elderId: "elder-1",
