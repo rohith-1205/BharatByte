@@ -32,6 +32,13 @@ describe("Home AI question flow", () => {
     expect(screen.queryByRole("button", { name: "Ask BharatByte AI" })).toBeNull();
   });
 
+  it("shows the AI choice before the family teaching choice", () => {
+    renderUnknown();
+    const ai = screen.getByRole("button", { name: "Ask BharatByte AI" });
+    const family = screen.getByRole("button", { name: "Ask my family to teach me" });
+    expect(ai.compareDocumentPosition(family) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows consent in the utterance language and sends with one Ask tap", async () => {
     render(<AvailableGuideChips lang="ta" homeAiLang="en" onSelectGuide={vi.fn()} onTellFamily={vi.fn()} homeAiQuestion="How do I check the weather?" llmAvailable />);
     expect(screen.getByText("Only this question will be sent. Not your name, contacts or screen.")).toBeInTheDocument();
@@ -47,13 +54,16 @@ describe("Home AI question flow", () => {
     await screen.findByText("I cannot check live weather.");
     expect(screen.getByText("AI suggestion")).toBeInTheDocument();
     expect(screen.getByText(/No name, contacts or screen were sent/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Ask my family to teach me" })).toHaveLength(1);
     expect(mocks.ask).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Ask another question" }));
+    expect(screen.getByText("Your first question: How do I check the weather?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Type what you want to do here" }), { target: { value: "What about tomorrow?" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     await screen.findByText("What about tomorrow?");
+    expect(screen.getByText(/This question and up to 3 earlier question-and-answer pairs/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
     await waitFor(() => expect(mocks.ask).toHaveBeenCalledTimes(2));
     expect(mocks.ask.mock.calls[1][0]).toMatchObject({ history: [{ question: "How do I check the weather?", answer: "I cannot check live weather." }] });

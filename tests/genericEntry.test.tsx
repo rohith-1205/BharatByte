@@ -94,7 +94,7 @@ describe("Generic voice entry and elder home layout", () => {
     expect(sheet.textContent).not.toMatch(/Swiggy|WhatsApp|Uber/i);
   });
 
-  it("unknown request shows 'I don't know that task yet' + guide chips + Tell my family without storing utterance, and tapping a chip starts that guide", async () => {
+  it("unknown request shows available help + guide chips + Tell my family without storing utterance, and tapping a chip starts that guide", async () => {
     localStorage.setItem(
       "bharatbyte_prefs_v1",
       JSON.stringify({ lang: "en", onboarded: true })
@@ -118,9 +118,7 @@ describe("Generic voice entry and elder home layout", () => {
 
     await waitFor(() => {
       expect(
-        within(sheet).getByText(
-          "I don't know that task yet. I can help with these:"
-        )
+        within(sheet).getByText("I can help with these:")
       ).toBeInTheDocument();
     });
 

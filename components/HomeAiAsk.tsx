@@ -3,9 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bot, Check, Keyboard, Mic, Play, RotateCcw, ShieldCheck, Square, X } from "lucide-react";
-import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
 import { SafetyCard } from "@/components/SafetyCard";
-import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { detectCommand, COMMAND_PHRASES } from "@/lib/commands";
 import { getGuideById } from "@/lib/guides";
 import { askHomeAi } from "@/lib/homeAskClient";
@@ -18,7 +16,6 @@ import type { SafetyReason } from "@/lib/safety";
 import { checkSafety } from "@/lib/safety";
 import { isRecognitionSupported, listenOnce, speak } from "@/lib/speech";
 import { stopAllAudio } from "@/lib/stopAll";
-import { prepareTeachRequestText } from "@/lib/teachRequest";
 import type { Lang } from "@/lib/types";
 
 type Phase = "offer" | "preview" | "edit" | "followup" | "answer" | "sending" | "error" | "safety";
@@ -29,14 +26,13 @@ interface HomeAiAskProps {
   utteranceLang?: Lang | null;
   llmAvailable: boolean;
   paired: boolean;
-  contacts: readonly FamilyContactView[];
   proofMode?: boolean;
   onSelectGuide: (guideId: string) => void;
   onFallbackToHandoff: () => void;
   onExit?: () => void;
 }
 
-export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmAvailable, paired, contacts, proofMode = false, onSelectGuide, onFallbackToHandoff, onExit }: HomeAiAskProps) {
+export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmAvailable, paired, proofMode = false, onSelectGuide, onFallbackToHandoff, onExit }: HomeAiAskProps) {
   const [phase, setPhase] = useState<Phase>("offer");
   const [question, setQuestion] = useState(() => redact(initialQuestion).slice(0, 200));
   const [replyLang, setReplyLang] = useState(() => utteranceLang ?? detectQuestionLang(initialQuestion, lang));
@@ -157,7 +153,10 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
       setAnswer(outcome.replyText);
       setGuideId(outcome.suggestedGuideId);
       setReplyLang(outcome.replyLang);
-      setHistory((previous) => [...previous, { question, answer: outcome.replyText }].slice(-3));
+      setHistory((previous) => {
+        const next = [...previous, { question, answer: outcome.replyText }];
+        return next.length <= 3 ? next : [next[0], ...next.slice(-2)];
+      });
       setPhase("answer");
       setStatus(MESSAGES.homeAiAnswerReady[replyLang]);
       void speak(outcome.replyText, outcome.replyLang).catch(() => {});
@@ -168,14 +167,12 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
 
   if (!llmAvailable) return null;
   const suggestedGuide = guideId ? getGuideById(guideId) : undefined;
-  const familyRequest = prepareTeachRequestText(question || initialQuestion);
-
   return (
     <section aria-label={MESSAGES.askAiBtn[replyLang]} className="mt-3 space-y-3 rounded-card border border-primary/25 bg-surface p-4 shadow-soft sm:p-5">
       {phase === "offer" && (
         <div className="space-y-3">
           <blockquote className="break-words rounded-control border border-line border-l-4 border-l-primary bg-page px-4 py-3 text-[20px] font-bold text-ink">{question}</blockquote>
-          <p className="text-[18px] leading-snug text-muted">{MESSAGES.homeAiPreviewPrivacy[replyLang]}</p>
+          <p className="text-[18px] leading-snug text-muted">{history.length > 0 ? MESSAGES.homeAiFollowupPrivacy[replyLang] : MESSAGES.homeAiPreviewPrivacy[replyLang]}</p>
           <button type="button" onClick={() => void send()} aria-label={MESSAGES.homeAskAiBtn[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-3 rounded-control border border-primary bg-primary px-5 py-3 text-[20px] font-bold text-white shadow-soft hover:bg-primary-hover">
             <Bot className="h-6 w-6 shrink-0" aria-hidden="true" /><span>{MESSAGES.homeAskAiBtn[replyLang]}</span>
           </button>
@@ -193,7 +190,7 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
               <button type="button" onClick={() => { setDraft(""); setPhase("preview"); }} aria-label={MESSAGES.homeAiCancelBtn[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary"><X className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiCancelBtn[replyLang]}</button>
             </form>
           ) : <blockquote className="break-words rounded-control border border-line border-l-4 border-l-primary bg-page px-4 py-3 text-[20px] font-bold text-ink">{question}</blockquote>}
-          <p className="text-[18px] leading-snug text-muted">{MESSAGES.homeAiPreviewPrivacy[replyLang]}</p>
+          <p className="text-[18px] leading-snug text-muted">{history.length > 0 ? MESSAGES.homeAiFollowupPrivacy[replyLang] : MESSAGES.homeAiPreviewPrivacy[replyLang]}</p>
           {history.length > 0 && <p className="text-[18px] text-muted">{MESSAGES.homeAiHistoryIncluded[replyLang].replace("{count}", String(history.length))}</p>}
           <div aria-live="polite" className="min-h-6 text-[16px] text-muted">{phase === "sending" ? status : ""}</div>
           {phase !== "edit" && <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -206,7 +203,7 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
 
       {phase === "safety" && <SafetyCard inline lang={replyLang} reason={safetyReason} paired={paired} onContinue={closeSession} onFallbackToHandoff={onFallbackToHandoff} />}
 
-      {phase === "error" && <div className="space-y-3"><div className="rounded-control border border-warning/30 bg-warning-soft p-4 text-[20px] font-bold text-ink">{MESSAGES.homeAiUnavailable[replyLang]}</div><button type="button" onClick={() => setPhase("preview")} aria-label={MESSAGES.tryAgainBtn[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white"><RotateCcw className="h-6 w-6" aria-hidden="true" />{MESSAGES.tryAgainBtn[replyLang]}</button>{familyRequest && <AskFamilyToTeach lang={replyLang} requestText={familyRequest} contacts={contacts} buttonLabel={MESSAGES.askFamilyBtn[replyLang]} />}<button type="button" onClick={closeSession} aria-label={MESSAGES.homeAiClose[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary"><X className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiClose[replyLang]}</button></div>}
+      {phase === "error" && <div className="space-y-3"><div className="rounded-control border border-warning/30 bg-warning-soft p-4 text-[20px] font-bold text-ink">{MESSAGES.homeAiUnavailable[replyLang]}</div><button type="button" onClick={() => setPhase("preview")} aria-label={MESSAGES.tryAgainBtn[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white"><RotateCcw className="h-6 w-6" aria-hidden="true" />{MESSAGES.tryAgainBtn[replyLang]}</button><button type="button" onClick={closeSession} aria-label={MESSAGES.homeAiClose[replyLang]} className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary"><X className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiClose[replyLang]}</button></div>}
 
       {phase === "answer" && (
         <div className="space-y-3">
@@ -220,7 +217,6 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
             <button type="button" onClick={() => { setQuestion(""); setDraft(""); setTyping(false); setPhase("followup"); }} aria-label={MESSAGES.homeAiAskAnother[replyLang]} className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white"><Mic className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiAskAnother[replyLang]}</button>
             <button type="button" onClick={closeSession} aria-label={MESSAGES.homeAiClose[replyLang]} className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary"><X className="h-6 w-6" aria-hidden="true" />{MESSAGES.homeAiClose[replyLang]}</button>
           </div>
-          {familyRequest && <AskFamilyToTeach lang={replyLang} requestText={familyRequest} contacts={contacts} buttonLabel={MESSAGES.askFamilyBtn[replyLang]} />}
           <div aria-live="polite" className="min-h-5 text-[16px] text-muted">{status === MESSAGES.homeAiAnswerReady[replyLang] ? status : ""}</div>
           {proofMode && sentHistory.length > 0 && <details className="rounded-control border border-line bg-page p-3"><summary className="cursor-pointer text-[16px] font-bold text-primary">{MESSAGES.homeAiProofMode[replyLang].replace("{count}", String(sentHistory.length))}</summary><pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-[12px] text-ink">{JSON.stringify({ question, history: sentHistory, lang: replyLang }, null, 2)}</pre></details>}
         </div>
@@ -229,6 +225,12 @@ export function HomeAiAsk({ question: initialQuestion, lang, utteranceLang, llmA
       {phase === "followup" && (
         <div className="space-y-3">
           <p className="text-[20px] font-bold text-ink">{MESSAGES.homeAiAskAnother[replyLang]}</p>
+          <p className="break-words rounded-control border border-line bg-page px-4 py-3 text-[18px] text-muted">
+            {MESSAGES.homeAiFollowupContext[replyLang].replace(
+              "{question}",
+              history[0]?.question ?? redact(initialQuestion).slice(0, 200)
+            )}
+          </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" onClick={() => void handleMic()} aria-label={listening ? MESSAGES.listeningSpeakNow[replyLang] : MESSAGES.askAboutScreenMicLabel[replyLang]} className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-[20px] font-bold text-white">{listening ? <Square className="h-6 w-6" aria-hidden="true" /> : <Mic className="h-6 w-6" aria-hidden="true" />}{MESSAGES.askAboutScreenMicLabel[replyLang]}</button>
             <button type="button" onClick={() => setTyping((value) => !value)} aria-label={MESSAGES.typeInsteadBtn[replyLang]} className="inline-flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-[20px] font-bold text-primary"><Keyboard className="h-6 w-6" aria-hidden="true" />{MESSAGES.typeInsteadBtn[replyLang]}</button>

@@ -1,8 +1,7 @@
 /**
  * Tappable guide chips dynamically built from all loaded guides (official + any
  * future family-taught guides), plus a "Tell my family" fallback chip.
- * When `teachRequestText` is given (unknown task on a paired phone), an
- * "Ask my family to teach me" card is shown above the chips.
+ * When both help choices are available, Home AI appears before the family option.
  */
 "use client";
 
@@ -49,14 +48,6 @@ export function AvailableGuideChips({
 
   return (
     <>
-      {teachRequestText && (
-        <AskFamilyToTeach
-          key={teachRequestText}
-          lang={homeAiLang ?? lang}
-          requestText={teachRequestText}
-          contacts={contacts}
-        />
-      )}
       {homeAiQuestion && (
         <HomeAiAsk
           key={homeAiQuestion}
@@ -65,10 +56,17 @@ export function AvailableGuideChips({
           utteranceLang={homeAiLang}
           llmAvailable={llmAvailable}
           paired={paired}
-          contacts={contacts}
           proofMode={proofMode}
           onFallbackToHandoff={onFallbackToHandoff}
           onSelectGuide={onSelectGuide}
+        />
+      )}
+      {teachRequestText && (
+        <AskFamilyToTeach
+          key={teachRequestText}
+          lang={homeAiLang ?? lang}
+          requestText={teachRequestText}
+          contacts={contacts}
         />
       )}
       <div

@@ -265,7 +265,7 @@ describe("Elder: Ask my family to teach me", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
     expect(
-      await screen.findByText(/I don.t know that task yet/),
+      await screen.findByText("I can help with these:"),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Ask my family to teach me" }),

@@ -1,5 +1,5 @@
 /**
- * "Ask my family to teach me" card, shown under the "I don't know that task yet"
+ * "Ask my family to teach me" card, shown under the available-help prompt
  * reply on a PAIRED phone. Flow: big button -> preview of exactly what will be sent
  * ("I'll send your family: '<request>'") with Send / Cancel -> POST /api/alerts
  * { kind: "teach", requestText } -> calm "I've asked your family" confirmation.

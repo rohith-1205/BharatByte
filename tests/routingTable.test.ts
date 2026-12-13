@@ -201,7 +201,7 @@ describe("Routing table, multi-word tightening, and LLM plausibility guard", () 
     });
     fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
     expect(
-      await screen.findByText(/அந்த வேலை எனக்கு இன்னும் தெரியாது|I don't know that task yet/)
+      await screen.findByText(/இவற்றில் உதவ முடியும்|I can help with these:/)
     ).toBeInTheDocument();
     expect(screen.queryByText(/Step 1 of 4/)).toBeNull();
 
@@ -219,7 +219,7 @@ describe("Routing table, multi-word tightening, and LLM plausibility guard", () 
     fireEvent.click(screen.getByRole("button", { name: "Send typed message" }));
 
     expect(
-      await screen.findByText(/அந்த வேலை எனக்கு இன்னும் தெரியாது|I don't know that task yet/)
+      await screen.findByText(/இவற்றில் உதவ முடியும்|I can help with these:/)
     ).toBeInTheDocument();
     expect(screen.queryByText(/Step 1 of 4/)).toBeNull();
 
@@ -242,7 +242,7 @@ describe("Routing table, multi-word tightening, and LLM plausibility guard", () 
     );
 
     expect(
-      await within(sheet).findByText("I don't know that task yet. I can help with these:")
+      await within(sheet).findByText("I can help with these:")
     ).toBeInTheDocument();
     expect(within(sheet).queryByText(/Step 1 of 4/)).toBeNull();
   });
