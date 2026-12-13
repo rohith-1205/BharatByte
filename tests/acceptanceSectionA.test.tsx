@@ -72,7 +72,7 @@ describe("Section A acceptance checks", () => {
     );
     expect(screen.getByText("Not connected")).toBeInTheDocument();
 
-    const nav = screen.getByRole("navigation", { name: "Main" });
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
     expect(nav.className).toContain("fixed");
     expect(nav).toHaveTextContent("Home");
     // Short one-line labels; the full names stay as the buttons' accessible names

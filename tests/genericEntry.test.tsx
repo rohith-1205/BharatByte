@@ -233,15 +233,15 @@ describe("Generic voice entry and elder home layout", () => {
     });
     expect(screen.queryByRole("button", { name: "Open BharatByte voice helper" })).toBeNull();
 
-    // Connected badge (when paired), large mic, Repeat/Done/Help, and 3 quick buttons visible
+    // Connected badge (when paired), large mic, and 3 quick buttons visible; NO step controls while idle
     const connectedBadges = await screen.findAllByText(
       "Connected to Kumar Family"
     );
     expect(connectedBadges.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("button", { name: "Tap to speak" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Repeat" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Help" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Repeat" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Help" })).toBeNull();
 
     expect(screen.getByRole("button", { name: "Show my screen" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tell my family" })).toBeInTheDocument();

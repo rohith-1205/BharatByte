@@ -94,6 +94,13 @@ body {
 :lang(hi) {
   line-height: 1.5;
   letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.font-display,
+.type-hero,
+.type-section {
+  overflow-wrap: anywhere;
 }
 
 .type-instruction {
@@ -107,16 +114,19 @@ body {
 .type-body {
   font-size: calc(20px * var(--text-scale));
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .type-chip {
   font-size: calc(18px * var(--text-scale));
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .type-meta {
   font-size: calc(16px * var(--text-scale));
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* Family screens use a denser scale: body 16px, headings 22px */

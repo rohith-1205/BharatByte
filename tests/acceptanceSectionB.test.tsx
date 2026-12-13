@@ -105,7 +105,7 @@ describe("Section B acceptance checks", () => {
       text: "ऑटो बुक करना है",
       confidence: 0.92,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(screen.getByRole("button", { name: "बोलने के लिए टैप करें" }));
     await waitFor(() => {
       expect(speechMocks.speak).toHaveBeenCalledWith(
         expect.any(String),

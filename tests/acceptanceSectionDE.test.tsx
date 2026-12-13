@@ -99,7 +99,7 @@ describe("Sections D & E acceptance checks", () => {
       text: "Swiggy address maathanum",
       confidence: 0.95,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(screen.getByRole("button", { name: "பேச தட்டுங்கள்" }));
 
     expect(await screen.findByText("படி 1 / 4")).toBeInTheDocument();
     expect(
@@ -134,9 +134,9 @@ describe("Sections D & E acceptance checks", () => {
     }
 
     expect(
-      await screen.findByText(
-        `முடிந்தது. Swiggy-இல் '${swiggyChangeAddressGuide.title.ta}' செய்து முடித்தீர்கள்.`
-      )
+      await screen.findByRole("heading", {
+        name: "நீங்கள் 4 படிகளையும் முடித்துவிட்டீர்கள். நான் வழி காட்டினேன்.",
+      })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Back to home" })

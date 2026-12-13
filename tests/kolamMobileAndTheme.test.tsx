@@ -7,9 +7,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { ElderBottomNav } from "@/components/ElderBottomNav";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SuccessCard } from "@/components/SuccessCard";
-import { MESSAGES, formatCompletionTitle } from "@/lib/messages";
+import {
+  MESSAGES,
+  formatCompletionTitle,
+  pickStartPhraseForLang,
+} from "@/lib/messages";
 import { MOTION_TIMINGS } from "@/lib/motion";
 
 const ROOT = process.cwd();
@@ -150,5 +155,45 @@ describe("Kolam and marigold design system & mobile UX", () => {
 
     delete document.documentElement.dataset.largerText;
     document.documentElement.style.removeProperty("--text-scale");
+  });
+
+  it("picks a multi-word start phrase in the reply language, omits duplicate completion line, and renders bilingual bottom nav", () => {
+    expect(
+      pickStartPhraseForLang(["address", "change address", "முகவரி மாற்ற", "पता बदलना"], "en")
+    ).toBe("change address");
+    expect(
+      pickStartPhraseForLang(["address", "change address", "முகவரி மாற்ற", "पता बदलना"], "ta")
+    ).toBe("முகவரி மாற்ற");
+    expect(
+      pickStartPhraseForLang(["ஆட்டோ", "cab book pannanum", "book an auto"], "ta")
+    ).toBeNull();
+
+    const { unmount: unmountSuccess } = render(
+      <SuccessCard
+        inline
+        lang="en"
+        stepCount={4}
+        startPhrase={null}
+        message="Done. You finished 'Book an Uber Ride' on Uber."
+        actionLabel="Back to home"
+        onRestart={vi.fn()}
+      />
+    );
+    expect(screen.queryByText("Done. You finished 'Book an Uber Ride' on Uber.")).toBeNull();
+    unmountSuccess();
+
+    render(
+      <ElderBottomNav
+        lang="ta"
+        onShowMyScreen={vi.fn()}
+        onOpenMyFamily={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
+    );
+    const nav = screen.getByRole("navigation", { name: MESSAGES.navLandmarkAria.ta });
+    expect(nav).toHaveTextContent("முகப்பு");
+    expect(nav).toHaveTextContent("Home");
+    expect(nav).toHaveTextContent("திரை");
+    expect(nav).toHaveTextContent("Screen");
   });
 });

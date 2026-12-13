@@ -78,6 +78,7 @@ import {
   formatGenericCompletion,
   formatSafetyReply,
   formatScreenConfirmReply,
+  pickStartPhraseForLang,
 } from "@/lib/messages";
 import {
   createPilotSession,
@@ -1861,6 +1862,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       activeGuide.title[engineState.lang] ??
       "Guide")
     : "Helper";
+  const completionStartPhrase = pickStartPhraseForLang(
+    activeGuide?.start_phrases,
+    activeLang
+  );
   const phoneContextLabel =
     engineState.mode === "idle" || !activeGuide
       ? "Ready to help"
@@ -2161,7 +2166,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                             key="success-card"
                             lang={activeLang}
                             stepCount={activeGuide?.steps.length}
-                            startPhrase={activeGuide?.start_phrases?.[0] ?? null}
+                            startPhrase={completionStartPhrase}
                             message={familyCompletionMessage}
                             actionLabel={familyCompletionActionLabel}
                             onRestart={handleRestart}
@@ -2292,7 +2297,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   instructionText={sheetInstructionText}
                   englishSubtitle={sheetEnglishText}
                   targetWord={currentStep?.target_words?.[0] ?? null}
-                  startPhrase={activeGuide?.start_phrases?.[0] ?? null}
+                  startPhrase={completionStartPhrase}
                   isListening={isListening}
                   listeningMode={listeningMode}
                   listenNotice={listenNotice}
@@ -2335,6 +2340,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 onMicTap={() => void handleMicTap()}
                 onStartVoiceGuidance={handleStartVoiceGuidance}
                 onStopListening={handleStopListening}
+                onTypeInstead={() => {
+                  interruptSpeechAndListening();
+                  setShowTextFallback(true);
+                }}
                 onWelcomeBackTap={handleWelcomeBackTap}
                 onDone={() => {
                   audioUnlockedRef.current = true;
@@ -2376,12 +2385,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           </main>
         )}
 
-        {/* Practice has its own "Show my screen" inside the helper sheet */}
+        {/* Same 4-tab elder navigation on both / and /practice */}
         <ElderBottomNav
           lang={engineState.lang}
-          onShowMyScreen={
-            isPractice ? undefined : () => screenPickerRef.current?.click()
-          }
+          onShowMyScreen={() => screenPickerRef.current?.click()}
           onOpenMyFamily={handleOpenMyFamily}
           onOpenSettings={() => setSettingsOpen(true)}
         />

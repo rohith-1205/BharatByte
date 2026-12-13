@@ -174,7 +174,11 @@ describe("Voice guidance session, 7s listening window, and safe backgrounding", 
     );
 
     // Wait for completion card on home ("/") to appear via pure voice events
-    expect(await screen.findByText(/finished.*Change Swiggy/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "You did all 4 steps. I showed the way.",
+      })
+    ).toBeInTheDocument();
     // 1 initial tap + 8 scripted window turns = 9 calls total, never opening a 10th on Done!
     expect(speechMocks.listenOnce).toHaveBeenCalledTimes(9);
     // Verify 7-second window option was passed to voice guidance windows

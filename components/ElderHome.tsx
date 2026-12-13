@@ -101,6 +101,7 @@ interface ElderHomeProps {
   onMicTap: () => void;
   onStartVoiceGuidance?: () => void;
   onStopListening?: () => void;
+  onTypeInstead?: () => void;
   onWelcomeBackTap?: () => void;
   onDone: () => void;
   onBack?: () => void;
@@ -172,6 +173,7 @@ export function ElderHome({
   onMicTap,
   onStartVoiceGuidance,
   onStopListening,
+  onTypeInstead,
   onWelcomeBackTap,
   onDone,
   onBack,
@@ -231,7 +233,7 @@ export function ElderHome({
         />
       )}
 
-      {/* Hero card sits on the indigo header band: display greeting + marigold mic disc with ink glyph & static dotted ring (no ripple when idle) */}
+      {/* Hero card sits on the indigo header band: centred 112px marigold disc, static dotted ring, label below */}
       <Card as="section" className="flex flex-col items-center gap-4 rounded-[24px] p-5 text-center">
         {!inGuide && mode === "idle" && (
           <p className="font-display text-[calc(24px*var(--text-scale))] leading-snug text-primary">
@@ -241,19 +243,34 @@ export function ElderHome({
         <button
           type="button"
           onClick={onMicTap}
-          aria-label={isListening ? "Listening, tap to stop" : "Tap to speak"}
-          className="flex min-h-[96px] w-full items-center justify-center gap-4 rounded-[20px] border-2 border-line bg-page px-5 py-4 text-[calc(24px*var(--text-scale))] font-bold text-ink transition-[colors,transform] duration-100 ease-out hover:border-primary/40 hover:bg-primary-soft/50 active:scale-[0.98] motion-reduce:transform-none"
+          aria-label={
+            isListening
+              ? MESSAGES.listeningTapToStop[lang]
+              : MESSAGES.tapToSpeakBtn[lang]
+          }
+          className="flex min-h-[64px] w-full flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-line bg-page px-4 py-5 text-center text-ink transition-[colors,transform] duration-100 ease-out hover:border-primary/40 hover:bg-primary-soft/50 active:scale-[0.98] motion-reduce:transform-none"
         >
           <span
             aria-hidden="true"
-            className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-primary/45 p-1"
+            className="flex h-[126px] w-[126px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-primary/45 p-1.5"
           >
-            <span className="flex h-full w-full items-center justify-center rounded-full bg-accent text-ink shadow-soft">
-              <Mic className="h-8 w-8" aria-hidden="true" />
+            <span className="flex h-[112px] w-[112px] items-center justify-center rounded-full bg-accent text-ink shadow-soft">
+              <Mic className="h-12 w-12" aria-hidden="true" />
             </span>
           </span>
-          <span>
-            {isListening ? MESSAGES.listeningTapToStop[lang] : MESSAGES.tapToSpeakBtn[lang]}
+          <span className="flex min-w-0 max-w-full flex-col items-center gap-1">
+            <span className="text-[calc(26px*var(--text-scale))] font-bold leading-snug text-ink">
+              {isListening
+                ? MESSAGES.listeningTapToStop[lang]
+                : MESSAGES.tapToSpeakBtn[lang]}
+            </span>
+            {lang !== "en" && (
+              <span className="text-[calc(15px*var(--text-scale))] font-medium text-muted">
+                {isListening
+                  ? MESSAGES.listeningTapToStop.en
+                  : MESSAGES.tapToSpeakBtn.en}
+              </span>
+            )}
           </span>
         </button>
 
@@ -310,15 +327,28 @@ export function ElderHome({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={onStopListening ?? onMicTap}
-                  aria-label="Stop"
-                  className="inline-flex min-h-16 shrink-0 items-center justify-center gap-2 rounded-control border border-page bg-page px-4 py-2 text-[18px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
-                >
-                  <Square className="h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
-                  <span>{MESSAGES.stopListeningBtn[lang]}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={onStopListening ?? onMicTap}
+                    aria-label={MESSAGES.stopListeningBtn[lang]}
+                    className="inline-flex min-h-16 shrink-0 items-center justify-center gap-2 rounded-control border border-page bg-page px-4 py-2 text-[18px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
+                  >
+                    <Square className="h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
+                    <span>{MESSAGES.stopListeningBtn[lang]}</span>
+                  </button>
+                  {onTypeInstead && (
+                    <button
+                      type="button"
+                      onClick={onTypeInstead}
+                      aria-label={MESSAGES.typeInsteadBtn[lang]}
+                      className="inline-flex min-h-16 shrink-0 items-center justify-center gap-2 rounded-control border border-white/40 bg-white/10 px-4 py-2 text-[18px] font-bold text-white transition-[colors,transform] duration-100 ease-out hover:bg-white/20 active:scale-[0.98] motion-reduce:transform-none"
+                    >
+                      <Pencil className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span>{MESSAGES.typeInsteadBtn[lang]}</span>
+                    </button>
+                  )}
+                </div>
               </div>
               {!interimCaption && (
                 <div
@@ -584,10 +614,9 @@ export function ElderHome({
               onRepeat={onRepeat}
               onHelp={onHelp}
             />
-          ) : (
+          ) : inGuide ? (
             <div className="space-y-3">
               {voiceGuidanceEnabled &&
-                inGuide &&
                 !voiceGuidanceActive &&
                 !welcomeBackVisible &&
                 !micDenied &&
@@ -645,12 +674,12 @@ export function ElderHome({
                 </Button>
               </div>
             </div>
-          )}
+          ) : null}
         </Card>
       )}
 
-      {/* Not connected: one calm banner with Connect */}
-      {!paired && (
+      {/* Not connected: one calm banner with Connect (hidden during safety alert) */}
+      {!paired && mode !== "safety" && (
         <Card
           as="section"
           aria-label={MESSAGES.notConnectedTitle[lang]}
@@ -680,24 +709,26 @@ export function ElderHome({
         </Card>
       )}
 
-      {/* Family and discovery: quiet, below the main task */}
-      <section aria-label="Quick help actions" className="space-y-3">
-        <p className="type-body text-muted">{MESSAGES.tellFamilyHint[lang]}</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Button variant="family" size="elder" icon={Users} aria-label="Tell my family" onClick={onTellFamily}>
-            {MESSAGES.tellMyFamilyBtn[lang]}
-          </Button>
-          <Button
-            variant="link"
-            size="elder"
-            icon={BookOpen}
-            aria-label="What can you help with?"
-            onClick={onWhatCanYouHelpWith}
-          >
-            {MESSAGES.whatCanYouHelpBtn[lang]}
-          </Button>
-        </div>
-      </section>
+      {/* Family and discovery: quiet, below the main task (hidden during safety alert) */}
+      {mode !== "safety" && (
+        <section aria-label="Quick help actions" className="space-y-3">
+          <p className="type-body text-muted">{MESSAGES.tellFamilyHint[lang]}</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Button variant="family" size="elder" icon={Users} aria-label="Tell my family" onClick={onTellFamily}>
+              {MESSAGES.tellMyFamilyBtn[lang]}
+            </Button>
+            <Button
+              variant="link"
+              size="elder"
+              icon={BookOpen}
+              aria-label="What can you help with?"
+              onClick={onWhatCanYouHelpWith}
+            >
+              {MESSAGES.whatCanYouHelpBtn[lang]}
+            </Button>
+          </div>
+        </section>
+      )}
 
       {!speechSupported && (
         <p className="type-body rounded-control border border-warning/30 bg-warning-soft p-4 text-warning-ink">

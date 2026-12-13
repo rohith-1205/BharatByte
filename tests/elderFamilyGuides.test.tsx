@@ -209,9 +209,9 @@ describe("Elder runtime family guides + offline cache", () => {
       name: "Success card",
     });
     expect(
-      within(successCard).getByText(
-        "முடிந்தது. YouTube-இல் 'பாடல் தேடுவது' செய்து முடித்தீர்கள்."
-      )
+      within(successCard).getByRole("heading", {
+        name: "நீங்கள் 2 படிகளையும் முடித்துவிட்டீர்கள். நான் வழி காட்டினேன்.",
+      })
     ).toBeInTheDocument();
     expect(
       within(successCard).getByRole("button", { name: "Back to home" })

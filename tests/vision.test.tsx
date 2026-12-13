@@ -113,8 +113,8 @@ describe("Show my screen flow (on-device)", () => {
 
     // Shown immediately on step 1 without entering "What do you see?" and with vision: false.
     expect(
-      screen.getByRole("button", { name: "Show my screen" })
-    ).toBeInTheDocument();
+      screen.getAllByRole("button", { name: "Show my screen" }).length
+    ).toBeGreaterThanOrEqual(1);
 
     const fileInput = screen.getByLabelText("Choose screenshot image");
     const mockFile = new File(["pngbytes"], "swiggy.png", {

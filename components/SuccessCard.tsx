@@ -36,9 +36,6 @@ export function SuccessCard({
     typeof stepCount === "number" && stepCount > 0
       ? formatCompletionTitle(lang, stepCount)
       : message;
-  const showDetailLine = Boolean(
-    typeof stepCount === "number" && stepCount > 0 && message && message !== titleText
-  );
 
   return (
     <motion.section
@@ -75,10 +72,6 @@ export function SuccessCard({
       <h2 className="font-display text-[calc(26px*var(--text-scale))] leading-snug text-ink">
         {titleText}
       </h2>
-
-      {showDetailLine && (
-        <p className="type-body text-muted">{message}</p>
-      )}
 
       {startPhrase && (
         <p className="type-body rounded-control border border-line bg-page px-4 py-3 text-ink">

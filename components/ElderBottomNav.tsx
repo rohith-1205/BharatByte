@@ -20,22 +20,24 @@ interface ElderBottomNavProps {
 }
 
 const TAB_CLASS =
-  "group flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-control px-1 " +
+  "group flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-control px-1 py-1.5 " +
   "text-[calc(14px*var(--text-scale))] leading-[1.35] transition-colors duration-150 ease-calm";
 
 function TabContent({
   icon: Icon,
   label,
+  englishLabel,
   active = false,
 }: {
   icon: LucideIcon;
   label: string;
+  englishLabel?: string;
   active?: boolean;
 }) {
   return (
     <>
       <span
-        className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 ease-calm ${
+        className={`flex h-8 w-14 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ease-calm ${
           active
             ? "bg-primary text-page"
             : "text-muted group-hover:bg-page group-hover:text-ink"
@@ -44,11 +46,16 @@ function TabContent({
         <Icon className="h-6 w-6 shrink-0" aria-hidden="true" />
       </span>
       <span
-        className={`max-w-full whitespace-nowrap ${
+        className={`min-w-0 max-w-full text-center break-words leading-tight ${
           active ? "font-bold text-primary" : "font-medium text-muted group-hover:text-ink"
         }`}
       >
-        {label}
+        <span className="block">{label}</span>
+        {englishLabel && englishLabel !== label && (
+          <span className="block text-[11px] font-medium leading-tight text-muted">
+            {englishLabel}
+          </span>
+        )}
       </span>
     </>
   );
@@ -62,21 +69,35 @@ export function ElderBottomNav({
 }: ElderBottomNavProps) {
   return (
     <nav
-      aria-label="Main"
+      aria-label={MESSAGES.navLandmarkAria[lang]}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(16,24,40,0.06)]"
     >
       <div className="mx-auto flex max-w-[560px] gap-1 px-2 py-1">
-        <Link href="/" aria-current="page" className={TAB_CLASS}>
-          <TabContent icon={Home} label={MESSAGES.navHome[lang]} active />
+        <Link
+          href="/"
+          aria-current="page"
+          aria-label={MESSAGES.navHome[lang]}
+          className={TAB_CLASS}
+        >
+          <TabContent
+            icon={Home}
+            label={MESSAGES.navHome[lang]}
+            englishLabel={lang !== "en" ? MESSAGES.navHome.en : undefined}
+            active
+          />
         </Link>
         {onShowMyScreen && (
           <button
             type="button"
             onClick={onShowMyScreen}
-            aria-label="Show my screen"
+            aria-label={MESSAGES.showMyScreenAria[lang]}
             className={TAB_CLASS}
           >
-            <TabContent icon={Camera} label={MESSAGES.navShowScreen[lang]} />
+            <TabContent
+              icon={Camera}
+              label={MESSAGES.navShowScreen[lang]}
+              englishLabel={lang !== "en" ? MESSAGES.navShowScreen.en : undefined}
+            />
           </button>
         )}
         <button
@@ -85,15 +106,23 @@ export function ElderBottomNav({
           aria-label={MESSAGES.myFamilyTitle[lang]}
           className={TAB_CLASS}
         >
-          <TabContent icon={Users} label={MESSAGES.navFamily[lang]} />
+          <TabContent
+            icon={Users}
+            label={MESSAGES.navFamily[lang]}
+            englishLabel={lang !== "en" ? MESSAGES.navFamily.en : undefined}
+          />
         </button>
         <button
           type="button"
           onClick={onOpenSettings}
-          aria-label="Open settings"
+          aria-label={MESSAGES.openSettingsAria[lang]}
           className={TAB_CLASS}
         >
-          <TabContent icon={SettingsIcon} label={MESSAGES.navSettings[lang]} />
+          <TabContent
+            icon={SettingsIcon}
+            label={MESSAGES.navSettings[lang]}
+            englishLabel={lang !== "en" ? MESSAGES.navSettings.en : undefined}
+          />
         </button>
       </div>
     </nav>

@@ -25,6 +25,7 @@ import {
   loadCachedFamilyGuides,
   syncElderFamilyGuides,
 } from "@/lib/elderGuidesCache";
+import { MESSAGES } from "@/lib/messages";
 import { loadPrefs } from "@/lib/prefs";
 import {
   SHARED_SCREENSHOT_CACHE,
@@ -118,7 +119,7 @@ function ScreenPageContent() {
     async function loadSharedImage() {
       if (typeof caches === "undefined") {
         if (!cancelled) {
-          setStatusNote("Cache storage is unavailable in this browser.");
+          setStatusNote(MESSAGES.screenCacheUnavailable[loadPrefs().lang]);
         }
         return;
       }
@@ -128,9 +129,7 @@ function ScreenPageContent() {
         const match = await cache.match(SHARED_SCREENSHOT_KEY);
         if (!match) {
           if (!cancelled) {
-            setStatusNote(
-              "No shared screenshot waiting. Tap Show my screen to pick one."
-            );
+            setStatusNote(MESSAGES.screenNoSharedWaiting[loadPrefs().lang]);
           }
           return;
         }
@@ -144,7 +143,7 @@ function ScreenPageContent() {
         }
       } catch {
         if (!cancelled) {
-          setStatusNote("Could not load the shared screenshot.");
+          setStatusNote(MESSAGES.screenSharedLoadFailed[loadPrefs().lang]);
         }
       }
     }
@@ -173,7 +172,7 @@ function ScreenPageContent() {
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
-            aria-label="Back to BharatByte home"
+            aria-label={MESSAGES.screenPageBackAria[lang]}
             className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-primary/20 bg-surface px-4 py-2 text-base font-bold text-primary shadow-soft transition-colors hover:bg-primary-soft"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -181,18 +180,17 @@ function ScreenPageContent() {
           </Link>
 
           <span className="inline-flex items-center gap-2 rounded-full bg-success/15 px-4 py-2 text-sm font-bold text-success-ink">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            <span>On-device screen help</span>
+            <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{MESSAGES.screenPageBadge[lang]}</span>
           </span>
         </header>
 
         <section className="space-y-4 rounded-control border border-primary/15 bg-surface p-5 shadow-soft">
           <h1 className="font-display text-[28px] leading-tight font-bold text-primary">
-            Show me your screen
+            {MESSAGES.screenPageTitle[lang]}
           </h1>
           <p className="text-[20px] leading-relaxed text-muted">
-            Pick a screenshot or share it from another app. Numbers like OTPs
-            and PINs are blacked out on your phone before anything is shown.
+            {MESSAGES.screenPageIntro[lang]}
           </p>
 
           <input
@@ -201,17 +199,17 @@ function ScreenPageContent() {
             accept="image/*"
             onChange={handleFileChange}
             className="sr-only"
-            aria-label="Choose screenshot image"
+            aria-label={MESSAGES.screenPagePickAria[lang]}
           />
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            aria-label="Show my screen"
+            aria-label={MESSAGES.showMyScreenAria[lang]}
             className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-control bg-primary px-6 py-4 text-[22px] font-bold text-white shadow-soft transition-colors hover:bg-primary-hover active:scale-[0.99]"
           >
             <Camera className="h-7 w-7 shrink-0" aria-hidden="true" />
-            <span>Show my screen</span>
+            <span>{MESSAGES.screenPageTitle[lang]}</span>
           </button>
 
           {statusNote && (
@@ -316,7 +314,7 @@ export default function ScreenPage() {
     <Suspense
       fallback={
         <main className="min-h-dvh bg-page p-6 text-[22px] font-bold text-primary">
-          Loading screen reader...
+          {MESSAGES.screenPageLoading.en}
         </main>
       }
     >

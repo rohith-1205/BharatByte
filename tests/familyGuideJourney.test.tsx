@@ -356,7 +356,9 @@ describe("Family guide journey Steps B-H & E2E", () => {
       text: "how to make payment",
       confidence: 0.95,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "பேச தட்டுங்கள்" })
+    );
 
     expect(await screen.findByText("படி 1 / 2")).toBeInTheDocument();
     const instrEl = screen.getByText(famGuide.steps[0].instruction_text.ta!);
@@ -419,7 +421,11 @@ describe("Family guide journey Steps B-H & E2E", () => {
     expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
-    expect(await screen.findByText(/முடிந்தது. Swiggy-இல்/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "நீங்கள் 2 படிகளையும் முடித்துவிட்டீர்கள். நான் வழி காட்டினேன்.",
+      })
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Address saved/i)).toBeNull();
     await waitFor(() => {
       expect(loadActiveGuide()).toBeNull();
@@ -627,6 +633,10 @@ describe("Family guide journey Steps B-H & E2E", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(await screen.findByText(/முடிந்தது. Swiggy-இல்/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "நீங்கள் 2 படிகளையும் முடித்துவிட்டீர்கள். நான் வழி காட்டினேன்.",
+      })
+    ).toBeInTheDocument();
   });
 });

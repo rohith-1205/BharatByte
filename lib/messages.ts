@@ -533,7 +533,7 @@ export const MESSAGES = {
   settingsDisplayTitle: { en: "Text size and pilot", ta: "எழுத்து அளவு, பைலட்", hi: "अक्षर का आकार और पायलट" },
   settingsConnectTitle: { en: "Family connection", ta: "குடும்ப இணைப்பு", hi: "परिवार से जुड़ाव" },
   settingsBackBtn: { en: "Back to settings", ta: "அமைப்புகளுக்குத் திரும்பு", hi: "सेटिंग्स पर वापस" },
-  tapToSpeakBtn: { en: "Tap to speak", ta: "பேச தொடுங்கள்", hi: "बोलने के लिए छुएँ" },
+  tapToSpeakBtn: { en: "Tap to speak", ta: "பேச தட்டுங்கள்", hi: "बोलने के लिए टैप करें" },
   listeningTapToStop: { en: "Listening... Tap to stop", ta: "கேட்கிறேன்... நிறுத்த தொடுங்கள்", hi: "सुन रहा हूँ... रोकने के लिए छुएँ" },
   listeningShort: { en: "Listening...", ta: "கேட்கிறேன்...", hi: "सुन रहा हूँ..." },
   yesBtn: { en: "Yes", ta: "ஆம்", hi: "हाँ" },
@@ -550,6 +550,54 @@ export const MESSAGES = {
   chromeVoiceNote: { en: "Voice works best in Google Chrome. You can still type above.", ta: "Google Chrome-இல் குரல் நன்றாக வேலை செய்யும். மேலே தட்டச்சும் செய்யலாம்.", hi: "आवाज़ Google Chrome में सबसे अच्छी चलती है। आप ऊपर टाइप भी कर सकते हैं।" },
   micOffNote: { en: "Microphone access is turned off. Allow microphone access in your browser settings or type above.", ta: "மைக்ரோஃபோன் அனுமதி முடக்கப்பட்டுள்ளது. பிரவுசர் அமைப்புகளில் அனுமதியுங்கள் அல்லது மேலே தட்டச்சு செய்யுங்கள்.", hi: "माइक्रोफ़ोन की अनुमति बंद है। ब्राउज़र सेटिंग्स में अनुमति दें या ऊपर टाइप करें।" },
   safetyContinueBtn: { en: "I understand, continue", ta: "புரிந்தது, தொடரலாம்", hi: "समझ गया, आगे बढ़ें" },
+  navLandmarkAria: { en: "Main navigation", ta: "முதன்மை வழிசெலுத்தல்", hi: "मुख्य नेविगेशन" },
+  openSettingsAria: { en: "Open settings", ta: "அமைப்புகளைத் திற", hi: "सेटिंग्स खोलें" },
+  showMyScreenAria: { en: "Show my screen", ta: "என் திரையைக் காட்டு", hi: "मेरी स्क्रीन दिखाएँ" },
+  screenPageBackAria: {
+    en: "Back to BharatByte home",
+    ta: "BharatByte முகப்புக்குத் திரும்பு",
+    hi: "BharatByte होम पर वापस जाएँ",
+  },
+  screenPageBadge: {
+    en: "On-device screen help",
+    ta: "உங்கள் போனில் திரை உதவி",
+    hi: "आपके फ़ोन पर स्क्रीन मदद",
+  },
+  screenPageTitle: {
+    en: "Show me your screen",
+    ta: "உங்கள் திரையைக் காட்டுங்கள்",
+    hi: "अपनी स्क्रीन दिखाएँ",
+  },
+  screenPageIntro: {
+    en: "Pick a screenshot or share it from another app. Numbers like OTPs and PINs are blacked out on your phone before anything is shown.",
+    ta: "மற்றொரு செயலியிலிருந்து பகிருங்கள் அல்லது படத்தைத் தேர்ந்தெடுக்கவும். OTP மற்றும் PIN போன்ற எண்கள் உங்கள் போனிலேயே மறைக்கப்படும்.",
+    hi: "कोई स्क्रीनशॉट चुनें या दूसरे ऐप से शेयर करें। कुछ भी दिखने से पहले OTP और PIN जैसे नंबर आपके फ़ोन पर ही छुपा दिए जाते हैं।",
+  },
+  screenPagePickAria: {
+    en: "Choose screenshot image",
+    ta: "திரைப்படத்தைத் தேர்ந்தெடுக்கவும்",
+    hi: "स्क्रीनशॉट तस्वीर चुनें",
+  },
+  screenPageLoading: {
+    en: "Loading screen reader...",
+    ta: "திரை படிப்பான் ஏற்றப்படுகிறது...",
+    hi: "स्क्रीन रीडर लोड हो रहा है...",
+  },
+  screenCacheUnavailable: {
+    en: "Cache storage is unavailable in this browser.",
+    ta: "இந்த பிரவுசரில் பகிரப்பட்ட பட சேமிப்பு இல்லை.",
+    hi: "इस ब्राउज़र में शेयर स्टोरेज उपलब्ध नहीं है।",
+  },
+  screenNoSharedWaiting: {
+    en: "No shared screenshot waiting. Tap Show my screen to pick one.",
+    ta: "பகிரப்பட்ட திரைப்படம் இல்லை. ஒன்றைத் தேர்ந்தெடுக்க 'திரையைக் காட்டு' என்பதைத் தட்டுங்கள்.",
+    hi: "कोई शेयर किया स्क्रीनशॉट नहीं मिला। चुनने के लिए 'मेरी स्क्रीन दिखाएँ' दबाएँ।",
+  },
+  screenSharedLoadFailed: {
+    en: "Could not load the shared screenshot.",
+    ta: "பகிரப்பட்ட திரைப்படத்தை ஏற்ற முடியவில்லை.",
+    hi: "शेयर किया गया स्क्रीनशॉट लोड नहीं हो सका।",
+  },
   screenHelpTitle: { en: "Screen help", ta: "திரை உதவி", hi: "स्क्रीन मदद" },
   screenStaysOnPhone: { en: "Stays on your phone", ta: "உங்கள் போனிலேயே இருக்கும்", hi: "आपके फ़ोन पर ही रहता है" },
   // --- Proof mode, How BharatByte works, and privacy receipts ---
@@ -1117,4 +1165,37 @@ export function formatProofSentLines(lang: Lang, lineCount: number): string {
   if (lang === "ta") return `sent: ${lineCount} text lines, 0 images`;
   if (lang === "hi") return `sent: ${lineCount} text lines, 0 images`;
   return `sent: ${lineCount} text lines, 0 images`;
+}
+
+/**
+ * Picks a full multi-word start phrase (>= 2 words) in the requested reply language
+ * for the completion card's "Next time, say …" hint, or null if none exists.
+ */
+export function pickStartPhraseForLang(
+  phrases: readonly string[] | undefined,
+  lang: Lang
+): string | null {
+  if (!phrases || phrases.length === 0) return null;
+
+  for (const raw of phrases) {
+    const phrase = raw.trim();
+    const words = phrase.split(/\s+/).filter(Boolean);
+    if (words.length < 2) continue;
+
+    if (lang === "ta" && /[\u0B80-\u0BFF]/.test(phrase)) {
+      return phrase;
+    }
+    if (lang === "hi" && /[\u0900-\u097F]/.test(phrase)) {
+      return phrase;
+    }
+    if (
+      lang === "en" &&
+      !/[\u0B80-\u0BFF\u0900-\u097F]/.test(phrase) &&
+      !/\b(?:pannanum|maathanum|mathanum|venum|mugavari|badalna|karna)\b/i.test(phrase)
+    ) {
+      return phrase;
+    }
+  }
+
+  return null;
 }
