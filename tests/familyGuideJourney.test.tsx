@@ -158,7 +158,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     ).toBeInTheDocument();
 
     // Return to "What can you help with?", then server removes guide -> visibilitychange removes it.
-    fireEvent.click(screen.getByRole("button", { name: "What can you help with?" }));
+    fireEvent.click(screen.getByRole("button", { name: "நீங்கள் எதில் உதவுவீர்கள்?" }));
     await screen.findByRole("button", { name: v2.title.ta! });
 
     serverGuides = [];
@@ -364,8 +364,8 @@ describe("Family guide journey Steps B-H & E2E", () => {
     const instrEl = screen.getByText(famGuide.steps[0].instruction_text.ta!);
     expect(instrEl.className).toContain("break-words");
     expect(screen.getByText("Taught by Rajan Family")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Say it simpler" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tell me what you see" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "எளிதாகச் சொல்" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "திரையில் என்ன தெரிகிறது என்று சொல்" })).toBeInTheDocument();
     await waitFor(() => {
       expect(speechMocks.speak).toHaveBeenLastCalledWith(
         famGuide.steps[0].instruction_text.ta,
@@ -375,7 +375,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     });
 
     // "Say it simpler" speaks simple_text in Tamil ("ta").
-    fireEvent.click(screen.getByRole("button", { name: "Say it simpler" }));
+    fireEvent.click(screen.getByRole("button", { name: "எளிதாகச் சொல்" }));
     await waitFor(() => {
       expect(screen.getByText("'View Cart' தட்டவும்.")).toBeInTheDocument();
     });
@@ -386,7 +386,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     );
 
     // Repeat speaks again in Tamil.
-    fireEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    fireEvent.click(screen.getByRole("button", { name: "மீண்டும்" }));
     await waitFor(() => {
       expect(speechMocks.speak).toHaveBeenLastCalledWith(
         famGuide.steps[0].instruction_text.ta,
@@ -396,7 +396,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
     });
 
     // Done advances to Step 2 of 2 (activeGuide persisted to localStorage).
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "முடிந்தது" }));
     expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
     await waitFor(() => {
       expect(loadActiveGuide()?.guideId).toBe(famGuide.guide_id);
@@ -415,11 +415,11 @@ describe("Family guide journey Steps B-H & E2E", () => {
     ).toBeInTheDocument();
 
     // Back goes to Step 1, then Done -> Done finishes with Tamil generic completion & clears activeGuide.
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "பின்செல்" }));
     expect(await screen.findByText("படி 1 / 2")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "முடிந்தது" }));
     expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "முடிந்தது" }));
 
     expect(
       await screen.findByRole("heading", {
@@ -622,7 +622,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
       expect.any(Object)
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "முடிந்தது" }));
     expect(await screen.findByText("படி 2 / 2")).toBeInTheDocument();
     await waitFor(() => {
       expect(speechMocks.speak).toHaveBeenCalledWith(
@@ -632,7 +632,7 @@ describe("Family guide journey Steps B-H & E2E", () => {
       );
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "முடிந்தது" }));
     expect(
       await screen.findByRole("heading", {
         name: "நீங்கள் 2 படிகளையும் முடித்துவிட்டீர்கள். நான் வழி காட்டினேன்.",

@@ -407,7 +407,7 @@ export function BottomSheet({
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
-                aria-label="Choose screenshot image"
+                aria-label={MESSAGES.screenPagePickAria[lang]}
                 onChange={handleFileChange}
                 className="sr-only"
               />
@@ -415,14 +415,14 @@ export function BottomSheet({
                 type="button"
                 disabled={isReadingScreenshot}
                 onClick={() => fileInputRef.current?.click()}
-                aria-label="Show my screen"
+                aria-label={MESSAGES.showMyScreenAria[lang]}
                 className="type-chip inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control bg-primary px-3 py-2 font-bold text-white disabled:opacity-60 hover:bg-primary-hover"
               >
                 <Camera className="h-5 w-5" aria-hidden="true" />
                 <span>
                   {isReadingScreenshot
-                    ? "Reading your screen..."
-                    : "Show my screen"}
+                    ? MESSAGES.readingYourScreen[lang]
+                    : MESSAGES.screenPageTitle[lang]}
                 </span>
               </button>
               <p className="type-meta font-medium text-ink">
@@ -454,7 +454,9 @@ export function BottomSheet({
                 type="button"
                 onClick={onMicTap}
                 aria-label={
-                  isListening ? "Listening, tap to stop" : "Tap to speak"
+                  isListening
+                    ? MESSAGES.listeningTapToStop[lang]
+                    : MESSAGES.tapToSpeakBtn[lang]
                 }
                 className={`inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-white px-2 py-1.5 font-bold shadow-soft ${isListening
                   ? "bg-primary text-white"
@@ -469,29 +471,32 @@ export function BottomSheet({
 
               <button
                 type="button"
+                aria-label={MESSAGES.repeatBtn[lang]}
                 onClick={onRepeat}
                 className="inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-line bg-page px-2 py-1.5 text-[15px] font-bold text-ink"
               >
                 <RotateCcw className="h-5 w-5 text-primary" aria-hidden="true" />
-                <span>Repeat</span>
+                <span>{MESSAGES.repeatBtn[lang]}</span>
               </button>
 
               <button
                 type="button"
+                aria-label={MESSAGES.pauseBtn[lang]}
                 onClick={onPause}
                 className="inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-success bg-success/20 px-2 py-1.5 text-[15px] font-bold text-success-ink"
               >
                 <Pause className="h-5 w-5" aria-hidden="true" />
-                <span>Pause</span>
+                <span>{MESSAGES.pauseBtn[lang]}</span>
               </button>
 
               <button
                 type="button"
+                aria-label={MESSAGES.helpBtn[lang]}
                 onClick={onHelp}
                 className="inline-flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-control border border-warning/40 bg-warning-soft px-2 py-1.5 text-[16px] font-bold text-warning-ink"
               >
                 <HelpCircle className="h-5 w-5" aria-hidden="true" />
-                <span>Help</span>
+                <span>{MESSAGES.helpBtn[lang]}</span>
               </button>
             </div>
           )}
@@ -535,11 +540,11 @@ export function BottomSheet({
               <button
                 type="button"
                 onClick={onSimplify}
-                aria-label="Say it simpler"
+                aria-label={MESSAGES.simplerBtn[lang]}
                 className="inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-control border border-line bg-page px-3 py-1.5 text-[16px] font-bold text-primary"
               >
                 <Lightbulb className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>Say it simpler</span>
+                <span>{MESSAGES.simplerBtn[lang]}</span>
               </button>
             </div>
           )}
@@ -585,7 +590,7 @@ export function BottomSheet({
                   <button
                     type="button"
                     onClick={onStopListening ?? onMicTap}
-                    aria-label="Stop"
+                    aria-label={MESSAGES.stopListeningBtn[lang]}
                     className="inline-flex min-h-16 shrink-0 items-center gap-1 rounded-control border border-page bg-page px-3 py-1.5 text-[16px] font-bold text-primary transition-[colors,transform] duration-100 ease-out hover:bg-surface active:scale-[0.98] motion-reduce:transform-none"
                   >
                     <Square className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
@@ -594,7 +599,7 @@ export function BottomSheet({
                 </div>
                 {!interimCaption && (
                   <div
-                    aria-label="Microphone sound level"
+                    aria-label={MESSAGES.micSoundLevelAria[lang]}
                     role="progressbar"
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -630,20 +635,20 @@ export function BottomSheet({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="submit"
-                    aria-label="Send edited text"
+                    aria-label={MESSAGES.sendEditedAria[lang]}
                     className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-3 py-2 font-bold text-white"
                   >
                     <Send className="h-5 w-5" aria-hidden="true" />
-                    <span>Send</span>
+                    <span>{MESSAGES.sendBtn[lang]}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingHeard(false)}
-                    aria-label="Cancel edit"
+                    aria-label={MESSAGES.cancelEditAria[lang]}
                     className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 py-2 font-bold text-ink"
                   >
                     <X className="h-5 w-5" aria-hidden="true" />
-                    <span>Cancel</span>
+                    <span>{MESSAGES.cancelBtn[lang]}</span>
                   </button>
                 </div>
               </form>
@@ -663,29 +668,29 @@ export function BottomSheet({
                   <button
                     type="button"
                     onClick={onConfirmPending}
-                    aria-label="Yes"
+                    aria-label={MESSAGES.yesBtn[lang]}
                     className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control bg-primary px-3 py-2 font-bold text-white hover:bg-primary-hover"
                   >
                     <Check className="h-5 w-5" aria-hidden="true" />
-                    <span>Yes</span>
+                    <span>{MESSAGES.yesBtn[lang]}</span>
                   </button>
                   <button
                     type="button"
                     onClick={onRetryListen}
-                    aria-label="Say again"
+                    aria-label={MESSAGES.sayAgainBtn[lang]}
                     className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-primary bg-surface px-3 py-2 font-bold text-primary"
                   >
                     <RotateCcw className="h-5 w-5" aria-hidden="true" />
-                    <span>Say again</span>
+                    <span>{MESSAGES.sayAgainBtn[lang]}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => startEditing(pendingConfirm.text)}
-                    aria-label="Edit heard text"
+                    aria-label={MESSAGES.editHeardAria[lang]}
                     className="type-chip inline-flex min-h-[60px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 py-2 font-bold text-ink"
                   >
                     <Pencil className="h-4 w-4" aria-hidden="true" />
-                    <span>Edit</span>
+                    <span>{MESSAGES.editBtn[lang]}</span>
                   </button>
                 </div>
               </div>
@@ -718,11 +723,11 @@ export function BottomSheet({
                     <button
                       type="button"
                       onClick={() => startEditing(lastHeardText)}
-                      aria-label="Edit heard text"
+                      aria-label={MESSAGES.editHeardAria[lang]}
                       className="type-chip inline-flex min-h-[48px] items-center gap-1 rounded-control border border-primary/30 bg-surface px-3 py-1 font-bold text-primary"
                     >
                       <Pencil className="h-4 w-4" aria-hidden="true" />
-                      <span>Edit</span>
+                      <span>{MESSAGES.editBtn[lang]}</span>
                     </button>
                   </div>
                 </div>

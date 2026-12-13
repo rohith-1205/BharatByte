@@ -155,7 +155,7 @@ describe("Practice screens workspace", () => {
       text: "Caller is asking for my OTP 482910",
       confidence: 0.95,
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(await screen.findByRole("button", { name: "பேச தட்டுங்கள்" }));
     const safetyCard = await screen.findByRole("region", {
       name: "Safety warning card",
     });
@@ -216,7 +216,7 @@ describe("Practice screens workspace", () => {
       .mockResolvedValueOnce({ text: "done", confidence: 0.95 });
 
     for (let i = 0; i < 5; i += 1) {
-      fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+      fireEvent.click(screen.getByRole("button", { name: "बोलने के लिए टैप करें" }));
       await waitFor(() =>
         expect(speechMocks.speak).toHaveBeenCalledTimes(i + 1)
       );

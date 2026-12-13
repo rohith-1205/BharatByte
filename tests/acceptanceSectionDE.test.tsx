@@ -109,22 +109,22 @@ describe("Sections D & E acceptance checks", () => {
       screen.getByText(swiggyChangeAddressGuide.steps[0].instruction_text.en)
     ).toBeInTheDocument();
 
-    expect(screen.getByRole("button", { name: "Repeat" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Help" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "மீண்டும்" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "முடிந்தது" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "பின்செல்" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "உதவி" })).toBeInTheDocument();
 
     // Done advances step 1 -> step 2
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "முடிந்தது" }));
     expect(await screen.findByText("படி 2 / 4")).toBeInTheDocument();
 
     // Back returns step 2 -> step 1
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "பின்செல்" }));
     expect(await screen.findByText("படி 1 / 4")).toBeInTheDocument();
 
     // Advance through all 4 steps to completion on "/" -> generic completion card in Tamil
     for (let i = 0; i < 4; i++) {
-      fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+      fireEvent.click(await screen.findByRole("button", { name: "முடிந்தது" }));
       // Wait for this step change before pressing Done again (avoids races on slow CI).
       if (i < 3) {
         expect(

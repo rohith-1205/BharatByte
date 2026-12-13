@@ -668,15 +668,16 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     return `entry-${entryCounter.current}`;
   }, []);
 
-  // Sync accessible 1.25x text-scale attribute on <html> whenever largerText changes.
+  // Sync accessible 1.25x text-scale attribute and document language on <html> whenever UI language or largerText changes.
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute(
         "data-larger-text",
         prefs.largerText ? "true" : "false"
       );
+      document.documentElement.lang = engineState.lang;
     }
-  }, [prefs.largerText]);
+  }, [prefs.largerText, engineState.lang]);
 
   // Gently encourage the user if silent for 25 seconds while guiding (once per step, never overwrites step text).
   useEffect(() => {

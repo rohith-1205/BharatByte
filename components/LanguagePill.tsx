@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Languages } from "lucide-react";
+import { MESSAGES } from "@/lib/messages";
 import type { Lang } from "@/lib/types";
 
 export const LANGUAGE_OPTIONS: ReadonlyArray<{ value: Lang; label: string }> = [
@@ -54,13 +55,13 @@ export function LanguagePill({ lang, onSelectLang, className = "" }: LanguagePil
   }
 
   return (
-    <div ref={wrapRef} role="group" aria-label="Choose language" className={`relative ${className}`}>
+    <div ref={wrapRef} role="group" aria-label={MESSAGES.languageGroupLabel[lang]} className={`relative ${className}`}>
       <button
         ref={triggerRef}
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`Change language: ${current.label}`}
+        aria-label={`${MESSAGES.changeLanguageAria[lang]}: ${current.label}`}
         onClick={() => setOpen((v) => !v)}
         className="inline-flex min-h-[60px] items-center gap-2 rounded-full border border-white/30 bg-white/10 px-3 sm:px-4 text-[calc(18px*var(--text-scale))] font-bold text-white transition-colors duration-150 ease-calm hover:bg-white/20"
       >

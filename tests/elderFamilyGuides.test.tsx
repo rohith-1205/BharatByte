@@ -185,7 +185,7 @@ describe("Elder runtime family guides + offline cache", () => {
     expect(alertSummary.summary).toContain("YouTube");
 
     // Asking for help during family guide uses family guide's app & task in hand-off (no Swiggy fallback)
-    fireEvent.click(within(sheet).getByRole("button", { name: "Help" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "உதவி" }));
     const handoff = await screen.findByRole("region", { name: "Family handoff" });
     expect(handoff.textContent).toContain("YouTube");
     expect(handoff.textContent).toContain("பாடல் தேடுவது");
@@ -197,14 +197,14 @@ describe("Elder runtime family guides + offline cache", () => {
       .mockResolvedValueOnce({ text: "done", confidence: 0.95 })
       .mockResolvedValueOnce({ text: "done", confidence: 0.95 });
 
-    fireEvent.click(within(sheet).getByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "பேச தட்டுங்கள்" }));
     await waitFor(() => {
       expect(
         within(sheet).getByText("முதல் வீடியோவில் Play தட்டவும்.")
       ).toBeInTheDocument();
     });
 
-    fireEvent.click(within(sheet).getByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "பேச தட்டுங்கள்" }));
     const successCard = await screen.findByRole("region", {
       name: "Success card",
     });

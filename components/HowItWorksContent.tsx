@@ -257,6 +257,12 @@ export function HowItWorksContent({ initialStats }: HowItWorksContentProps) {
     savePrefs({ ...prefs, lang: nextLang });
   }
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = lang;
+    }
+  }, [lang]);
+
   const dbStatusText = !status.loaded
     ? "..."
     : status.db === "ok"

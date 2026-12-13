@@ -74,6 +74,13 @@ function ScreenPageContent() {
     setLang(prefs.lang);
   }, []);
 
+  // Keep <html lang> aligned with the current UI language on the client.
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = lang;
+    }
+  }, [lang]);
+
   // Check whether AI screen help, Sarvam voice, and family pairing (plus family guides) are available.
   useEffect(() => {
     let cancelled = false;

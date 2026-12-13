@@ -5,8 +5,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import HomePage from "@/app/page";
 import { ElderBottomNav } from "@/components/ElderBottomNav";
 import { SafetyCard } from "@/components/SafetyCard";
 import { SuccessCard } from "@/components/SuccessCard";
@@ -195,5 +196,46 @@ describe("Kolam and marigold design system & mobile UX", () => {
     expect(nav).toHaveTextContent("Home");
     expect(nav).toHaveTextContent("திரை");
     expect(nav).toHaveTextContent("Screen");
+    expect(
+      screen.getByRole("button", { name: MESSAGES.showMyScreenAria.ta })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: MESSAGES.openSettingsAria.ta })
+    ).toBeInTheDocument();
+  });
+
+  it("updates document.documentElement.lang on load and explicit change while keeping SSR HTML lang='en'", async () => {
+    const layoutSrc = fs.readFileSync(path.join(ROOT, "app", "layout.tsx"), "utf8");
+    expect(layoutSrc).toContain('<html lang="en">');
+
+    document.documentElement.lang = "en";
+    window.localStorage.setItem(
+      "bharatbyte_prefs_v1",
+      JSON.stringify({ lang: "ta", onboarded: true, largerText: false, pilotMode: false })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ sarvam: false, llm: false, vision: false }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+    );
+    try {
+      const { unmount } = render(<HomePage />);
+      await screen.findByRole("button", { name: MESSAGES.tapToSpeakBtn.ta });
+      expect(document.documentElement.lang).toBe("ta");
+
+      fireEvent.click(
+        screen.getByRole("button", { name: new RegExp(MESSAGES.changeLanguageAria.ta) })
+      );
+      fireEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
+      expect(document.documentElement.lang).toBe("hi");
+      unmount();
+    } finally {
+      vi.unstubAllGlobals();
+      window.localStorage.clear();
+    }
   });
 });

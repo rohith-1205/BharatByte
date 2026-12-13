@@ -352,7 +352,7 @@ export function ElderHome({
               </div>
               {!interimCaption && (
                 <div
-                  aria-label="Microphone sound level"
+                  aria-label={MESSAGES.micSoundLevelAria[lang]}
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -386,14 +386,14 @@ export function ElderHome({
                 className="min-h-[60px] w-full rounded-control border border-line bg-surface px-4 text-[calc(20px*var(--text-scale))] text-ink hover:border-muted"
               />
               <div className="grid grid-cols-2 gap-3">
-                <Button type="submit" variant="primary" size="elder" icon={Send} aria-label="Send">
+                <Button type="submit" variant="primary" size="elder" icon={Send} aria-label={MESSAGES.sendBtn[lang]}>
                   {MESSAGES.sendBtn[lang]}
                 </Button>
                 <Button
                   variant="secondary"
                   size="elder"
                   icon={X}
-                  aria-label="Cancel"
+                  aria-label={MESSAGES.cancelBtn[lang]}
                   onClick={() => setEditingHeard(false)}
                 >
                   {MESSAGES.cancelBtn[lang]}
@@ -408,17 +408,17 @@ export function ElderHome({
                 {formatDidYouSay(lang, pendingConfirm.text)}
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Button variant="primary" size="elder" icon={Check} aria-label="Yes" onClick={onConfirmPending}>
+                <Button variant="primary" size="elder" icon={Check} aria-label={MESSAGES.yesBtn[lang]} onClick={onConfirmPending}>
                   {MESSAGES.yesBtn[lang]}
                 </Button>
-                <Button variant="secondary" size="elder" icon={RotateCcw} aria-label="Say again" onClick={onRetryListen}>
+                <Button variant="secondary" size="elder" icon={RotateCcw} aria-label={MESSAGES.sayAgainBtn[lang]} onClick={onRetryListen}>
                   {MESSAGES.sayAgainBtn[lang]}
                 </Button>
                 <Button
                   variant="secondary"
                   size="elder"
                   icon={Pencil}
-                  aria-label="Edit"
+                  aria-label={MESSAGES.editBtn[lang]}
                   onClick={() => startEditing(pendingConfirm.text)}
                 >
                   {MESSAGES.editBtn[lang]}
@@ -445,7 +445,7 @@ export function ElderHome({
                 <Button
                   variant="ghost"
                   icon={Pencil}
-                  aria-label="Edit"
+                  aria-label={MESSAGES.editBtn[lang]}
                   onClick={() => startEditing(lastHeardText)}
                 >
                   {MESSAGES.editBtn[lang]}
@@ -633,21 +633,21 @@ export function ElderHome({
                   </Button>
                 )}
               {/* One primary action per card */}
-              <Button variant="primary" size="elder" icon={Check} aria-label="Done" fullWidth onClick={onDone}>
+              <Button variant="primary" size="elder" icon={Check} aria-label={MESSAGES.doneBtn[lang]} fullWidth onClick={onDone}>
                 {MESSAGES.doneBtn[lang]}
               </Button>
 
               <div className="grid grid-cols-2 gap-3">
-                <Button variant="secondary" className="flex-col gap-1" size="elder" icon={RotateCcw} aria-label="Repeat" onClick={onRepeat}>
+                <Button variant="secondary" className="flex-col gap-1" size="elder" icon={RotateCcw} aria-label={MESSAGES.repeatBtn[lang]} onClick={onRepeat}>
                   {MESSAGES.repeatBtn[lang]}
                 </Button>
                 {showBackButton && onSimplify && (
-                  <Button variant="secondary" className="flex-col gap-1" size="elder" icon={Lightbulb} aria-label="Say it simpler" onClick={onSimplify}>
+                  <Button variant="secondary" className="flex-col gap-1" size="elder" icon={Lightbulb} aria-label={MESSAGES.simplerBtn[lang]} onClick={onSimplify}>
                     {MESSAGES.simplerBtn[lang]}
                   </Button>
                 )}
                 {showBackButton && (
-                  <Button variant="secondary" className="flex-col gap-1" size="elder" icon={ArrowLeft} aria-label="Back" onClick={onBack}>
+                  <Button variant="secondary" className="flex-col gap-1" size="elder" icon={ArrowLeft} aria-label={MESSAGES.backBtn[lang]} onClick={onBack}>
                     {MESSAGES.backBtn[lang]}
                   </Button>
                 )}
@@ -656,7 +656,7 @@ export function ElderHome({
                     variant="secondary" className="flex-col gap-1"
                     size="elder"
                     icon={Eye}
-                    aria-label="Tell me what you see"
+                    aria-label={MESSAGES.tellWhatYouSeeBtn[lang]}
                     onClick={onTellWhatYouSee}
                   >
                     {MESSAGES.tellWhatYouSeeBtn[lang]}
@@ -666,7 +666,7 @@ export function ElderHome({
                   variant="warning"
                   size="elder"
                   icon={HelpCircle}
-                  aria-label="Help"
+                  aria-label={MESSAGES.helpBtn[lang]}
                   onClick={onHelp}
                   className={showBackButton ? "col-span-2" : "flex-col gap-1"}
                 >
@@ -714,14 +714,14 @@ export function ElderHome({
         <section aria-label="Quick help actions" className="space-y-3">
           <p className="type-body text-muted">{MESSAGES.tellFamilyHint[lang]}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Button variant="family" size="elder" icon={Users} aria-label="Tell my family" onClick={onTellFamily}>
+            <Button variant="family" size="elder" icon={Users} aria-label={MESSAGES.tellMyFamilyBtn[lang]} onClick={onTellFamily}>
               {MESSAGES.tellMyFamilyBtn[lang]}
             </Button>
             <Button
               variant="link"
               size="elder"
               icon={BookOpen}
-              aria-label="What can you help with?"
+              aria-label={MESSAGES.whatCanYouHelpBtn[lang]}
               onClick={onWhatCanYouHelpWith}
             >
               {MESSAGES.whatCanYouHelpBtn[lang]}

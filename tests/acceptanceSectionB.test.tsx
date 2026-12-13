@@ -89,7 +89,11 @@ describe("Section B acceptance checks", () => {
     );
 
     // Switch to Hindi and start a guide to confirm speech runs in Hindi with English subtitle
-    fireEvent.click(screen.getByRole("button", { name: /^Change language/ }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /^(?:Change language|மொழியை மாற்று|भाषा बदलें)/,
+      })
+    );
     fireEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
     expect(
       await screen.findByText(

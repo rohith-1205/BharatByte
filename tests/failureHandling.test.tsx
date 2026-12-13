@@ -158,7 +158,9 @@ describe("Failure handling", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Open BharatByte voice helper" })
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Repeat" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^(?:Repeat|மீண்டும்)$/ })
+    );
 
     expect(
       await screen.findByText(
