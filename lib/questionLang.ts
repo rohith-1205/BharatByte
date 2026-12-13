@@ -14,14 +14,23 @@ const TAMIL_ROMAN_MARKERS = new Set([
   "epdi",
   "enna",
   "ennai",
+  "maathanum",
+  "maathanam",
+  "maathu",
+  "maatha",
+  "maathunga",
   "pannanum",
   "pannuvathu",
   "pannradhu",
   "panradhu",
+  "pannunga",
+  "pannu",
   "seivathu",
   "seyyanum",
   "seiyanum",
   "venum",
+  "venam",
+  "vendam",
   "vendum",
   "illa",
   "illai",
@@ -31,6 +40,7 @@ const TAMIL_ROMAN_MARKERS = new Set([
   "enge",
   "irukku",
   "iruku",
+  "irundhu",
   "ennoda",
   "naan",
   "nan",
@@ -38,12 +48,15 @@ const TAMIL_ROMAN_MARKERS = new Set([
   "eppo",
   "yen",
   "theriyala",
+  "theriyum",
   "mudiyala",
+  "kekkaranga",
   "kaasu",
   "panam",
   "kattanum",
   "kodukkanum",
   "podanum",
+  "podunga",
   "poganum",
   "vaanganum",
 ]);
@@ -52,22 +65,35 @@ const TAMIL_ROMAN_MARKERS = new Set([
 const STRONG_TAMIL_MARKERS = new Set([
   "eppadi",
   "epdi",
+  "maathanum",
+  "maathanam",
+  "maathu",
+  "maatha",
+  "maathunga",
   "pannanum",
   "pannuvathu",
   "pannradhu",
   "panradhu",
+  "pannunga",
+  "pannu",
   "seivathu",
   "seyyanum",
   "seiyanum",
   "venum",
+  "venam",
+  "vendam",
   "vendum",
   "sollunga",
   "ennoda",
   "theriyala",
+  "theriyum",
   "mudiyala",
+  "kekkaranga",
+  "irundhu",
   "kattanum",
   "kodukkanum",
   "podanum",
+  "podunga",
   "poganum",
   "vaanganum",
 ]);
@@ -80,6 +106,8 @@ const HINDI_ROMAN_MARKERS = new Set([
   "karun",
   "karein",
   "karo",
+  "badalna",
+  "badal",
   "chahiye",
   "chahta",
   "chahti",
@@ -115,6 +143,9 @@ const STRONG_HINDI_MARKERS = new Set([
   "karu",
   "karun",
   "karein",
+  "karo",
+  "badalna",
+  "badal",
   "chahiye",
   "chahta",
   "chahti",
@@ -172,26 +203,35 @@ function detectTextLang(question: string): Lang | null {
 }
 
 /**
- * Picks the reply language for a question.
- * Uses Sarvam's STT language if non-null, EXCEPT when it says "en" while the
- * transcript itself clearly shows Tamil/Hindi script or romanised markers.
+ * Explicit signal detected from the utterance without falling back to the app language.
+ * Priority: script > Tanglish/Hinglish markers > Sarvam language.
+ */
+export function detectUtteranceLangSignal(
+  question: string,
+  sttLang: Lang | null = null
+): Lang | null {
+  const textLang = detectTextLang(question);
+  if (textLang) {
+    return textLang;
+  }
+
+  if (sttLang === "ta" || sttLang === "hi" || sttLang === "en") {
+    return sttLang;
+  }
+
+  return null;
+}
+
+/**
+ * Picks the reply language for an utterance.
+ * Exact priority: script > Tanglish/Hinglish markers > Sarvam language > app language.
  */
 export function detectQuestionLang(
   question: string,
   fallback: Lang,
   sttLang: Lang | null = null
 ): Lang {
-  const textLang = detectTextLang(question);
-
-  if (sttLang === "ta" || sttLang === "hi") {
-    return sttLang;
-  }
-
-  if (sttLang === "en") {
-    return textLang ?? "en";
-  }
-
-  return textLang ?? fallback;
+  return detectUtteranceLangSignal(question, sttLang) ?? fallback;
 }
 
 /** Reports which signal decided the utterance language (used by Proof mode). */

@@ -42,7 +42,7 @@ describe("Stuck with screen keywords and script language switching", () => {
     expect(stuckOnly.state.mode).toBe("awaiting_screen");
   });
 
-  it("switches immediately on Devanagari script in idle mode, while keeping English for romanised Hinglish", () => {
+  it("replies immediately on Devanagari script and Hinglish markers in idle mode without changing saved language", () => {
     const hindiRes = handleUtterance(
       createInitialState("en"),
       "मुझे ऑटो बुक करना है",
@@ -56,6 +56,7 @@ describe("Stuck with screen keywords and script language switching", () => {
       "I want to change my Swiggy address, kaise karu?",
       0.95
     );
-    expect(mixedRes.reply.lang).toBe("en");
+    expect(mixedRes.reply.lang).toBe("hi");
+    expect(mixedRes.state.lang).toBe("en");
   });
 });

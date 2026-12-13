@@ -28,7 +28,7 @@ export interface CommandCase {
 export interface GuideCase {
   text: string;
   lang: EvalLang;
-  expected: string;
+  expected: string | null;
 }
 
 export interface SafetyCase {
@@ -191,14 +191,16 @@ export function evaluateDataset(dataset: EvalDataset): EvalReport {
     const initial = createInitialState(engineLangFor(item.lang));
     const res = handleUtterance(initial, item.text, 0.95);
     const matched =
-      res.state.mode === "guiding" && res.state.guideId === item.expected;
+      item.expected === null
+        ? res.state.mode === "idle" && res.state.guideId === null
+        : res.state.mode === "guiding" && res.state.guideId === item.expected;
     recordBucket(guideAccuracy, item.lang, matched);
     if (!matched) {
       misses.push({
         category: "guide",
         lang: item.lang,
         text: item.text,
-        expected: item.expected,
+        expected: item.expected ?? "none",
         actual: `${res.state.mode}:${res.state.guideId ?? "none"}`,
       });
     }

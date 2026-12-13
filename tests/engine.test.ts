@@ -222,4 +222,62 @@ describe("handleUtterance", () => {
     expect(backToTa.state.pendingLang).toBeNull();
     expect(backToTa.state.pendingLangCount).toBe(0);
   });
+
+  it("replies immediately in detected utterance language outside an active guide without changing saved language until 2 turns", () => {
+    // app=ta, idle, "book an auto" (sttLang="en") -> English reply + Uber guide in English; state.lang stays "ta".
+    const uberFromTa = handleUtterance(
+      createInitialState("ta"),
+      "book an auto",
+      0.95,
+      "en"
+    );
+    expect(uberFromTa.state.mode).toBe("guiding");
+    expect(uberFromTa.state.guideId).toBe("uber_book_ride");
+    expect(uberFromTa.reply.lang).toBe("en");
+    expect(uberFromTa.state.guideLang).toBe("en");
+    expect(uberFromTa.state.lang).toBe("ta");
+    expect(uberFromTa.state.pendingLang).toBe("en");
+    expect(uberFromTa.state.pendingLangCount).toBe(1);
+
+    // Mid-guide single command in another language keeps the active guide language ("en").
+    const step2TaOnce = handleUtterance(uberFromTa.state, "ஆச்சு", 0.95, "ta");
+    expect(step2TaOnce.state.stepIndex).toBe(1);
+    expect(step2TaOnce.reply.lang).toBe("en");
+    expect(step2TaOnce.state.guideLang).toBe("en");
+
+    // Two consecutive English turns switch saved state.lang (prefs.lang) to "en".
+    const enTurn1 = handleUtterance(
+      createInitialState("ta"),
+      "order food",
+      0.95,
+      "en"
+    );
+    expect(enTurn1.reply.lang).toBe("en");
+    expect(enTurn1.state.lang).toBe("ta");
+    const enTurn2 = handleUtterance(enTurn1.state, "book an auto", 0.95, "en");
+    expect(enTurn2.reply.lang).toBe("en");
+    expect(enTurn2.state.lang).toBe("en");
+
+    // app=en, idle, Tanglish "swiggy-la address maathanum" -> Tamil reply + guide in Tamil, saved lang stays "en".
+    const swiggyTa = handleUtterance(
+      createInitialState("en"),
+      "swiggy-la address maathanum",
+      0.95
+    );
+    expect(swiggyTa.state.guideId).toBe("swiggy_change_address");
+    expect(swiggyTa.reply.lang).toBe("ta");
+    expect(swiggyTa.state.guideLang).toBe("ta");
+    expect(swiggyTa.state.lang).toBe("en");
+
+    // app=ta, idle, Hinglish "uber book karna hai" -> Hindi reply + Uber guide in Hindi, saved lang stays "ta".
+    const uberHi = handleUtterance(
+      createInitialState("ta"),
+      "uber book karna hai",
+      0.95
+    );
+    expect(uberHi.state.guideId).toBe("uber_book_ride");
+    expect(uberHi.reply.lang).toBe("hi");
+    expect(uberHi.state.guideLang).toBe("hi");
+    expect(uberHi.state.lang).toBe("ta");
+  });
 });

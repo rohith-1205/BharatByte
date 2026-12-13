@@ -42,7 +42,13 @@ const GUIDE_TASK_ANCHORS: Record<string, readonly string[]> = {
     "முகவரி",
     "पता",
   ],
-  whatsapp_video_call: ["video call", "வீடியோ கால்", "वीडियो कॉल"],
+  whatsapp_video_call: [
+    "video call",
+    "face call",
+    "video chat",
+    "வீடியோ கால்",
+    "वीडियो कॉल",
+  ],
 };
 
 const FAMILY_STOPWORDS = new Set([

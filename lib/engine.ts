@@ -29,6 +29,10 @@ import {
   formatScreenConfirmReply,
 } from "@/lib/messages";
 import { normalize } from "@/lib/normalize";
+import {
+  detectQuestionLang,
+  detectUtteranceLangSignal,
+} from "@/lib/questionLang";
 import { redact } from "@/lib/redact";
 import { detectGuide } from "@/lib/router";
 import { checkSafety, type SafetyReason } from "@/lib/safety";
@@ -45,6 +49,7 @@ export type EngineMode =
 export interface EngineState {
   mode: EngineMode;
   lang: Lang;
+  guideLang?: Lang | null;
   guideId: string | null;
   stepIndex: number;
   failCount: number;
@@ -104,6 +109,7 @@ export function createInitialState(lang: Lang = "en"): EngineState {
   return {
     mode: "idle",
     lang,
+    guideLang: null,
     guideId: null,
     stepIndex: 0,
     failCount: 0,
@@ -271,18 +277,20 @@ function resolvePreferredLanguage(
 function executeCommand(
   baseState: EngineState,
   activeGuide: Guide,
-  command: Command
+  command: Command,
+  replyLang: Lang
 ): EngineResult {
   const lang =
     command === "exit" || !baseState.guideId
-      ? baseState.lang
-      : effectiveGuideLang(activeGuide, baseState.lang);
+      ? replyLang
+      : effectiveGuideLang(activeGuide, baseState.guideLang ?? replyLang);
 
   if (command === "exit") {
     return {
       state: {
         ...baseState,
         mode: "idle",
+        guideLang: null,
         guideId: null,
         stepIndex: 0,
         mismatchCount: 0,
@@ -367,6 +375,7 @@ function executeCommand(
       const nextState: EngineState = {
         ...baseState,
         guideId: activeGuide.guide_id,
+        guideLang: lang,
         mode: "done",
         mismatchCount: 0,
       };
@@ -541,6 +550,10 @@ export function handleUtterance(
   // 2. Empty or low-confidence speech retry.
   if (!text.trim() || confidence < 0.5) {
     const nextFailCount = state.failCount + 1;
+    const retryLang =
+      state.mode === "guiding" || state.mode === "awaiting_screen"
+        ? (state.guideLang ?? state.lang)
+        : state.lang;
     const nextState: EngineState = {
       ...state,
       failCount: nextFailCount,
@@ -549,8 +562,8 @@ export function handleUtterance(
     return {
       state: nextState,
       reply: {
-        text: MESSAGES.retryLowConfidence[state.lang],
-        lang: state.lang,
+        text: MESSAGES.retryLowConfidence[retryLang],
+        lang: retryLang,
         kind: "retry",
       },
       highlightTarget: meta.highlightTarget,
@@ -559,19 +572,45 @@ export function handleUtterance(
     };
   }
 
-  // Switch language immediately when idle text clearly uses Tamil or Devanagari script.
-  const scriptLang = detectScriptLang(text);
-  const heardLang = detectedLang ?? scriptLang;
-  const langResolution =
-    state.mode === "idle" && scriptLang && scriptLang !== state.lang
-      ? { lang: scriptLang, pendingLang: null, pendingLangCount: 0 }
-      : resolvePreferredLanguage(state, heardLang);
-  const lang = langResolution.lang;
+  // Keep saved preferred app/UI language (state.lang) on the 2-in-a-row rule.
+  // Outside active guides, reply immediately in detectQuestionLang(text, pref, sttLang);
+  // inside active guides, keep the guide's language unless 2 consecutive turns switch it.
+  const inActiveGuide =
+    state.mode === "guiding" || state.mode === "awaiting_screen";
+  const langSignal = detectUtteranceLangSignal(text, detectedLang);
+  const prefResolution = resolvePreferredLanguage(state, langSignal);
+  const currentGuideForLang = getActiveGuide(state.guideId);
+  const currentGuideLang = inActiveGuide
+    ? effectiveGuideLang(currentGuideForLang, state.guideLang ?? state.lang)
+    : prefResolution.lang;
+  const guideLangResolution =
+    inActiveGuide && currentGuideLang !== state.lang
+      ? resolvePreferredLanguage(
+          { ...state, lang: currentGuideLang },
+          langSignal
+        )
+      : prefResolution;
+  const switchedActiveGuide =
+    inActiveGuide && guideLangResolution.lang !== currentGuideLang;
+  const activeGuideLang = inActiveGuide
+    ? effectiveGuideLang(
+        currentGuideForLang,
+        switchedActiveGuide ? guideLangResolution.lang : currentGuideLang
+      )
+    : null;
+  const replyLang = inActiveGuide
+    ? activeGuideLang!
+    : detectQuestionLang(text, prefResolution.lang, detectedLang);
   const baseState: EngineState = {
     ...state,
-    lang,
-    pendingLang: langResolution.pendingLang,
-    pendingLangCount: langResolution.pendingLangCount,
+    lang: prefResolution.lang,
+    guideLang: activeGuideLang,
+    pendingLang: inActiveGuide
+      ? guideLangResolution.pendingLang
+      : prefResolution.pendingLang,
+    pendingLangCount: inActiveGuide
+      ? guideLangResolution.pendingLangCount
+      : prefResolution.pendingLangCount,
     failCount: 0,
   };
 
@@ -585,8 +624,8 @@ export function handleUtterance(
     return {
       state: nextState,
       reply: {
-        text: formatSafetyReply(lang, safety.reason),
-        lang,
+        text: formatSafetyReply(replyLang, safety.reason),
+        lang: replyLang,
         kind: "safety",
       },
       highlightTarget: null,
@@ -613,12 +652,12 @@ export function handleUtterance(
   ) {
     const describedScreen = findBestScreenMatch(text, activeGuide);
     if (describedScreen && describedScreen.hits >= 2) {
-      const guideLang = effectiveGuideLang(activeGuide, lang);
+      const guideLang = effectiveGuideLang(activeGuide, replyLang);
       const matchedStep = getStepAt(activeGuide, describedScreen.stepIndex);
       return {
         state: {
           ...baseState,
-          lang: guideLang,
+          guideLang,
           guideId: activeGuide.guide_id,
           mode: "guiding",
           stepIndex: describedScreen.stepIndex,
@@ -648,7 +687,7 @@ export function handleUtterance(
       detectGuide(text).length > 0
     )
   ) {
-    return executeCommand(baseState, activeGuide, command);
+    return executeCommand(baseState, activeGuide, command, replyLang);
   }
 
   // Keep safety mode active until acknowledged or escalated to family help/exit.
@@ -656,8 +695,8 @@ export function handleUtterance(
     return {
       state: baseState,
       reply: {
-        text: formatSafetyReply(lang, null),
-        lang,
+        text: formatSafetyReply(replyLang, null),
+        lang: replyLang,
         kind: "safety",
       },
       highlightTarget: null,
@@ -675,13 +714,14 @@ export function handleUtterance(
         state: {
           ...baseState,
           mode: "idle",
+          guideLang: null,
           guideId: null,
           stepIndex: 0,
           mismatchCount: 0,
         },
         reply: {
-          text: MESSAGES.idleClarifyAll[lang],
-          lang,
+          text: MESSAGES.idleClarifyAll[replyLang],
+          lang: replyLang,
           kind: "clarify",
         },
         highlightTarget: null,
@@ -696,17 +736,18 @@ export function handleUtterance(
         state: {
           ...baseState,
           mode: "idle",
+          guideLang: null,
           guideId: null,
           stepIndex: 0,
           mismatchCount: 0,
         },
         reply: {
           text: formatEitherOrClarify(
-            lang,
+            replyLang,
             matches[0].guide.guide_id,
             matches[1].guide.guide_id
           ),
-          lang,
+          lang: replyLang,
           kind: "clarify",
         },
         highlightTarget: null,
@@ -717,11 +758,11 @@ export function handleUtterance(
     }
 
     const chosenGuide = matches[0].guide;
-    const guideLang = effectiveGuideLang(chosenGuide, lang);
+    const guideLang = effectiveGuideLang(chosenGuide, replyLang);
     const firstStep = getStepAt(chosenGuide, 0);
     const nextState: EngineState = {
       ...baseState,
-      lang: guideLang,
+      guideLang,
       mode: "guiding",
       guideId: chosenGuide.guide_id,
       stepIndex: 0,
@@ -742,7 +783,7 @@ export function handleUtterance(
 
   // 6. Screen recovery strictly within the active guide's steps.
   const screenMatch = findBestScreenMatch(text, activeGuide);
-  const guideLang = effectiveGuideLang(activeGuide, lang);
+  const guideLang = effectiveGuideLang(activeGuide, replyLang);
   if (
     baseState.mode === "awaiting_screen" ||
     clearlyDescribesScreen(text, screenMatch)
@@ -751,7 +792,7 @@ export function handleUtterance(
       const matchedStep = getStepAt(activeGuide, screenMatch.stepIndex);
       const nextState: EngineState = {
         ...baseState,
-        lang: guideLang,
+        guideLang,
         guideId: activeGuide.guide_id,
         mode: "guiding",
         stepIndex: screenMatch.stepIndex,
@@ -778,7 +819,7 @@ export function handleUtterance(
     if (nextMismatchCount >= 2) {
       const nextState: EngineState = {
         ...baseState,
-        lang: guideLang,
+        guideLang,
         mode: "handoff",
         mismatchCount: nextMismatchCount,
       };
@@ -798,7 +839,7 @@ export function handleUtterance(
     const currentStep = getStepAt(activeGuide, baseState.stepIndex);
     const nextState: EngineState = {
       ...baseState,
-      lang: guideLang,
+      guideLang,
       mismatchCount: nextMismatchCount,
     };
     return {
@@ -820,7 +861,7 @@ export function handleUtterance(
   return {
     state: {
       ...baseState,
-      lang: guideLang,
+      guideLang,
     },
     reply: {
       text: currentStep.instruction_text[guideLang],
@@ -842,7 +883,8 @@ export function handleUtterance(
 export function applyLlmInterpretation(
   stateAfterRules: EngineState,
   rawOutput: unknown,
-  rawText = ""
+  rawText = "",
+  replyLangOverride?: Lang
 ): EngineResult | null {
   const parsed = InterpretOutputSchema.safeParse(rawOutput);
   if (!parsed.success) return null;
@@ -852,7 +894,7 @@ export function applyLlmInterpretation(
     return null;
   }
 
-  const { lang } = stateAfterRules;
+  const lang = replyLangOverride ?? stateAfterRules.guideLang ?? stateAfterRules.lang;
 
   if (data.intent === "start_task" && data.guide_id) {
     if (data.confidence < MIN_LLM_START_CONFIDENCE) return null;
@@ -865,7 +907,7 @@ export function applyLlmInterpretation(
     return {
       state: {
         ...stateAfterRules,
-        lang: guideLang,
+        guideLang,
         mode: "guiding",
         guideId: guide.guide_id,
         stepIndex: 0,
@@ -885,7 +927,7 @@ export function applyLlmInterpretation(
 
   if (data.intent === "command" && data.command) {
     const activeGuide = getActiveGuide(stateAfterRules.guideId);
-    const cmdResult = executeCommand(stateAfterRules, activeGuide, data.command);
+    const cmdResult = executeCommand(stateAfterRules, activeGuide, data.command, lang);
     return {
       ...cmdResult,
       usedAiAssist: true,
@@ -899,12 +941,14 @@ export function applyLlmInterpretation(
     const matchedStep = getStep(activeGuide, data.matched_step_id);
     if (!matchedStep) return null;
 
+    const guideLang = effectiveGuideLang(activeGuide, lang);
     const matchedIdx = activeGuide.steps.findIndex(
       (s) => s.step_id === matchedStep.step_id
     );
     return {
       state: {
         ...stateAfterRules,
+        guideLang,
         guideId: activeGuide.guide_id,
         mode: "guiding",
         stepIndex: matchedIdx >= 0 ? matchedIdx : 0,
@@ -912,11 +956,11 @@ export function applyLlmInterpretation(
       },
       reply: {
         text: formatScreenConfirmReply(
-          lang,
+          guideLang,
           matchedStep.screen,
-          matchedStep.instruction_text[lang]
+          matchedStep.instruction_text[guideLang]
         ),
-        lang,
+        lang: guideLang,
         kind: "confirm",
       },
       highlightTarget: matchedStep.target,
@@ -958,12 +1002,12 @@ export async function handleUtteranceWithAssist(
   try {
     const llmOutput = await interpretFn({
       text: safeText,
-      lang: ruleResult.state.lang,
+      lang: ruleResult.reply.lang,
       activeGuideId: ruleResult.state.guideId,
       currentStepId: ruleResult.state.mode === "idle" ? null : currentStep.step_id,
       currentStepInstruction:
         ruleResult.state.mode === "idle" ? null : currentStep.instruction_text.en,
-      guides: buildGuideSummaries(ruleResult.state.lang),
+      guides: buildGuideSummaries(ruleResult.reply.lang),
     });
 
     if (llmOutput) {
@@ -983,7 +1027,8 @@ export async function handleUtteranceWithAssist(
       const applied = applyLlmInterpretation(
         ruleResult.state,
         llmOutput,
-        safeText
+        safeText,
+        ruleResult.reply.lang
       );
       if (applied) {
         return { ...applied, routeReason: "AI" };

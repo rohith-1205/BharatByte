@@ -170,8 +170,8 @@ describe("Live voice captions & confidence flow", () => {
 
     await waitFor(() => {
       expect(speechMocks.speak).toHaveBeenCalledWith(
-        expect.stringContaining("Open the chat of the person you want to call"),
-        "en",
+        expect.stringContaining("நீங்கள் பேச விரும்பும் நபரின் 'Amma'"),
+        "ta",
         expect.anything()
       );
     });

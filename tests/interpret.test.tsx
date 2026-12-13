@@ -152,10 +152,10 @@ describe("Optional LLM interpretation", () => {
   });
 
   it("uses valid LLM result (>=0.75 + anchor), rejects unanchored/low-confidence start_task, and runs safety before LLM", async () => {
-    // 1. Valid anchored start_task (>= 0.75 + 'ride' anchor) used and marked usedAiAssist: true
+    // 1. Valid anchored start_task (>= 0.75 + 'ride' anchor without exact rule phrase) -> usedAiAssist: true
     const validRes = await handleUtteranceWithAssist(
       createInitialState("en"),
-      "I need a ride to reach Apollo hospital",
+      "Arrange a ride to reach Apollo hospital",
       0.95,
       null,
       async () => ({

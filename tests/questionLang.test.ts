@@ -41,8 +41,15 @@ describe("detectQuestionLang", () => {
     expect(detectQuestionLang("eppadi venum kaise", "en")).toBe("ta");
   });
 
-  it("keeps explicit non-English STT languages when provided", () => {
+  it("follows script > Tanglish/Hinglish markers > Sarvam language > app language", () => {
     expect(detectQuestionLang("order payment", "en", "ta")).toBe("ta");
     expect(detectQuestionLang("order payment", "en", "hi")).toBe("hi");
+    // Tanglish/Hinglish markers beat an inconsistent Sarvam language tag.
+    expect(detectQuestionLang("swiggy-la address maathanum", "en", "hi")).toBe("ta");
+    expect(detectQuestionLang("uber book karna hai", "ta", "en")).toBe("hi");
+    expect(detectQuestionLang("address badalna hai", "en", "ta")).toBe("hi");
+    expect(detectQuestionLang("pannunga kekkaranga irundhu", "en", null)).toBe("ta");
+    // Script beats everything else.
+    expect(detectQuestionLang("இதை மாற்று", "en", "hi")).toBe("ta");
   });
 });

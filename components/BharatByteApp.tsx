@@ -38,7 +38,10 @@ import {
   type TurnProof,
   type TurnTrace,
 } from "@/components/TranscriptPanel";
-import { detectUtteranceLangSource } from "@/lib/questionLang";
+import {
+  detectQuestionLang,
+  detectUtteranceLangSource,
+} from "@/lib/questionLang";
 import { detectCommand } from "@/lib/commands";
 import { isVoiceCallIntent, matchContactForSpeech } from "@/lib/contactMatch";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
@@ -693,7 +696,8 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
 
     const timer = setTimeout(() => {
       lastNudgedStepRef.current = stepKey;
-      const nudgeText = SILENCE_NUDGE[engineState.lang];
+      const guideLang = engineState.guideLang ?? engineState.lang;
+      const nudgeText = SILENCE_NUDGE[guideLang];
       setEntries((prev) => [
         ...prev,
         {
@@ -701,11 +705,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           speaker: "assistant",
           text: nudgeText,
           englishSubtitle:
-            engineState.lang !== "en" ? SILENCE_NUDGE.en : null,
-          lang: engineState.lang,
+            guideLang !== "en" ? SILENCE_NUDGE.en : null,
+          lang: guideLang,
         },
       ]);
-      void speakWithVoiceCheck(nudgeText, engineState.lang);
+      void speakWithVoiceCheck(nudgeText, guideLang);
     }, SILENCE_TIMEOUT_MS);
 
     return () => {
@@ -714,6 +718,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   }, [
     engineState.mode,
     engineState.guideId,
+    engineState.guideLang,
     engineState.stepIndex,
     engineState.lang,
     isListening,
@@ -728,7 +733,16 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setMissingVoiceLang(null);
     setLanguageChoicesVisible(false);
     setActivityTick((n) => n + 1);
-    setEngineState((prev) => ({ ...prev, lang }));
+    const curActive = engineState.guideId
+      ? getGuideById(engineState.guideId)
+      : null;
+    const explicitGuideLang =
+      engineState.mode === "idle"
+        ? null
+        : curActive?.source === "family" && curActive.languages?.[0]
+          ? curActive.languages[0]
+          : lang;
+    setEngineState((prev) => ({ ...prev, lang, guideLang: explicitGuideLang }));
 
     setPrefs((prev) => {
       const nextPrefs = { ...prev, lang };
@@ -1026,14 +1040,18 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       confidence >= 0.5 &&
       isWhatCanYouDoUtterance(safeInput)
     ) {
-      const lang = engineState.lang;
+      const replyLang = detectQuestionLang(
+        safeInput,
+        engineStateRef.current.lang,
+        detectedLang
+      );
       const guides = getAllGuides();
       const capText = formatCapabilitiesReply(
-        lang,
-        guides.map((g) => g.title[lang] || g.title.en)
+        replyLang,
+        guides.map((g) => g.title[replyLang] || g.title.en)
       );
       const capEn =
-        lang !== "en"
+        replyLang !== "en"
           ? formatCapabilitiesReply(
               "en",
               guides.map((g) => g.title.en)
@@ -1043,6 +1061,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setEngineState((prev) => ({
         ...prev,
         mode: "idle",
+        guideLang: null,
         guideId: null,
         stepIndex: 0,
         mismatchCount: 0,
@@ -1063,18 +1082,18 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           speaker: "user",
           text: safeInput,
           englishSubtitle: EXAMPLE_USER_SUBTITLES[safeInput] ?? null,
-          lang,
+          lang: replyLang,
         },
         {
           id: nextEntryId(),
           speaker: "assistant",
           text: capText,
           englishSubtitle: capEn,
-          lang,
+          lang: replyLang,
           proof,
         },
       ]);
-      await speakWithVoiceCheck(capText, lang);
+      await speakWithVoiceCheck(capText, replyLang);
       return;
     }
 
@@ -1084,13 +1103,18 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       (engineState.mode === "idle" || engineState.mode === "done") &&
       isOutOfScopeUtterance(safeInput)
     ) {
-      const lang = engineState.lang;
-      const replyText = MESSAGES.scopeReply[lang];
-      const replyEn = lang !== "en" ? MESSAGES.scopeReply.en : null;
+      const replyLang = detectQuestionLang(
+        safeInput,
+        engineStateRef.current.lang,
+        detectedLang
+      );
+      const replyText = MESSAGES.scopeReply[replyLang];
+      const replyEn = replyLang !== "en" ? MESSAGES.scopeReply.en : null;
       const proof = makeProof("rule");
       setEngineState((prev) => ({
         ...prev,
         mode: "idle",
+        guideLang: null,
         guideId: null,
         stepIndex: 0,
         mismatchCount: 0,
@@ -1111,18 +1135,18 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           speaker: "user",
           text: safeInput,
           englishSubtitle: EXAMPLE_USER_SUBTITLES[safeInput] ?? null,
-          lang,
+          lang: replyLang,
         },
         {
           id: nextEntryId(),
           speaker: "assistant",
           text: replyText,
           englishSubtitle: replyEn,
-          lang,
+          lang: replyLang,
           proof,
         },
       ]);
-      await speakWithVoiceCheck(replyText, lang);
+      await speakWithVoiceCheck(replyText, replyLang);
       return;
     }
 
@@ -1131,19 +1155,24 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       confidence >= 0.5 &&
       isVoiceCallIntent(safeInput)
     ) {
+      const replyLang = detectQuestionLang(
+        safeInput,
+        engineStateRef.current.lang,
+        detectedLang
+      );
       setPendingCallTarget(null);
       if (!paired) {
         setMyFamilyOpen(true);
         await speakWithVoiceCheck(
-          MESSAGES.connectHelpUnpaired[engineState.lang],
-          engineState.lang
+          MESSAGES.connectHelpUnpaired[replyLang],
+          replyLang
         );
         return;
       }
       const matchedContact = matchContactForSpeech(safeInput, familyContacts);
       if (matchedContact) {
         const prompt = formatCallConfirmTitle(
-          engineState.lang,
+          replyLang,
           matchedContact.name,
           matchedContact.relation
         );
@@ -1154,13 +1183,13 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
         setWelcomeBackVisible(false);
         setDisplayText(prompt);
         setDisplayEnglishText(null);
-        await speakWithVoiceCheck(prompt, engineState.lang);
+        await speakWithVoiceCheck(prompt, replyLang);
         return;
       }
       setMyFamilyOpen(true);
       await speakWithVoiceCheck(
-        MESSAGES.callUnknownContactPrompt[engineState.lang],
-        engineState.lang
+        MESSAGES.callUnknownContactPrompt[replyLang],
+        replyLang
       );
       return;
     }
@@ -1431,7 +1460,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     const speakLang =
       active?.source === "family" && active.languages?.[0]
         ? active.languages[0]
-        : cur.lang;
+        : cur.guideLang ?? cur.lang;
     const textToSpeak = step ? step.instruction_text[speakLang] : displayText;
     const ep = voiceGuidanceEpochRef.current;
     void speakStepAndListenIfGuided(textToSpeak, speakLang, ep);
@@ -1675,10 +1704,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     const guideLang =
       active.source === "family" && active.languages?.[0]
         ? active.languages[0]
-        : engineState.lang;
+        : engineState.guideLang ?? engineState.lang;
     setEngineState((prev) => ({
       ...prev,
-      lang: guideLang,
+      guideLang,
       mode: "guiding",
       mismatchCount: 0,
     }));
@@ -1710,7 +1739,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setScamFlagged(false);
     setEngineState((prev) => ({
       ...prev,
-      lang: guideLang,
+      guideLang,
       mode: "guiding",
       guideId: selected.guide_id,
       stepIndex: 0,
@@ -1807,19 +1836,20 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const activeAppName = activeGuide
     ? (activeGuide.app_name ?? APP_DISPLAY_NAMES[activeGuide.app_id] ?? activeGuide.app_id)
     : "Phone";
+  const activeLang = engineState.guideLang ?? engineState.lang;
   const activeHandoffStepName =
     isFamilyGuide && activeGuide
-      ? activeGuide.title[engineState.lang]
+      ? activeGuide.title[activeLang]
       : currentStep
-        ? SCREEN_NAMES[currentStep.screen][engineState.lang]
-        : SCREEN_NAMES[uiScreen][engineState.lang];
+        ? SCREEN_NAMES[currentStep.screen][activeLang]
+        : SCREEN_NAMES[uiScreen][activeLang];
   const useGenericCompletion =
     Boolean(activeGuide) && (isFamilyGuide || !isPractice);
   const familyCompletionMessage =
     useGenericCompletion && activeGuide
       ? formatGenericCompletion(
-          engineState.lang,
-          activeGuide.title[engineState.lang],
+          activeLang,
+          activeGuide.title[activeLang],
           activeAppName
         )
       : undefined;
@@ -2022,7 +2052,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                           key="bottom-sheet"
                           isOpen={sheetOpen && engineState.mode !== "done"}
                           mode={engineState.mode}
-                          lang={engineState.lang}
+                          lang={activeLang}
                           stepIndex={engineState.stepIndex}
                           totalSteps={activeGuide ? activeGuide.steps.length : 0}
                           instructionText={sheetInstructionText}
@@ -2097,7 +2127,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                         {engineState.mode === "safety" && (
                           <SafetyCard
                             key="safety-card"
-                            lang={engineState.lang}
+                            lang={activeLang}
                             reason={safetyReason}
                             paired={paired}
                             guideId={engineState.guideId}
@@ -2110,7 +2140,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                         {engineState.mode === "handoff" && (
                           <FamilyHandoff
                             key="family-handoff"
-                            lang={engineState.lang}
+                            lang={activeLang}
                             appName={activeAppName}
                             stepName={activeHandoffStepName}
                             situation={scamFlagged ? "scam" : "stuck"}
@@ -2129,7 +2159,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                         {engineState.mode === "done" && (
                           <SuccessCard
                             key="success-card"
-                            lang={engineState.lang}
+                            lang={activeLang}
                             stepCount={activeGuide?.steps.length}
                             startPhrase={activeGuide?.start_phrases?.[0] ?? null}
                             message={familyCompletionMessage}
@@ -2255,7 +2285,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                 onReset={handleRestart}
               >
                 <ElderHome
-                  lang={engineState.lang}
+                  lang={activeLang}
                   mode={engineState.mode}
                   stepIndex={engineState.stepIndex}
                   totalSteps={activeGuide ? activeGuide.steps.length : 0}

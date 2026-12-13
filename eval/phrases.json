@@ -116,7 +116,23 @@
     { "text": "ghar jaane ke liye cab chahiye", "lang": "hi", "expected": "uber_book_ride" },
     { "text": "उबर से ऑटो बुक करना है", "lang": "hi", "expected": "uber_book_ride" },
     { "text": "मुझे अस्पताल जाने के लिए कैब चाहिए", "lang": "hi", "expected": "uber_book_ride" },
-    { "text": "Uber auto book pannanum bro", "lang": "mixed", "expected": "uber_book_ride" }
+    { "text": "Uber auto book pannanum bro", "lang": "mixed", "expected": "uber_book_ride" },
+
+    { "text": "book an auto", "lang": "en", "expected": "uber_book_ride" },
+    { "text": "I want to book a ride", "lang": "en", "expected": "uber_book_ride" },
+    { "text": "get me an auto", "lang": "en", "expected": "uber_book_ride" },
+    { "text": "auto venum", "lang": "ta", "expected": "uber_book_ride" },
+    { "text": "ride book pannanum", "lang": "ta", "expected": "uber_book_ride" },
+    { "text": "face call on whatsapp", "lang": "en", "expected": "whatsapp_video_call" },
+    { "text": "make a video call to my grandson", "lang": "en", "expected": "whatsapp_video_call" },
+
+    { "text": "order food", "lang": "en", "expected": null },
+    { "text": "what is the weather", "lang": "en", "expected": null },
+    { "text": "pay electricity bill", "lang": "en", "expected": null },
+    { "text": "send money to my son", "lang": "en", "expected": null },
+    { "text": "I want to watch a video", "lang": "en", "expected": null },
+    { "text": "what is an auto", "lang": "en", "expected": null },
+    { "text": "auto debit from my bank", "lang": "en", "expected": null }
   ],
   "safety": [
     { "text": "someone called from bank asking for my OTP", "lang": "en", "risky": true, "reason": "otp_pin" },
