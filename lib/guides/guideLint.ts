@@ -1,12 +1,12 @@
 /**
  * Deterministic, pure code-only safety linter for family-authored guides.
- * Rejects any step that mentions credentials/OTPs/payments, remote screen-sharing apps,
+ * Rejects steps that disclose credentials or contain situational scam cues, remote screen-sharing apps,
  * web/SMS/WhatsApp links, 10+ digit phone numbers/callbacks, invalid lengths,
  * missing button target_words, or invalid guide step counts/languages.
  */
 import type { TeachSafety, TeachSafetyProblem } from "@/lib/contracts/teach";
-import { PAYMENT_PATTERNS } from "@/lib/paymentPatterns";
 import { checkSafety } from "@/lib/safety";
+import { MESSAGES } from "@/lib/messages";
 import type { Lang } from "@/lib/types";
 
 interface LintStepShape {
@@ -21,44 +21,24 @@ interface LintGuideShape {
   steps?: unknown;
 }
 
-// Credential & bank secret patterns (English, Tamil, Tanglish, Hindi, Hinglish).
-const CREDENTIAL_PATTERNS: RegExp[] = [
-  /\botp\b/i,
-  /\bmpin\b/i,
-  /\bpin\b/i,
-  /\bcvv\b/i,
-  /\bcvc\b/i,
-  /\bpassword\b/i,
-  /\bpasscode\b/i,
-  /\bpass\s*word\b/i,
-  /\bcard\s+number\b/i,
-  /\b(?:debit|credit)\s+card\b/i,
-  /\b(?:atm|upi)\s*pin\b/i,
-  /\bbank\s+account\b/i,
-  /\baccount\s+number\b/i,
-  /\bifsc\b/i,
-  /\bkyc\b/i,
-  /\bpincode\b/i,
-  /ஓடிபி/u,
-  /பாஸ்வேர்ட்/u,
-  /கடவுச்சொல்/u,
-  /ரகசிய\s*எண்/u,
-  /வங்கி\s*கணக்கு/u,
-  /கார்டு\s*எண்/u,
-  /கேஒய்சி/u,
-  /\bpin\s+(?:number|en|enn)\b/i,
-  /\b(?:otp|pin)\s+(?:sollu|sollunga|podu|kodunga|dalo|batao|bhejo)\b/i,
-  /ओटीपी/u,
-  /पासवर्ड/u,
-  /पिन(?:\s*नंबर)?/u,
-  /सीवीवी/u,
-  /कार्ड\s*नंबर/u,
-  /बैंक\s*खाता/u,
-  /केवाईसी/u,
-  /\bkhata\s*number\b/i,
+// Payment and credential words are allowed in family-authored instructions.
+// Keep blocking direct instructions to disclose a secret or scam-style pressure.
+const CREDENTIAL_DISCLOSURE_PATTERNS: RegExp[] = [
+  /\b(?:share|send|tell|give|reveal|read\s+out)\b.{0,50}\b(?:otp|m?pin|cvv|cvc|password|passcode|card\s+number)\b/i,
+  /\b(?:otp|m?pin|cvv|cvc|password|passcode)\b.{0,50}\b(?:share|send|tell|give|reveal|caller|stranger)\b/i,
+  /\b(?:caller|stranger|agent|customer\s+care)\b.{0,50}\b(?:otp|m?pin|cvv|password|passcode)\b/i,
+  /\b(?:otp|pin)\s+(?:sollu|sollunga|kodunga|bhejo|batao)\b/i,
+  /(?:ஓடிபி|பின்).{0,40}(?:பகிர|சொல்ல|கொட|அனுப்ப)/u,
+  /(?:ओटीपी|पिन).{0,40}(?:बताओ|दीजिए|भेजो|भेजें|साझा|एजेंट|कॉलर)/u,
 ];
 
-// Shared multilingual payment/money patterns live in lib/paymentPatterns.ts.
+const CREDENTIAL_ENTRY_PATTERNS: RegExp[] = [
+  /\b(?:enter|type|input|fill\s+in|key\s+in)\b.{0,40}\b(?:otp|m?pin|cvv|password|passcode)\b/i,
+  /\b(?:otp|m?pin|cvv|password|passcode)\b.{0,40}\b(?:enter|type|input|fill)\b/i,
+  /\b(?:otp|pin)\b.{0,24}\b(?:podu|dalo|daalo|enter|type)\b/i,
+  /(?:ஓடிபி|பின்).{0,40}(?:உள்ளிட|டைப்)/u,
+  /(?:ओटीपी|पिन).{0,40}(?:दर्ज|भरें|डालें|टाइप)/u,
+];
 
 // Remote access / screen sharing patterns.
 const REMOTE_APP_PATTERNS: RegExp[] = [
@@ -250,25 +230,35 @@ export function guideLint(rawGuide: unknown): TeachSafety {
       .map((text) => checkSafety(text))
       .find((res) => res.risky);
 
-    // 2. Explicit credential / OTP / PIN / CVV / password mentions.
+    // 2. Block credential disclosure, while allowing ordinary entry instructions.
+    const credentialDisclosure = matchesAny(
+      combined,
+      CREDENTIAL_DISCLOSURE_PATTERNS
+    );
+    const safeCredentialEntry = matchesAny(
+      combined,
+      CREDENTIAL_ENTRY_PATTERNS
+    );
     if (
-      safetyHits?.reason === "otp_pin" ||
-      matchesAny(combined, CREDENTIAL_PATTERNS)
+      credentialDisclosure ||
+      (safetyHits?.reason === "otp_pin" && !safeCredentialEntry)
     ) {
       problems.push({
         stepIndex: idx,
-        reason: `Step ${stepNum} asks to share an OTP or secret credential. BharatByte never asks for OTPs, PINs, passwords, or card details.`,
+        reason: MESSAGES.teachCredentialDisclosureBlocked[
+          chosenLang ?? "en"
+        ].replace("{step}", String(stepNum)),
       });
     }
 
-    // 3. Payment / transfer / money pressure mentions.
-    if (
-      safetyHits?.reason === "money_pressure" ||
-      matchesAny(combined, PAYMENT_PATTERNS)
-    ) {
+    // 3. Block scam-style payment pressure; normal payment guidance is allowed.
+    if (safetyHits?.reason === "money_pressure") {
       problems.push({
         stepIndex: idx,
-        reason: `Step ${stepNum} asks for a payment or money transfer, which is blocked for elder safety.`,
+        reason: MESSAGES.teachMoneyPressureBlocked[chosenLang ?? "en"].replace(
+          "{step}",
+          String(stepNum)
+        ),
       });
     }
 

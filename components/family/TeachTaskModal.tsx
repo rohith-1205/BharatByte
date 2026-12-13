@@ -32,12 +32,12 @@ import {
   type FamilyGuideItem,
 } from "@/lib/familyClient";
 import { listenOnce, speak } from "@/lib/speech";
+import { MESSAGES } from "@/lib/messages";
 import type { Lang } from "@/lib/types";
 
 interface StepDraftRow {
   text: string;
   targetWords: string[];
-  targetDraft: string;
 }
 
 interface TeachTaskModalProps {
@@ -61,12 +61,11 @@ function initialStepRows(
   lang: Lang
 ): StepDraftRow[] {
   if (!editingGuide?.currentGuide?.steps?.length) {
-    return [{ text: "", targetWords: [], targetDraft: "" }];
+    return [{ text: "", targetWords: [] }];
   }
   return editingGuide.currentGuide.steps.map((step) => ({
     text: step.instruction_text[lang] ?? "",
     targetWords: [...(step.target_words ?? [])],
-    targetDraft: "",
   }));
 }
 
@@ -144,7 +143,7 @@ export function TeachTaskModal({
     if (stepRows.length >= 8) return;
     setStepRows((prev) => [
       ...prev,
-      { text: "", targetWords: [], targetDraft: "" },
+      { text: "", targetWords: [] },
     ]);
     markDirty();
   }
@@ -155,43 +154,8 @@ export function TeachTaskModal({
     markDirty();
   }
 
-  function handleAddTargetWord(idx: number) {
-    setStepRows((prev) =>
-      prev.map((row, i) => {
-        if (i !== idx) return row;
-        const word = row.targetDraft.trim();
-        if (!word) return row;
-        if (
-          row.targetWords.some((w) => w.toLowerCase() === word.toLowerCase())
-        ) {
-          return { ...row, targetDraft: "" };
-        }
-        return {
-          ...row,
-          targetWords: [...row.targetWords, word],
-          targetDraft: "",
-        };
-      })
-    );
-    markDirty();
-  }
-
-  function handleRemoveTargetWord(stepIdx: number, wordIdx: number) {
-    setStepRows((prev) =>
-      prev.map((row, i) =>
-        i === stepIdx
-          ? {
-              ...row,
-              targetWords: row.targetWords.filter((_, wI) => wI !== wordIdx),
-            }
-          : row
-      )
-    );
-    markDirty();
-  }
-
-  async function handleDictateInto(target: "all" | number) {
-    const slot = target === "all" ? "all" : `step_${target}`;
+  async function handleDictateInto(target: "all" | "app" | "task" | number) {
+    const slot = typeof target === "number" ? `step_${target}` : target;
     setListeningSlot(slot);
     setFormError(null);
     const res = await listenOnce(lang);
@@ -200,7 +164,13 @@ export function TeachTaskModal({
     const transcript = res.text.trim();
     if (!transcript) return;
 
-    if (target === "all") {
+    if (target === "app") {
+      setAppName(transcript);
+      markDirty();
+    } else if (target === "task") {
+      setTaskTitle(transcript);
+      markDirty();
+    } else if (target === "all") {
       setDictatedBlock((prev) =>
         prev.trim() ? `${prev.trim()}\n${transcript}` : transcript
       );
@@ -250,19 +220,11 @@ export function TeachTaskModal({
     }
 
     const serverDraft = res.data.draft;
-    // Sync step rows from server response while preserving user-edited target_words when in "steps" mode.
-    const nextRows: StepDraftRow[] = serverDraft.steps.map((s, idx) => {
-      const existingTargets = mode === "steps" ? stepRows[idx]?.targetWords : [];
-      const mergedTargets =
-        existingTargets && existingTargets.length > 0
-          ? existingTargets
-          : [...(s.target_words ?? [])];
-      return {
-        text: s.instruction_text[lang] ?? "",
-        targetWords: mergedTargets,
-        targetDraft: "",
-      };
-    });
+    // Rebuild target labels from the current step text after every compile.
+    const nextRows: StepDraftRow[] = serverDraft.steps.map((s) => ({
+      text: s.instruction_text[lang] ?? "",
+      targetWords: [...(s.target_words ?? [])],
+    }));
 
     const syncedDraft: GuideV2 = {
       ...serverDraft,
@@ -314,7 +276,6 @@ export function TeachTaskModal({
       draft.steps.map((step) => ({
         text: step.instruction_text[lang] ?? "",
         targetWords: [...(step.target_words ?? [])],
-        targetDraft: "",
       }))
     );
     setCompiledDraft(draft);
@@ -458,17 +419,28 @@ export function TeachTaskModal({
                   >
                     App name
                   </label>
-                  <input
-                    id="teach-app"
-                    type="text"
-                    value={appName}
-                    onChange={(e) => {
-                      setAppName(e.target.value);
-                      markDirty();
-                    }}
-                    placeholder="e.g. YouTube"
-                    className="mt-2 min-h-[56px] w-full rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
-                  />
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      id="teach-app"
+                      type="text"
+                      value={appName}
+                      onChange={(e) => {
+                        setAppName(e.target.value);
+                        markDirty();
+                      }}
+                      placeholder="e.g. YouTube"
+                      className="min-h-[56px] min-w-0 flex-1 rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleDictateInto("app")}
+                      aria-label={MESSAGES.teachSpeakAppName[lang]}
+                      className="inline-flex min-h-[56px] shrink-0 items-center gap-2 rounded-control bg-primary px-3 text-[18px] font-bold text-white"
+                    >
+                      <Mic className="h-5 w-5" aria-hidden="true" />
+                      <span>{MESSAGES.teachSpeakAppName[lang]}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div>
@@ -478,17 +450,28 @@ export function TeachTaskModal({
                   >
                     Task title
                   </label>
-                  <input
-                    id="teach-task"
-                    type="text"
-                    value={taskTitle}
-                    onChange={(e) => {
-                      setTaskTitle(e.target.value);
-                      markDirty();
-                    }}
-                    placeholder="e.g. Search for a song"
-                    className="mt-2 min-h-[56px] w-full rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
-                  />
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      id="teach-task"
+                      type="text"
+                      value={taskTitle}
+                      onChange={(e) => {
+                        setTaskTitle(e.target.value);
+                        markDirty();
+                      }}
+                      placeholder="e.g. Search for a song"
+                      className="min-h-[56px] min-w-0 flex-1 rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleDictateInto("task")}
+                      aria-label={MESSAGES.teachSpeakTask[lang]}
+                      className="inline-flex min-h-[56px] shrink-0 items-center gap-2 rounded-control bg-primary px-3 text-[18px] font-bold text-white"
+                    >
+                      <Mic className="h-5 w-5" aria-hidden="true" />
+                      <span>{MESSAGES.teachSpeakTask[lang]}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -688,7 +671,7 @@ export function TeachTaskModal({
                         </button>
                       </div>
 
-                      {/* Button words on the screen (editable chips) */}
+                      {/* Button labels are inferred from the spoken step. */}
                       <div className="space-y-2">
                         <p className="text-[16px] font-bold text-muted">
                           Button words on the screen
@@ -697,47 +680,11 @@ export function TeachTaskModal({
                           {row.targetWords.map((word, wIdx) => (
                             <span
                               key={`${word}-${wIdx}`}
-                              className="inline-flex items-center gap-2 rounded-full border border-success/40 bg-surface px-3 py-1 text-[16px] font-bold text-success-ink"
+                              className="inline-flex items-center rounded-full border border-success/40 bg-surface px-3 py-1 text-[16px] font-bold text-success-ink"
                             >
                               <span>{word}</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleRemoveTargetWord(idx, wIdx)
-                                }
-                                aria-label={`Remove button word ${word}`}
-                                className="rounded-full p-0.5 hover:bg-success/15"
-                              >
-                                <X className="h-4 w-4" aria-hidden="true" />
-                              </button>
                             </span>
                           ))}
-
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="text"
-                              aria-label={`Add button word for step ${idx + 1}`}
-                              value={row.targetDraft}
-                              onChange={(e) =>
-                                setStepRows((prev) =>
-                                  prev.map((r, i) =>
-                                    i === idx
-                                      ? { ...r, targetDraft: e.target.value }
-                                      : r
-                                  )
-                                )
-                              }
-                              placeholder="Add button word"
-                              className="min-h-[44px] w-40 rounded-control border border-primary/25 bg-surface px-3 text-[16px]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleAddTargetWord(idx)}
-                              className="min-h-[44px] rounded-control bg-success/20 px-3 text-[16px] font-bold text-success-ink"
-                            >
-                              Add
-                            </button>
-                          </div>
                         </div>
                       </div>
 

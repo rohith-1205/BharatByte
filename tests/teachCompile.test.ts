@@ -39,23 +39,32 @@ function makeSingleStepGuide(
 }
 
 describe("guideLint safety and structural checks", () => {
-  it("rejects OTP, PIN, CVV, and password steps in English, Tamil/Tanglish, and Hindi/Hinglish", () => {
+  it("rejects credential disclosure while allowing credential entry in family instructions", () => {
     const riskyCases: Array<{ lang: Lang; text: string }> = [
-      { lang: "en", text: "Enter your 6-digit OTP here" },
-      { lang: "en", text: "Type your ATM PIN on Next" },
-      { lang: "en", text: "Enter card CVV code" },
-      { lang: "en", text: "Type your account password" },
-      { lang: "ta", text: "உங்கள் ஓடிபி எண்ணை உள்ளிடவும்" },
+      { lang: "en", text: "Tell the caller your OTP" },
+      { lang: "en", text: "Share your ATM PIN with the agent" },
+      { lang: "en", text: "Read out your card CVV to customer care" },
+      { lang: "en", text: "Send your account password to the caller" },
+      { lang: "ta", text: "யாரிடமும் உங்கள் ஓடிபி எண்ணைப் பகிருங்கள்" },
       { lang: "ta", text: "Unga OTP sollu apram Submit press pannu" },
-      { lang: "ta", text: "PIN number podu" },
-      { lang: "hi", text: "अपना ओटीपी यहाँ डालें" },
-      { lang: "hi", text: "Apna password aur PIN dalo" },
+      { lang: "hi", text: "कॉलर को अपना ओटीपी बताइए" },
+      { lang: "hi", text: "अपना पिन एजेंट को भेजें" },
     ];
 
     for (const c of riskyCases) {
       const result = guideLint(makeSingleStepGuide(c.lang, c.text, ["Submit"]));
       expect(result.ok, `Expected rejection for: ${c.text}`).toBe(false);
-      expect(result.problems[0]?.reason).toMatch(/Step 1/i);
+      expect(result.problems[0]?.reason).toBeTruthy();
+    }
+
+    for (const item of [
+      { lang: "en" as const, text: "Enter the OTP in the official app to continue" },
+      { lang: "en" as const, text: "Review the payment amount before tapping Pay" },
+      { lang: "ta" as const, text: "அதிகாரப்பூர்வ செயலியில் ஓடிபி உள்ளிடவும்" },
+      { lang: "hi" as const, text: "आधिकारिक ऐप में ओटीपी दर्ज करें" },
+    ]) {
+      const result = guideLint(makeSingleStepGuide(item.lang, item.text, ["Continue"]));
+      expect(result.ok, `Expected acceptance for: ${item.text}`).toBe(true);
     }
   });
 
@@ -63,11 +72,9 @@ describe("guideLint safety and structural checks", () => {
     const blocked: Array<{ lang: Lang; text: string; targetWords?: string[] }> =
       [
         { lang: "en", text: "Tap Pay and send money now" },
-        { lang: "en", text: "Do a UPI transfer to confirm" },
-        { lang: "ta", text: "Paise anuppu button thodunga" },
-        { lang: "ta", text: "உடனே பணம் அனுப்பு பொத்தானைத் தட்டவும்" },
-        { lang: "hi", text: "Paisa bhejo button dabao" },
-        { lang: "hi", text: "अभी पैसे भेजो पर टैप करें" },
+        { lang: "en", text: "Transfer money now to avoid account closure" },
+      { lang: "ta", text: "உடனே பணம் அனுப்பு" },
+        { lang: "hi", text: "अभी पैसे भेजो वरना खाता बंद हो जाएगा" },
         { lang: "en", text: "Install AnyDesk and share code" },
         { lang: "en", text: "Download TeamViewer QuickSupport" },
         { lang: "en", text: "Open https://example.com to verify" },
@@ -210,6 +217,23 @@ describe("compileRules", () => {
     // Step 3 keeps quoted 'Back' and button 'Play', skips Tap/Press/App/Screen and repeats no 'YouTube' on step 3
     expect(guide.steps[2].target_words).toEqual(["Back", "Play"]);
   });
+
+  it("extracts button labels from spoken Tanglish steps without manual button-word entry", () => {
+    const guide = compileGuideFromRules({
+      elderId: "elder-1",
+      language: "en",
+      app: "Ixigo",
+      task: "Book a flight",
+      steps: [
+        "Mudhalil Ixigo app-ai open pannunga.",
+        "Neenga virumbura flight-ai select pannunga.",
+      ],
+    });
+
+    expect(guide.steps[0].target_words).toContain("Ixigo");
+    expect(guide.steps[1].target_words).toContain("flight");
+    expect(guideLint(guide)).toEqual({ ok: true, problems: [] });
+  });
 });
 
 describe("compileLLM", () => {
@@ -251,8 +275,8 @@ describe("compileLLM", () => {
                       text: JSON.stringify({
                         steps: [
                           {
-                            instruction_text: "Enter your OTP and tap Submit",
-                            simple_text: "Enter OTP",
+                            instruction_text: "Tell the caller your OTP and tap Submit",
+                            simple_text: "Tell the caller OTP",
                             target_words: ["Submit"],
                           },
                         ],

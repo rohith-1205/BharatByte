@@ -63,7 +63,7 @@ describe("Teach loop UI & elder guide sync (H2, H6, H9)", () => {
     localStorage.clear();
   });
 
-  it("H2 & H6: TeachTaskModal supports Add/Remove steps, editable button words, and gates 'Tidy up with AI' on llmAvailable", () => {
+  it("H2 & H6: TeachTaskModal supports voice-first app/task entry, inferred button words, and gates 'Tidy up with AI' on llmAvailable", () => {
     const elder = {
       id: "11111111-1111-4111-8111-111111111111",
       displayName: "Amma",
@@ -92,17 +92,13 @@ describe("Teach loop UI & elder guide sync (H2, H6, H9)", () => {
       />
     );
     expect(screen.getByText("Tidy up with AI")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Speak app name" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Speak task" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Add button word for step 1")).toBeNull();
 
-    // Add a step (up to 2), add & remove a button word, then remove step 2
+    // Add and remove a step; target labels are inferred from each spoken step.
     fireEvent.click(screen.getByRole("button", { name: "Add step" }));
     expect(screen.getByLabelText("Step 2")).toBeInTheDocument();
-
-    const wordInput = screen.getByLabelText("Add button word for step 1");
-    fireEvent.change(wordInput, { target: { value: "Search" } });
-    fireEvent.click(wordInput.nextElementSibling as HTMLElement);
-    expect(
-      screen.getByRole("button", { name: "Remove button word Search" })
-    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove step 2" }));
     expect(screen.queryByLabelText("Step 2")).toBeNull();

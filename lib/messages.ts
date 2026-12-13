@@ -6,6 +6,26 @@ import type { Lang, LocalText, ScreenName } from "@/lib/types";
 import type { SafetyReason } from "@/lib/safety";
 
 export const MESSAGES = {
+  teachSpeakAppName: {
+    en: "Speak app name",
+    ta: "செயலி பெயரைச் சொல்லுங்கள்",
+    hi: "ऐप का नाम बोलें",
+  },
+  teachSpeakTask: {
+    en: "Speak task",
+    ta: "செய்ய வேண்டியதைச் சொல்லுங்கள்",
+    hi: "काम बोलें",
+  },
+  teachCredentialDisclosureBlocked: {
+    en: "Step {step} asks someone to share an OTP or secret. Never share OTPs, PINs, passwords, or card details.",
+    ta: "படி {step}: OTP அல்லது ரகசிய விவரத்தை யாரிடமாவது பகிரச் சொல்கிறது. OTP, PIN, கடவுச்சொல் அல்லது கார்டு விவரங்களைப் பகிராதீர்கள்.",
+    hi: "चरण {step}: किसी से OTP या गोपनीय जानकारी साझा करने को कहता है। OTP, PIN, पासवर्ड या कार्ड की जानकारी साझा न करें।",
+  },
+  teachMoneyPressureBlocked: {
+    en: "Step {step} includes urgent or threatening pressure to send money. Remove that instruction.",
+    ta: "படி {step}: அவசரமாக அல்லது மிரட்டி பணம் அனுப்பச் சொல்கிறது. அந்த அறிவுறுத்தலை நீக்குங்கள்.",
+    hi: "चरण {step}: तुरंत या धमकी देकर पैसे भेजने का दबाव है। यह निर्देश हटाएँ।",
+  },
   retryLowConfidence: {
     en: "Sorry, I didn't catch that. Please say it again, a little closer to the phone.",
     ta: "மன்னிக்கவும், எனக்குச் சரியாகக் கேட்கவில்லை. போனுக்கு அருகில் நின்று மீண்டும் சொல்லுங்கள்.",

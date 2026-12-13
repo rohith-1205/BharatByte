@@ -1,6 +1,6 @@
 /**
  * Pure deterministic rule compiler for "Teach it once" family guides.
- * Splits dictated steps, redacts 4-8 digit numbers, extracts button target_words,
+ * Splits dictated steps, redacts 4-8 digit numbers, infers button target_words,
  * and constructs a Guide v2 draft with zero API keys or LLM calls.
  */
 import crypto from "node:crypto";
@@ -106,6 +106,9 @@ const NON_TARGET_WORDS = new Set([
   "batao",
   "dalo",
   "phir",
+  "mudhalil",
+  "neenga",
+  "virumbura",
 ]);
 
 /**
@@ -141,7 +144,7 @@ export function splitSteps(text: string): string[] {
 /**
  * Extracts likely on-screen button labels from a redacted step:
  * 1) quoted phrases ('Add address', "Back") are always kept, and
- * 2) capitalized Latin UI tokens (stripping Tanglish/Hinglish suffixes like Search-a -> Search),
+ * 2) capitalized Latin UI tokens and labels before actions (stripping Tanglish/Hinglish suffixes),
  *    ignoring action verbs/fillers and restricting appName suggestions to step 1 only.
  */
 export function extractTargetWords(
@@ -177,7 +180,16 @@ export function extractTargetWords(
     addTarget(phrase);
   }
 
-  // 2. Capitalized Latin tokens outside "[REDACTED]" (strip Tanglish/Hinglish suffixes).
+  // 2. In Tanglish/Hinglish, the screen label often comes before the action:
+  // "flight-ai select pannunga". Keep that label without requiring a separate field.
+  const labelBeforeAction =
+    /\b([\p{L}\p{N}]{2,30})(?:-(?:a|ai|ku|la|oda|ka|ke|ki|ko|par|pe|se|me|nu))?\s+(?:tap|press|click|touch|select|choose|open)\b/giu;
+  for (const match of redactedStep.matchAll(labelBeforeAction)) {
+    const label = match[1] ?? "";
+    if (!NON_TARGET_WORDS.has(label.toLowerCase())) addTarget(label);
+  }
+
+  // 3. Capitalized Latin tokens outside "[REDACTED]" (strip Tanglish/Hinglish suffixes).
   const withoutRedacted = redactedStep.replace(/\[REDACTED\]/g, " ");
   const rawTokens = withoutRedacted.split(/\s+/);
   for (const rawToken of rawTokens) {
