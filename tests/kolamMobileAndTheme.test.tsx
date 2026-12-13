@@ -1,6 +1,6 @@
 /**
- * Verifies the "Kolam and marigold" design tokens, centralized motion timings,
- * marigold accent discipline, and elder UI rendering under larger text (200% scale)
+ * Verifies the Midnight Ember design tokens, centralized motion timings,
+ * amber accent discipline, and elder UI rendering under larger text (200% scale)
  * across English, Tamil, and Hindi without truncation.
  */
 import fs from "node:fs";
@@ -20,20 +20,19 @@ import { MOTION_TIMINGS } from "@/lib/motion";
 
 const ROOT = process.cwd();
 
-describe("Kolam and marigold design system & mobile UX", () => {
-  it("defines exact Kolam & marigold tokens, text scaling, and reduced-motion rules in globals.css", () => {
+describe("Midnight Ember design system & mobile UX", () => {
+  it("defines Midnight Ember tokens, text scaling, and reduced-motion rules in globals.css", () => {
     const css = fs.readFileSync(path.join(ROOT, "app", "globals.css"), "utf8");
 
-    expect(css).toContain("#FBF3E3");
-    expect(css).toContain("#FFFDF8");
-    expect(css).toContain("#EADCC2");
-    expect(css).toContain("#1B1D2E");
-    expect(css).toContain("#5C5A6E");
-    expect(css).toContain("#1C2260");
-    expect(css).toContain("#F2A12E");
-    expect(css).toContain("#0D7A6C");
-    expect(css).toContain("#C77A00");
-    expect(css).toContain("#B3261E");
+    expect(css).toContain("#090D19");
+    expect(css).toContain("#111A2E");
+    expect(css).toContain("#172238");
+    expect(css).toContain("#293A55");
+    expect(css).toContain("#E99442");
+    expect(css).toContain("#C76A37");
+    expect(css).toContain("#397BFA");
+    expect(css).toContain("#FFF7EA");
+    expect(css).toContain("#B84636");
     expect(css).toContain("var(--text-scale)");
     expect(css).toContain("overflow-wrap: break-word");
     expect(css).toContain("touch-action: manipulation");

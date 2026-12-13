@@ -1,47 +1,43 @@
 @import "tailwindcss";
 
 /*
- * BharatByte design tokens ("Kolam & marigold", Tailwind CSS v4 @theme).
- * Kolam cream page (#FBF3E3), warm paper cards (#FFFDF8), deep indigo ink (#1C2260),
- * marigold (#F2A12E, reserved for mic + tap-target ring), peacock (#0D7A6C, family),
- * turmeric (#C77A00, caution/payment), kumkum (#B3261E, scam safety only).
+ * BharatByte design tokens (Midnight Ember, Tailwind CSS v4 @theme).
+ * Midnight and navy surfaces with warm-white text, amber highlights, and electric-blue actions.
  * Also: Fraunces / Noto Serif display font, 1.25x "Larger text" scale, focus ring, reduced motion.
  */
 @theme {
   /* Neutrals */
-  --color-page: #FBF3E3;
-  --color-surface: #FFFDF8;
-  --color-line: #EADCC2;
-  --color-ink: #1B1D2E;
-  --color-muted: #5C5A6E;
+  --color-page: #090D19;
+  --color-surface: #172238;
+  --color-line: #293A55;
+  --color-ink: #FFF7EA;
+  --color-muted: #C3CADA;
 
   /* Brand */
-  --color-primary: #1C2260;
-  --color-primary-hover: #151A4D;
-  --color-primary-soft: #ECEBF6;
-  --color-primary-deep: #141A4C;
-  --color-accent: #F2A12E;
-  --color-accent-hover: #E08E17;
-  --color-accent-ink: #8A5300;
-  /* marigold ink for borders/accents where AA applies */
+  --color-primary: #397BFA;
+  --color-primary-hover: #2864D0;
+  --color-primary-soft: #293A55;
+  --color-primary-deep: #111A2E;
+  --color-accent: #E99442;
+  --color-accent-hover: #C76A37;
+  --color-accent-ink: #FFD08C;
 
-  /* Status (ink variants keep text at WCAG AA/AAA on warm paper and soft fills) */
-  --color-success: #0D7A6C;
-  --color-success-ink: #0A6156;
-  --color-success-strong: #0D7A6C;
-  /* filled peacock buttons: white text stays AA (5.2:1) */
-  --color-success-soft: #DDF0EB;
-  --color-warning: #C77A00;
-  --color-warning-ink: #6E4300;
-  --color-warning-soft: #FDEBC4;
-  --color-danger: #B3261E;
-  --color-danger-ink: #9C2019;
-  --color-danger-soft: #FBE5E1;
+  /* Status colors keep readable contrast on the dark surfaces and fills. */
+  --color-success: #328D7D;
+  --color-success-ink: #8AE0CF;
+  --color-success-strong: #328D7D;
+  --color-success-soft: #183D3C;
+  --color-warning: #E99442;
+  --color-warning-ink: #FFD08C;
+  --color-warning-soft: #473522;
+  --color-danger: #B84636;
+  --color-danger-ink: #FFB6A8;
+  --color-danger-soft: #3A2026;
 
   /* Shape */
   --radius-card: 20px;
   --radius-control: 16px;
-  --shadow-soft: 0 10px 26px rgba(28, 34, 96, 0.08);
+  --shadow-soft: 0 16px 42px rgba(0, 0, 0, 0.28);
 
   /* Motion: one curve, two durations */
   --ease-calm: cubic-bezier(0.2, 0, 0, 1);
@@ -103,6 +99,21 @@ body {
 .type-section {
   overflow-wrap: break-word;
   word-break: normal;
+}
+
+/* Amber is the readable text accent; primary action fills remain electric blue. */
+.text-primary { color: #F0AD68; }
+.bg-primary.text-primary { color: #FFF7EA; }
+
+.bb-band {
+  background-color: #111A2E;
+  color: #FFF7EA;
+}
+
+.bb-card {
+  background: linear-gradient(155deg, #172238, #111A2E);
+  border-color: rgba(255, 247, 234, 0.12);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.26), inset 0 1px rgba(255, 255, 255, 0.035);
 }
 
 .type-instruction {
@@ -359,13 +370,39 @@ a,
 }
 
 .bb-voice-orbit {
+  position: relative;
+  width: min(240px, 70vw);
+  height: min(240px, 70vw);
   border: 1px solid rgba(233, 148, 66, 0.65);
   background: conic-gradient(from 35deg, rgba(57, 123, 250, 0.8), rgba(233, 148, 66, 0.95), rgba(199, 106, 55, 0.5), rgba(57, 123, 250, 0.8));
   box-shadow: 0 0 24px rgba(233, 148, 66, 0.19), 0 0 46px rgba(57, 123, 250, 0.12);
   transition: box-shadow 240ms ease, transform 240ms ease;
 }
 
+.bb-voice-orbit::before,
+.bb-voice-orbit::after {
+  position: absolute;
+  inset: -12px;
+  border: 1px solid rgba(57, 123, 250, 0.28);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.bb-voice-orbit::after { inset: -24px; border-color: rgba(233, 148, 66, 0.18); }
+
+.bb-voice-control[data-orb-state="listening"] .bb-voice-orbit::before,
+.bb-voice-control[data-orb-state="listening"] .bb-voice-orbit::after {
+  animation: bb-voice-wave 2.2s ease-out infinite;
+}
+
+.bb-voice-control[data-orb-state="listening"] .bb-voice-orbit::after {
+  animation-delay: 0.65s;
+}
+
 .bb-voice-sphere {
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
   overflow: hidden;
   background:
     radial-gradient(circle at 29% 24%, rgba(255, 219, 156, 0.82), transparent 13%),
@@ -516,6 +553,13 @@ a,
 .family-ui textarea,
 .family-ui select {
   color: #fff7ea;
+  background-color: #293a55;
+  border-color: rgba(255, 247, 234, 0.24);
+}
+
+.family-ui input[type="checkbox"],
+.family-ui input[type="radio"] {
+  background-color: initial;
 }
 
 .family-ui input::placeholder,
@@ -579,11 +623,20 @@ a,
   50% { box-shadow: 0 0 30px rgba(57, 123, 250, 0.4), 0 0 46px rgba(233, 148, 66, 0.24); }
 }
 
+@keyframes bb-voice-wave {
+  0% { transform: scale(0.9); opacity: 0.65; }
+  100% { transform: scale(1.13); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bb-voice-control[data-orb-state="listening"] .bb-voice-orbit {
     animation: none;
   }
   .bb-voice-control[data-orb-state="processing"] .bb-voice-orbit {
+    animation: none;
+  }
+  .bb-voice-control[data-orb-state="listening"] .bb-voice-orbit::before,
+  .bb-voice-control[data-orb-state="listening"] .bb-voice-orbit::after {
     animation: none;
   }
 }

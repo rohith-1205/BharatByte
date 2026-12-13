@@ -154,21 +154,28 @@ export function TeachTaskModal({
     markDirty();
   }
 
-  async function handleDictateInto(target: "all" | "app" | "task" | number) {
+  async function handleDictateInto(target: "all" | "app" | number) {
     const slot = typeof target === "number" ? `step_${target}` : target;
     setListeningSlot(slot);
     setFormError(null);
-    const res = await listenOnce(lang);
+    let res;
+    try {
+      res = await listenOnce(lang);
+    } catch {
+      setListeningSlot(null);
+      setFormError(MESSAGES.cannotHearMic[lang]);
+      return;
+    }
     setListeningSlot(null);
 
     const transcript = res.text.trim();
-    if (!transcript) return;
+    if (!transcript) {
+      setFormError(MESSAGES.cannotHearMic[lang]);
+      return;
+    }
 
     if (target === "app") {
       setAppName(transcript);
-      markDirty();
-    } else if (target === "task") {
-      setTaskTitle(transcript);
       markDirty();
     } else if (target === "all") {
       setDictatedBlock((prev) =>
@@ -419,7 +426,7 @@ export function TeachTaskModal({
                   >
                     App name
                   </label>
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2 grid min-w-0 grid-cols-1 gap-2">
                     <input
                       id="teach-app"
                       type="text"
@@ -429,16 +436,17 @@ export function TeachTaskModal({
                         markDirty();
                       }}
                       placeholder="e.g. YouTube"
-                      className="min-h-[56px] min-w-0 flex-1 rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
+                      className="min-h-[56px] w-full min-w-0 rounded-control border border-primary/25 bg-surface px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => void handleDictateInto("app")}
                       aria-label={MESSAGES.teachSpeakAppName[lang]}
-                      className="inline-flex min-h-[56px] shrink-0 items-center gap-2 rounded-control bg-primary px-3 text-[18px] font-bold text-white"
+                      disabled={listeningSlot === "app"}
+                      className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-center text-[18px] font-bold leading-snug text-white disabled:opacity-70"
                     >
                       <Mic className="h-5 w-5" aria-hidden="true" />
-                      <span>{MESSAGES.teachSpeakAppName[lang]}</span>
+                      <span className="min-w-0">{listeningSlot === "app" ? MESSAGES.listeningShort[lang] : MESSAGES.teachSpeakAppName[lang]}</span>
                     </button>
                   </div>
                 </div>
@@ -450,7 +458,7 @@ export function TeachTaskModal({
                   >
                     Task title
                   </label>
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2">
                     <input
                       id="teach-task"
                       type="text"
@@ -460,17 +468,8 @@ export function TeachTaskModal({
                         markDirty();
                       }}
                       placeholder="e.g. Search for a song"
-                      className="min-h-[56px] min-w-0 flex-1 rounded-control border border-primary/25 bg-page/60 px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
+                      className="min-h-[56px] w-full min-w-0 rounded-control border border-primary/25 bg-surface px-4 text-[18px] font-medium focus:border-primary focus:outline-none"
                     />
-                    <button
-                      type="button"
-                      onClick={() => void handleDictateInto("task")}
-                      aria-label={MESSAGES.teachSpeakTask[lang]}
-                      className="inline-flex min-h-[56px] shrink-0 items-center gap-2 rounded-control bg-primary px-3 text-[18px] font-bold text-white"
-                    >
-                      <Mic className="h-5 w-5" aria-hidden="true" />
-                      <span>{MESSAGES.teachSpeakTask[lang]}</span>
-                    </button>
                   </div>
                 </div>
               </div>
@@ -482,7 +481,7 @@ export function TeachTaskModal({
                 >
                   How might {elder.displayName} ask for this? (optional, up to 5)
                 </label>
-                <div className="flex gap-2">
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
                   <input
                     id="teach-phrase-input"
                     type="text"
@@ -490,7 +489,7 @@ export function TeachTaskModal({
                     onChange={(e) => setPhraseDraft(e.target.value)}
                     disabled={phrases.length >= 5}
                     placeholder="e.g. play Tamil song"
-                    className="min-h-[56px] flex-1 rounded-control border border-primary/20 bg-page/60 px-4 text-[18px]"
+                    className="min-h-[56px] w-full min-w-0 rounded-control border border-primary/20 bg-surface px-4 text-[18px]"
                   />
                   <button
                     type="button"
@@ -645,7 +644,7 @@ export function TeachTaskModal({
                         )}
                       </div>
 
-                      <div className="flex gap-2">
+                      <div className="grid min-w-0 grid-cols-1 gap-2 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
                         <input
                           id={`teach-step-${idx}`}
                           type="text"
@@ -654,13 +653,13 @@ export function TeachTaskModal({
                             handleStepTextChange(idx, e.target.value)
                           }
                           placeholder={`Describe step ${idx + 1} in ${LANGUAGE_DISPLAY[lang]}`}
-                          className="min-h-[56px] flex-1 rounded-control border border-primary/20 bg-surface px-4 text-[18px] font-medium"
+                          className="min-h-[56px] w-full min-w-0 rounded-control border border-primary/20 bg-surface px-4 text-[18px] font-medium"
                         />
                         <button
                           type="button"
                           onClick={() => void handleDictateInto(idx)}
                           aria-label={`Speak step ${idx + 1}`}
-                          className={`inline-flex min-h-[56px] items-center gap-2 rounded-control px-4 font-bold ${
+                          className={`inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-control px-4 font-bold min-[480px]:w-auto ${
                             listeningSlot === `step_${idx}`
                               ? "bg-primary text-white"
                               : "bg-primary text-white"

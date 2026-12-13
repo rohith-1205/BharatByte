@@ -5,7 +5,7 @@
  * when the page becomes visible again.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const speechMocks = vi.hoisted(() => ({
   isRecognitionSupported: vi.fn(() => true),
@@ -63,7 +63,7 @@ describe("Teach loop UI & elder guide sync (H2, H6, H9)", () => {
     localStorage.clear();
   });
 
-  it("H2 & H6: TeachTaskModal supports voice-first app/task entry, inferred button words, and gates 'Tidy up with AI' on llmAvailable", () => {
+  it("H2 & H6: TeachTaskModal supports typed and spoken app entry, request-based task title, inferred button words, and gates AI controls", async () => {
     const elder = {
       id: "11111111-1111-4111-8111-111111111111",
       displayName: "Amma",
@@ -87,14 +87,22 @@ describe("Teach loop UI & elder guide sync (H2, H6, H9)", () => {
       <TeachTaskModal
         elder={elder}
         llmAvailable={true}
+        initialTaskTitle="Book a train"
         onClose={vi.fn()}
         onSaved={vi.fn()}
       />
     );
     expect(screen.getByText("Tidy up with AI")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Speak app name" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Speak task" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Speak task" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Task title")).toHaveValue("Book a train");
     expect(screen.queryByLabelText("Add button word for step 1")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("App name"), { target: { value: "YouTube" } });
+    expect(screen.getByLabelText("App name")).toHaveValue("YouTube");
+    speechMocks.listenOnce.mockResolvedValueOnce({ text: "WhatsApp" });
+    fireEvent.click(screen.getByRole("button", { name: "Speak app name" }));
+    await waitFor(() => expect(screen.getByLabelText("App name")).toHaveValue("WhatsApp"));
 
     // Add and remove a step; target labels are inferred from each spoken step.
     fireEvent.click(screen.getByRole("button", { name: "Add step" }));

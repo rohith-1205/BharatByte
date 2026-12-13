@@ -4,7 +4,7 @@
  *    mid-guide commands, safety overrides, "what can you do", out-of-scope, unsupported
  *    Indian scripts, 2-try empty/no-speech fallback, and "Basic voice" badge.
  *  - Shared payment caution ("Proceed" + ₹205 -> amber ring + fixed caution, "Continue"
- *    without currency -> normal saffron ring) and unchanged family guideLint behavior.
+ *    without currency -> normal saffron ring) and family guideLint boundaries.
  *  - Venue Wi-Fi shared-IP rate limiting (bb_device cookie middleware, 20 devices behind 1 IP,
  *    single-device spam block, cookie-clearing blocked, max-5 in-flight busy 429).
  *  - Strict GET-only retries (POST /api/alerts never retried), double-tap guards on Claim,
@@ -425,7 +425,7 @@ describe("Payment caution rules, amber ring, unavailable AI note, and guideLint"
     expect(screen.getByText(MESSAGES.aiUnavailableNote.en)).toBeInTheDocument();
   });
 
-  it("keeps family guideLint payment checks unchanged", () => {
+  it("allows ordinary payment steps while still blocking money pressure", () => {
     const draft: GuideV2 = {
       app_id: "swiggy",
       guide_id: "fam_11111111-1111-4111-8111-111111111111",
@@ -449,8 +449,19 @@ describe("Payment caution rules, amber ring, unavailable AI note, and guideLint"
       ],
     };
     const lint = guideLint(draft);
-    expect(lint.ok).toBe(false);
-    expect(lint.problems.some((p) => /payment|money/i.test(p.reason))).toBe(true);
+    expect(lint.ok).toBe(true);
+
+    const pressuredDraft = {
+      ...draft,
+      steps: draft.steps.map((step) => ({
+        ...step,
+        instruction_text: { en: "Send money right now before your account is blocked." },
+        simple_text: { en: "Send money now or your account will be blocked." },
+      })),
+    };
+    const pressuredLint = guideLint(pressuredDraft);
+    expect(pressuredLint.ok).toBe(false);
+    expect(pressuredLint.problems.some((p) => /money/i.test(p.reason))).toBe(true);
   });
 });
 
