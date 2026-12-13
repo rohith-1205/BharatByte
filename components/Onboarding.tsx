@@ -67,7 +67,7 @@ export function Onboarding({ initialPrefs, onComplete }: OnboardingProps) {
     >
       <form
         onSubmit={handleSubmit}
-        className="max-h-[92dvh] overscroll-contain w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-line bg-page p-6 text-ink shadow-soft"
+        className="bb-welcome-dialog max-h-[92dvh] overscroll-contain w-full max-w-xl space-y-5 overflow-y-auto rounded-card border border-line bg-page p-6 text-ink shadow-soft"
       >
         <div>
           <h2 className="font-display text-[28px] font-bold text-primary">

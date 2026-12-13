@@ -18,7 +18,7 @@ export function HeaderBand({
 }) {
   return (
     <header
-      className={`bb-band bb-kolam-dots relative z-30 bg-primary text-white ${
+      className={`bb-band bb-kolam-dots relative z-40 bg-primary text-white ${
         overlap ? "pb-[36px]" : "pb-3"
       }`}
     >

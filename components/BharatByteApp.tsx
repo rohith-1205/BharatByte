@@ -203,6 +203,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hasOpenedBubble, setHasOpenedBubble] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isProcessingUtterance, setIsProcessingUtterance] = useState(false);
   const [listeningMode, setListeningMode] = useState<"sarvam" | "browser">(
     "browser"
   );
@@ -274,6 +275,10 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       ) => Promise<void>)
     | null
   >(null);
+
+  useEffect(() => {
+    document.documentElement.lang = engineState.lang;
+  }, [engineState.lang]);
   const pendingConfirmRef = useRef(pendingConfirm);
   pendingConfirmRef.current = pendingConfirm;
   const pendingCallTargetRef = useRef(pendingCallTarget);
@@ -1210,13 +1215,19 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     const liveState = engineStateRef.current;
     const prevState = liveState;
     const prevMode = liveState.mode;
-    const rawResult = await handleUtteranceWithAssist(
-      liveState,
-      rawText,
-      confidence,
-      detectedLang,
-      requestLlmInterpretation
-    );
+    setIsProcessingUtterance(true);
+    let rawResult: EngineResult;
+    try {
+      rawResult = await handleUtteranceWithAssist(
+        liveState,
+        rawText,
+        confidence,
+        detectedLang,
+        requestLlmInterpretation
+      );
+    } finally {
+      setIsProcessingUtterance(false);
+    }
     const isUnknownTask = isUnknownTaskReply(
       rawResult.reply.text,
       rawResult.reply.lang
@@ -2295,11 +2306,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             </div>
           </main>
         ) : (
-          <main className="pb-bottom-nav mx-auto w-full max-w-[560px] px-4 pt-4 sm:pt-6">
+          <main className="bb-midnight-home pb-bottom-nav mx-auto min-h-[calc(100dvh-8rem)] w-full max-w-none px-4 pt-5 sm:px-6 sm:pt-8">
             <h1 className="sr-only">BharatByte</h1>
 
             {/* Keep the first home card fully below the header at every scroll position. */}
-            <div className="w-full space-y-6">
+            <div className="bb-home-content mx-auto w-full max-w-[700px] space-y-6">
               {pilotSession && (
                 <PilotStatusBar
                   participantCode={pilotSession.participantCode}
@@ -2322,6 +2333,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   targetWord={currentStep?.target_words?.[0] ?? null}
                   startPhrase={completionStartPhrase}
                   isListening={isListening}
+                  isProcessing={isProcessingUtterance}
                   listeningMode={listeningMode}
                   listenNotice={listenNotice}
                   interimCaption={interimCaption}

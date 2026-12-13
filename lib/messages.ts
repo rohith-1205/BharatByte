@@ -223,6 +223,7 @@ export const MESSAGES = {
     ta: "கேட்கிறேன்... இப்போது பேசுங்கள்",
     hi: "सुन रहा हूँ... अब बोलिए",
   },
+  processingLabel: { en: "Getting your reply ready", ta: "உங்கள் பதிலைத் தயாரிக்கிறேன்", hi: "आपका जवाब तैयार कर रहा हूँ" },
   typeInsteadBtn: {
     en: "Type instead",
     ta: "பதிலாக தட்டச்சு செய்க",

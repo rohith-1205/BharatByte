@@ -70,7 +70,7 @@ export function ElderBottomNav({
   return (
     <nav
       aria-label={MESSAGES.navLandmarkAria[lang]}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(16,24,40,0.06)]"
+      className="bb-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(16,24,40,0.06)]"
     >
       <div className="mx-auto flex max-w-[560px] gap-1 px-2 py-1">
         <Link

@@ -32,7 +32,7 @@ describe("Responsive layout and layering regressions", () => {
 
     const header = screen.getByRole("banner");
     expect(header.className).not.toContain("overflow-hidden");
-    expect(header.className).toContain("z-30");
+    expect(header.className).toContain("z-40");
 
     fireEvent.click(
       screen.getByRole("button", { name: /^மொழியை மாற்று/ })

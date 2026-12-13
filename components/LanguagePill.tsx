@@ -74,7 +74,7 @@ export function LanguagePill({ lang, onSelectLang, className = "" }: LanguagePil
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-52 max-w-[calc(100vw-2rem)] space-y-1 rounded-card border border-line bg-surface p-2 shadow-soft">
+        <div className="bb-language-menu absolute right-0 top-full z-[60] mt-2 w-52 max-w-[calc(100vw-2rem)] space-y-1 rounded-card border border-line bg-surface p-2 shadow-soft">
           {LANGUAGE_OPTIONS.map((option) => {
             const active = option.value === lang;
             return (

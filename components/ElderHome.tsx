@@ -55,6 +55,7 @@ interface ElderHomeProps {
   targetWord?: string | null;
   startPhrase?: string | null;
   isListening: boolean;
+  isProcessing?: boolean;
   listeningMode: "sarvam" | "browser";
   listenNotice: string | null;
   interimCaption: string;
@@ -137,6 +138,7 @@ export function ElderHome({
   targetWord = null,
   startPhrase = null,
   isListening,
+  isProcessing = false,
   listeningMode,
   listenNotice,
   interimCaption,
@@ -234,7 +236,7 @@ export function ElderHome({
   }
 
   return (
-    <div aria-label="Elder home" className="w-full space-y-6">
+    <div aria-label="Elder home" className="bb-elder-home w-full space-y-6">
       {pendingCallTarget && onDismissCallConfirm && (
         <CallConfirmCard
           lang={lang}
@@ -244,7 +246,7 @@ export function ElderHome({
       )}
 
       {/* Hero card sits on the indigo header band: centred 112px marigold disc, static dotted ring, label below */}
-      <Card as="section" className="flex flex-col items-center gap-4 rounded-[24px] p-5 text-center">
+      <Card as="section" className="bb-voice-hero flex flex-col items-center gap-4 rounded-[28px] p-5 text-center sm:p-7">
         {!inGuide && mode === "idle" && (
           <p className="font-display text-[calc(24px*var(--text-scale))] leading-snug text-primary">
             {MESSAGES.elderGreeting[lang]}
@@ -254,29 +256,37 @@ export function ElderHome({
           type="button"
           onClick={onMicTap}
           aria-label={
-            isListening
+            isProcessing
+              ? MESSAGES.processingLabel[lang]
+              : isListening
               ? MESSAGES.listeningTapToStop[lang]
               : MESSAGES.tapToSpeakBtn[lang]
           }
-          className="flex min-h-[64px] w-full flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-line bg-page px-4 py-5 text-center text-ink transition-[colors,transform] duration-100 ease-out hover:border-primary/40 hover:bg-primary-soft/50 active:scale-[0.98] motion-reduce:transform-none"
+          data-orb-state={mode === "done" ? "success" : mode === "safety" ? "error" : isProcessing ? "processing" : isListening ? "listening" : lastHeardText ? "responding" : "ready"}
+          className="bb-voice-control flex min-h-[64px] w-full flex-col items-center justify-center gap-3 rounded-[24px] border px-4 py-5 text-center transition-[colors,transform] duration-100 ease-out active:scale-[0.99] motion-reduce:transform-none"
         >
           <span
             aria-hidden="true"
-            className="flex h-[126px] w-[126px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-primary/45 p-1.5"
+            className="bb-voice-orbit flex h-[152px] w-[152px] shrink-0 items-center justify-center rounded-full border p-2"
           >
-            <span className="flex h-[112px] w-[112px] items-center justify-center rounded-full bg-accent text-ink shadow-soft">
-              <Mic className="h-12 w-12" aria-hidden="true" />
+            <span className="bb-voice-sphere relative flex h-[132px] w-[132px] items-center justify-center rounded-full text-white">
+              <span className="bb-voice-core absolute inset-0 rounded-full" />
+              <Mic className="relative z-10 h-12 w-12" aria-hidden="true" />
             </span>
           </span>
           <span className="flex min-w-0 max-w-full flex-col items-center gap-1">
             <span className="text-[calc(26px*var(--text-scale))] font-bold leading-snug text-ink">
-              {isListening
+              {isProcessing
+                ? MESSAGES.processingLabel[lang]
+                : isListening
                 ? MESSAGES.listeningTapToStop[lang]
                 : MESSAGES.tapToSpeakBtn[lang]}
             </span>
             {lang !== "en" && (
               <span className="text-[calc(15px*var(--text-scale))] font-medium text-muted">
-                {isListening
+                {isProcessing
+                  ? MESSAGES.processingLabel.en
+                  : isListening
                   ? MESSAGES.listeningTapToStop.en
                   : MESSAGES.tapToSpeakBtn.en}
               </span>
@@ -514,7 +524,7 @@ export function ElderHome({
           onRestart={onRestart}
         />
       ) : (
-        <Card as="section" aria-label="Conversation" tone="guide" className="space-y-5 rounded-[24px]">
+        <Card as="section" aria-label="Conversation" tone="guide" className="bb-conversation-card space-y-5 rounded-[24px]">
           <div className="flex flex-wrap items-center gap-3">
             <IconTile icon={inGuide ? ListChecks : MessageCircle} tone="guide" />
             <Badge tone="primary">{progressLabel}</Badge>
