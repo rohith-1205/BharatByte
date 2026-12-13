@@ -2,7 +2,7 @@
  * Deterministic, pure code-only safety linter for family-authored guides.
  * Rejects steps that disclose credentials or contain situational scam cues, remote screen-sharing apps,
  * web/SMS/WhatsApp links, 10+ digit phone numbers/callbacks, invalid lengths,
- * missing button target_words, or invalid guide step counts/languages.
+ * or invalid guide step counts/languages.
  */
 import type { TeachSafety, TeachSafetyProblem } from "@/lib/contracts/teach";
 import { checkSafety } from "@/lib/safety";
@@ -12,6 +12,7 @@ import type { Lang } from "@/lib/types";
 interface LintStepShape {
   instruction_text?: Partial<Record<Lang, string>>;
   simple_text?: Partial<Record<Lang, string>>;
+  target?: unknown;
   target_words?: unknown;
 }
 
@@ -292,16 +293,17 @@ export function guideLint(rawGuide: unknown): TeachSafety {
       });
     }
 
-    // 7. Every safe step must point at at least one on-screen button target_words entry.
+    // 7. A step with a concrete target must identify its on-screen button.
+    // Family steps with target=null can still guide by spoken text alone.
     const targets = Array.isArray(step?.target_words)
       ? step.target_words.filter(
           (w): w is string => typeof w === "string" && w.trim().length > 0
         )
       : [];
-    if (targets.length === 0) {
+    if (step?.target !== null && targets.length === 0) {
       problems.push({
         stepIndex: idx,
-        reason: `Step ${stepNum} has no button words to tap. Add at least one target word from the screen.`,
+        reason: `Step ${stepNum} has a screen target but no button words to match.`,
       });
     }
   });

@@ -1,7 +1,7 @@
 /**
  * Mobile-first full-screen modal for "Teach <name> a task":
  * Step A (basics + start phrases), Step B (dictation split or per-step mics +
- * editable button target_words + safety check), and Step C (TTS step preview + approve).
+ * safety check), and Step C (TTS step preview + approve).
  * Can open with the task title prefilled from an elder's "teach me" alert, and
  * (only when an LLM is configured) offers "Draft steps with AI". An AI draft is
  * clearly labelled, always linted, and never published without the Approve tap.
@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Mic,
   Plus,
+  Square,
   ShieldAlert,
   ShieldCheck,
   PenLine,
@@ -32,6 +33,7 @@ import {
   type FamilyGuideItem,
 } from "@/lib/familyClient";
 import { listenOnce, speak } from "@/lib/speech";
+import { stopAllAudio } from "@/lib/stopAll";
 import { MESSAGES } from "@/lib/messages";
 import type { Lang } from "@/lib/types";
 
@@ -109,6 +111,7 @@ export function TeachTaskModal({
 
   // Recording / TTS / compile / save states
   const [listeningSlot, setListeningSlot] = useState<string | null>(null);
+  const appDictationCancelled = useRef(false);
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
   const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -156,6 +159,7 @@ export function TeachTaskModal({
 
   async function handleDictateInto(target: "all" | "app" | number) {
     const slot = typeof target === "number" ? `step_${target}` : target;
+    if (target === "app") appDictationCancelled.current = false;
     setListeningSlot(slot);
     setFormError(null);
     let res;
@@ -163,10 +167,13 @@ export function TeachTaskModal({
       res = await listenOnce(lang);
     } catch {
       setListeningSlot(null);
+      if (target === "app" && appDictationCancelled.current) return;
       setFormError(MESSAGES.cannotHearMic[lang]);
       return;
     }
     setListeningSlot(null);
+
+    if (target === "app" && appDictationCancelled.current) return;
 
     const transcript = res.text.trim();
     if (!transcript) {
@@ -184,6 +191,12 @@ export function TeachTaskModal({
     } else {
       handleStepTextChange(target, transcript);
     }
+  }
+
+  function stopAppDictation() {
+    appDictationCancelled.current = true;
+    stopAllAudio();
+    setListeningSlot(null);
   }
 
   async function runCompile(mode: "split" | "steps") {
@@ -426,7 +439,7 @@ export function TeachTaskModal({
                   >
                     App name
                   </label>
-                  <div className="mt-2 grid min-w-0 grid-cols-1 gap-2">
+                  <div className="mt-2 grid min-w-0 grid-cols-1 gap-2 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
                     <input
                       id="teach-app"
                       type="text"
@@ -443,11 +456,22 @@ export function TeachTaskModal({
                       onClick={() => void handleDictateInto("app")}
                       aria-label={MESSAGES.teachSpeakAppName[lang]}
                       disabled={listeningSlot === "app"}
-                      className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-center text-[18px] font-bold leading-snug text-white disabled:opacity-70"
+                      className="inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-center text-[18px] font-bold leading-snug text-white disabled:opacity-70 min-[480px]:w-auto"
                     >
                       <Mic className="h-5 w-5" aria-hidden="true" />
                       <span className="min-w-0">{listeningSlot === "app" ? MESSAGES.listeningShort[lang] : MESSAGES.teachSpeakAppName[lang]}</span>
                     </button>
+                    {listeningSlot === "app" && (
+                      <button
+                        type="button"
+                        onClick={stopAppDictation}
+                        aria-label={MESSAGES.stopListeningBtn[lang]}
+                        className="inline-flex min-h-[56px] min-w-[112px] items-center justify-center gap-2 rounded-control bg-[#B84636] px-4 py-2 text-[18px] font-bold text-white"
+                      >
+                        <Square className="h-5 w-5 fill-current" aria-hidden="true" />
+                        <span>{MESSAGES.stopListeningBtn[lang]}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -668,23 +692,6 @@ export function TeachTaskModal({
                           <Mic className="h-5 w-5" aria-hidden="true" />
                           <span>Speak</span>
                         </button>
-                      </div>
-
-                      {/* Button labels are inferred from the spoken step. */}
-                      <div className="space-y-2">
-                        <p className="text-[16px] font-bold text-muted">
-                          Button words on the screen
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {row.targetWords.map((word, wIdx) => (
-                            <span
-                              key={`${word}-${wIdx}`}
-                              className="inline-flex items-center rounded-full border border-success/40 bg-surface px-3 py-1 text-[16px] font-bold text-success-ink"
-                            >
-                              <span>{word}</span>
-                            </span>
-                          ))}
-                        </div>
                       </div>
 
                       {rowProblems.length > 0 && (

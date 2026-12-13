@@ -68,7 +68,7 @@ describe("guideLint safety and structural checks", () => {
     }
   });
 
-  it("rejects payment/money transfers, remote apps, links, phone numbers, bad lengths, 9 steps, and missing target_words", () => {
+  it("rejects payment/money transfers, remote apps, links, phone numbers, bad lengths, and 9 steps", () => {
     const blocked: Array<{ lang: Lang; text: string; targetWords?: string[] }> =
       [
         { lang: "en", text: "Tap Pay and send money now" },
@@ -84,7 +84,6 @@ describe("guideLint safety and structural checks", () => {
         { lang: "en", text: "Call back this number immediately" },
         { lang: "en", text: "Ok", targetWords: ["Ok"] },
         { lang: "en", text: "a".repeat(201), targetWords: ["Next"] },
-        { lang: "en", text: "Tap the button at the bottom", targetWords: [] },
       ];
 
     for (const item of blocked) {
@@ -94,6 +93,12 @@ describe("guideLint safety and structural checks", () => {
       expect(result.ok, `Expected rejection for: ${item.text}`).toBe(false);
       expect(result.problems.length).toBeGreaterThan(0);
     }
+
+    expect(
+      guideLint(
+        makeSingleStepGuide("en", "Open the app and choose your destination", [])
+      ).ok
+    ).toBe(true);
 
     // 9-step guide must be rejected
     const nineSteps = Array.from({ length: 9 }, (_, idx) => ({

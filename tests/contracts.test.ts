@@ -92,7 +92,7 @@ describe("Shared contracts", () => {
     expect(parsed.steps).toHaveLength(3);
   });
 
-  it("rejects invalid family guides (9 steps, missing language, or missing target_words)", () => {
+  it("rejects invalid family guides while allowing text-only steps without a screen target", () => {
     const nineSteps = Array.from({ length: 9 }, (_, idx) =>
       makeFamilyStep(idx + 1, {
         next_step: idx < 8 ? `step_0${idx + 2}` : null,
@@ -111,11 +111,17 @@ describe("Shared contracts", () => {
 
     const missingTargetWordsGuide = makeFamilyGuide([
       makeFamilyStep(1, {
+        target: null,
         target_words: [],
         next_step: null,
       }),
     ]);
-    expect(() => parseGuide(missingTargetWordsGuide)).toThrow();
+    expect(parseGuide(missingTargetWordsGuide).steps[0].target_words).toEqual([]);
+
+    const unmatchedTargetGuide = makeFamilyGuide([
+      makeFamilyStep(1, { target_words: [], next_step: null }),
+    ]);
+    expect(() => parseGuide(unmatchedTargetGuide)).toThrow();
   });
 
   it("validates alerts and rejects kind 'other'", () => {

@@ -144,11 +144,11 @@ export const GuideSchema = z
         }
       }
 
-      if (step.target_words.length < 1) {
+      if (step.target !== null && step.target_words.length < 1) {
         ctx.addIssue({
           code: "custom",
           path: ["steps", index, "target_words"],
-          message: `Family guide step '${step.step_id}' must include at least one target_words entry.`,
+          message: `Family guide step '${step.step_id}' has a screen target but no target_words entry.`,
         });
       }
     });
