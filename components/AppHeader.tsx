@@ -1,7 +1,7 @@
 /**
  * Elder top band for "/" and "/practice": white logo + name, a small family
  * connection pill, and the compact language pill — all on the deep indigo band.
- * On "/" the band leaves room for the mic card to overlap its lower edge.
+ * Home content begins below the band with no card overlap.
  * Settings, My family and "Show my screen" live in the bottom navigation.
  */
 "use client";
@@ -19,7 +19,7 @@ interface AppHeaderProps {
   /** Family name when this phone is connected; null shows "Not connected". */
   connectedFamilyName?: string | null;
   onSelectLang: (lang: Lang) => void;
-  /** Leave room under the band for the mic card to overlap (home screen). */
+  /** @deprecated Kept for callers that still pass the legacy prop; Home no longer overlaps. */
   overlap?: boolean;
 }
 
@@ -30,10 +30,9 @@ export function AppHeader({
   lang,
   connectedFamilyName = null,
   onSelectLang,
-  overlap = false,
 }: AppHeaderProps) {
   return (
-    <HeaderBand overlap={overlap}>
+    <HeaderBand>
       {/* Logo + name, with the status pill under it on phones and beside it on wider screens */}
       <div className="flex min-w-0 flex-col items-start gap-[4px] sm:flex-row sm:items-center sm:gap-4">
         <Link

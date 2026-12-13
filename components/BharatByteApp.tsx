@@ -1988,7 +1988,6 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
           lang={engineState.lang}
           connectedFamilyName={paired ? connectedFamilyName : null}
           onSelectLang={applyLanguage}
-          overlap={!isPractice}
         />
 
         {isPractice ? (
@@ -2273,11 +2272,11 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
             </div>
           </main>
         ) : (
-          <main className="pb-bottom-nav mx-auto w-full max-w-[560px] px-4 pt-0">
+          <main className="pb-bottom-nav mx-auto w-full max-w-[560px] px-4 pt-4 sm:pt-6">
             <h1 className="sr-only">BharatByte</h1>
 
-            {/* The first card sits on the header band's lower edge (overlaps by 32px) */}
-            <div className="relative z-10 -mt-[32px] w-full space-y-6">
+            {/* Keep the first home card fully below the header at every scroll position. */}
+            <div className="w-full space-y-6">
               {pilotSession && (
                 <PilotStatusBar
                   participantCode={pilotSession.participantCode}
