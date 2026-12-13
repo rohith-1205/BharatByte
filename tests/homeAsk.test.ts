@@ -65,7 +65,7 @@ describe("POST /api/home/ask", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("gives train and flight booking overviews without mistaking normal checkout for a payment request", async () => {
+  it("gives paid-task overviews without mistaking normal checkout for a payment-only request", async () => {
     vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(modelReply({ reply_text: "Choose your route and date, enter passenger details, review the fare, then complete payment inside the official railway booking app.", reply_lang: "en", cannot_help: false, suggested_guide_id: null }))
@@ -75,7 +75,18 @@ describe("POST /api/home/ask", () => {
     expect(await train.json()).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("complete payment inside the official railway booking app") });
     const flight = await POST(request({ question: "How do I book a flight?", history: [], lang: "en" }, "192.0.2.52"));
     expect(await flight.json()).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("airline's official app or website") });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock.mockImplementation(async () => modelReply({ reply_text: "Choose the service, review the items or bill, then finish payment inside its official app.", reply_lang: "en", cannot_help: false, suggested_guide_id: null }));
+    const paidTasks = [
+      "How do I order food and pay for it?",
+      "How do I pay my electricity bill?",
+      "How do I renew my subscription?",
+    ];
+    for (const [index, question] of paidTasks.entries()) {
+      const response = await POST(request({ question, history: [], lang: "en" }, `192.0.2.${53 + index}`));
+      expect(await response.json(), question).toMatchObject({ kind: "answer", reply_text: expect.stringContaining("finish payment inside its official app") });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it("uses the fixed caution for Tamil payment requests too", async () => {
