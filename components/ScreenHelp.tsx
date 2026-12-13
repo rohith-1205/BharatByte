@@ -1109,6 +1109,7 @@ export function ScreenHelp({
               proofMode={proofMode}
               contacts={contacts}
               initialQuestion={activeStep.simple_text[activeGuideLang]}
+              questionVisibleElsewhere={activeStep.instruction_text[activeGuideLang] === activeStep.simple_text[activeGuideLang]}
               onAiAnswer={handleAiAnswer}
               onTellWhatYouSee={() =>
                 onTellWhatYouSee?.(syncedStepIndex, joinedText)

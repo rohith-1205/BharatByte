@@ -510,6 +510,7 @@ describe("ScreenHelp Ask-about-screen UI", () => {
     ).toBeInTheDocument();
 
     const preview = screen.getByTestId("screen-ai-context");
+    expect(preview).toHaveTextContent("I'll send your question and the words on your screen. Not the picture.");
     expect(preview).toHaveTextContent(swiggy.steps[1].simple_text.en);
     fireEvent.click(screen.getByRole("button", { name: "Ask BharatByte AI" }));
     expect(fetchMock).toHaveBeenCalledTimes(1);

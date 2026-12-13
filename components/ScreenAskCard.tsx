@@ -86,6 +86,8 @@ export interface ScreenAskCardProps {
   initialQuestion?: string | null;
   /** Hides the "Ask my family" block in compact active-guide fallback mode. */
   compactActiveGuide?: boolean;
+  /** Set when the same prefilled question is already visible as the active guide instruction. */
+  questionVisibleElsewhere?: boolean;
   proofMode?: boolean;
   onAiAnswer?: (answer: ScreenAiAnswer) => void;
   onTellWhatYouSee?: () => void;
@@ -122,6 +124,7 @@ export function ScreenAskCard({
   contacts = [],
   initialQuestion = null,
   compactActiveGuide = false,
+  questionVisibleElsewhere = false,
   proofMode,
   onAiAnswer,
   onTellWhatYouSee,
@@ -385,7 +388,7 @@ export function ScreenAskCard({
         )}
 
         {(phase === "idle" || phase === "ai_sending" || phase === "ai_done") && llmAvailable && (
-          <AiContextPreview lang={lang} question={question} screenLines={screenLines} />
+          <AiContextPreview lang={lang} question={question} screenLines={screenLines} showQuestion={!questionVisibleElsewhere} />
         )}
         {phase === "ai_sending" && <SlowActionNotice busy lang={lang} />}
 
@@ -718,12 +721,14 @@ interface AiContextPreviewProps {
   lang: Lang;
   question: string;
   screenLines: ScreenLine[];
+  showQuestion?: boolean;
 }
 
 function AiContextPreview({
   lang,
   question,
   screenLines,
+  showQuestion = true,
 }: AiContextPreviewProps) {
   return (
     <div
@@ -734,9 +739,9 @@ function AiContextPreview({
         {MESSAGES.askAiPreviewIntro[lang]}
       </p>
 
-      <div className="rounded-control border border-line border-l-4 border-l-primary bg-surface px-4 py-3">
+      {showQuestion && <div className="rounded-control border border-line border-l-4 border-l-primary bg-surface px-4 py-3">
         <p className="text-[20px] font-bold text-ink">{question}</p>
-      </div>
+      </div>}
 
       <div className="rounded-control border border-primary/20 bg-surface px-4 py-3">
         <p className="mb-2 text-[18px] font-bold text-muted">
