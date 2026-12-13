@@ -8,6 +8,7 @@
 
 import { BookOpen, Users } from "lucide-react";
 import { AskFamilyToTeach } from "@/components/AskFamilyToTeach";
+import { HomeAiAsk } from "@/components/HomeAiAsk";
 import type { FamilyContactView } from "@/lib/contracts/contacts";
 import { getAllGuides } from "@/lib/guides";
 import { MESSAGES } from "@/lib/messages";
@@ -21,6 +22,12 @@ interface AvailableGuideChipsProps {
   /** Cleaned "what I want to learn" text; null/undefined hides the teach option. */
   teachRequestText?: string | null;
   contacts?: readonly FamilyContactView[];
+  /** Home-only: shows the optional answer flow for an unknown, redacted request. */
+  homeAiQuestion?: string | null;
+  llmAvailable?: boolean;
+  paired?: boolean;
+  proofMode?: boolean;
+  onFallbackToHandoff?: () => void;
 }
 
 export function AvailableGuideChips({
@@ -30,6 +37,11 @@ export function AvailableGuideChips({
   onTellFamily,
   teachRequestText = null,
   contacts = [],
+  homeAiQuestion = null,
+  llmAvailable = false,
+  paired = false,
+  proofMode = false,
+  onFallbackToHandoff = () => {},
 }: AvailableGuideChipsProps) {
   const resolvedGuides = guides ?? getAllGuides();
 
@@ -41,6 +53,19 @@ export function AvailableGuideChips({
           lang={lang}
           requestText={teachRequestText}
           contacts={contacts}
+        />
+      )}
+      {homeAiQuestion && (
+        <HomeAiAsk
+          key={homeAiQuestion}
+          question={homeAiQuestion}
+          lang={lang}
+          llmAvailable={llmAvailable}
+          paired={paired}
+          contacts={contacts}
+          proofMode={proofMode}
+          onFallbackToHandoff={onFallbackToHandoff}
+          onSelectGuide={onSelectGuide}
         />
       )}
       <div

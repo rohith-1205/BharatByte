@@ -120,7 +120,7 @@ const FALLBACK_ROWS = [
   {
     failure: "AI interpreter / AI helper off or fails",
     behavior:
-      "Voice stays on deterministic rule matching; Screen help hides AI Ask button and offers Tell me what you see or Ask my family; Teach-it-once uses rule compiler.",
+      "The guide engine matches fixed rules first, then may use the optional interpreter. Home AI answers are separate and hidden unless configured; Screen help and Home AI answer requests require a Send tap.",
   },
   {
     failure: "Database unconfigured or down",
@@ -163,6 +163,12 @@ const PRIVACY_ROWS = [
     stays: "Best-effort redaction removes 4–8 digit runs before leaving browser",
     sentTo: "Optional /api/interpret only when deterministic rules need help",
     tap: "Automatic on unmatched turn when AI is on",
+  },
+  {
+    item: "Home AI answer request",
+    stays: "Follow-up context stays on this phone until Send; the original unmatched utterance may go to the optional guide interpreter",
+    sentTo: "Optional /api/home/ask; text only, no name, contacts or screen",
+    tap: "After reviewing the preview and tapping Send",
   },
   {
     item: "Screen question + cleaned text lines",

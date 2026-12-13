@@ -175,6 +175,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   // What the elder asked for when we did not know the task (redacted, max 80 chars).
   // Kept in memory only for the "Ask my family to teach me" preview; never logged.
   const [teachRequestText, setTeachRequestText] = useState<string | null>(null);
+  const [homeAiQuestion, setHomeAiQuestion] = useState<string | null>(null);
   const [screenHelpBlob, setScreenHelpBlob] = useState<Blob | null>(null);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
@@ -339,6 +340,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setFamilyContacts([]);
       setPendingCallTarget(null);
       setTeachRequestText(null);
+      setHomeAiQuestion(null);
       setMyFamilyOpen(false);
       setFamilyGuides([]);
       clearCachedFamilyGuides();
@@ -936,6 +938,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setLanguageChoicesVisible(false);
     if (result.reply.text !== MESSAGES.unknownTask[result.reply.lang]) {
       setIdleChoicesVisible(false);
+      setHomeAiQuestion(null);
     }
 
     setEntries((prev) => {
@@ -1018,6 +1021,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setIdleChoicesVisible(false);
       setLanguageChoicesVisible(true);
       setTeachRequestText(null);
+      setHomeAiQuestion(null);
       setLastHeardText(null);
       setDisplayText(replyText);
       setDisplayEnglishText(null);
@@ -1074,6 +1078,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setLanguageChoicesVisible(false);
       setIdleChoicesVisible(true);
       setTeachRequestText(null);
+      setHomeAiQuestion(null);
       setDisplayText(capText);
       setDisplayEnglishText(capEn);
       setLastTurnProof(proof);
@@ -1127,6 +1132,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       setLanguageChoicesVisible(false);
       setIdleChoicesVisible(true);
       setTeachRequestText(null);
+      setHomeAiQuestion(redact(safeInput).replace(/\s+/g, " ").trim().slice(0, 200));
       setDisplayText(replyText);
       setDisplayEnglishText(replyEn);
       setLastTurnProof(proof);
@@ -1237,11 +1243,13 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
       // only on a paired phone after the elder taps Send. Pairing is checked when rendering,
       // so the option still appears if the pairing check finishes after the elder spoke.
       setTeachRequestText(prepareTeachRequestText(rawText));
+      setHomeAiQuestion(redact(rawText).replace(/\s+/g, " ").trim().slice(0, 200));
       setLastHeardText(null);
       setIdleChoicesVisible(true);
       applyEngineResult(prevState, result, "", proof);
     } else {
       setTeachRequestText(null);
+      setHomeAiQuestion(null);
       applyEngineResult(prevState, result, rawText, proof);
     }
 
@@ -1764,6 +1772,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
   function handleWhatCanYouHelpWith() {
     stopAllAudio();
     setTeachRequestText(null);
+    setHomeAiQuestion(null);
     if (paired) {
       void syncFamilyGuides();
     }
@@ -1795,6 +1804,7 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
     setIdleChoicesVisible(false);
     setLanguageChoicesVisible(false);
     setTeachRequestText(null);
+    setHomeAiQuestion(null);
     setEngineState(createInitialState(prefs.lang));
     setSafetyReason(null);
     setScamFlagged(false);
@@ -2319,17 +2329,19 @@ export function BharatByteApp({ variant }: BharatByteAppProps) {
                   showGuideChips={idleChoicesVisible && engineState.mode === "idle"}
                   showLanguageButtons={languageChoicesVisible}
                   onSelectLanguage={applyLanguage}
-                teachRequestText={paired ? teachRequestText : null}
-                safetyReason={safetyReason}
-                scamFlagged={scamFlagged}
-                paired={paired}
-                disconnectedNotice={disconnectedNotice}
-                familyBadge={familyBadge}
-                contacts={paired ? familyContacts : []}
-                pendingCallTarget={pendingCallTarget}
-                onDismissCallConfirm={() => setPendingCallTarget(null)}
-                activeAppName={activeAppName}
-                stepName={activeHandoffStepName}
+                  teachRequestText={paired ? teachRequestText : null}
+                  homeAiQuestion={homeAiQuestion}
+                  llmAvailable={llmConnected}
+                  safetyReason={safetyReason}
+                  scamFlagged={scamFlagged}
+                  paired={paired}
+                  disconnectedNotice={disconnectedNotice}
+                  familyBadge={familyBadge}
+                  contacts={paired ? familyContacts : []}
+                  pendingCallTarget={pendingCallTarget}
+                  onDismissCallConfirm={() => setPendingCallTarget(null)}
+                  activeAppName={activeAppName}
+                  stepName={activeHandoffStepName}
                 completionMessage={familyCompletionMessage}
                 completionActionLabel={familyCompletionActionLabel}
                 guideId={engineState.guideId}

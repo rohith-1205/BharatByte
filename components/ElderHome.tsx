@@ -81,6 +81,8 @@ interface ElderHomeProps {
   onSelectLanguage?: (lang: Lang) => void;
   /** Unknown-task request text for "Ask my family to teach me" (paired phones only). */
   teachRequestText?: string | null;
+  homeAiQuestion?: string | null;
+  llmAvailable?: boolean;
   safetyReason: SafetyReason | null;
   scamFlagged: boolean;
   paired: boolean;
@@ -153,6 +155,8 @@ export function ElderHome({
   showLanguageButtons = false,
   onSelectLanguage,
   teachRequestText = null,
+  homeAiQuestion = null,
+  llmAvailable = false,
   safetyReason,
   scamFlagged,
   paired,
@@ -600,6 +604,11 @@ export function ElderHome({
               onTellFamily={onTellFamily}
               teachRequestText={teachRequestText}
               contacts={contacts}
+              homeAiQuestion={homeAiQuestion}
+              llmAvailable={llmAvailable}
+              paired={paired}
+              proofMode={proofMode}
+              onFallbackToHandoff={onFallbackToHandoff}
             />
           )}
 

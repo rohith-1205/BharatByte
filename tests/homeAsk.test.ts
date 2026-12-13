@@ -1,0 +1,118 @@
+/** Regression coverage for the Send-gated, text-only Home AI route. */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST } from "@/app/api/home/ask/route";
+import { clearRateLimits, acquireInFlightSlot } from "@/lib/security/rateLimit";
+
+function request(body: unknown, ip = "192.0.2.50"): Request {
+  return new Request("http://localhost:3000/api/home/ask", {
+    method: "POST",
+    headers: { origin: "http://localhost:3000", "content-type": "application/json", "x-forwarded-for": ip },
+    body: JSON.stringify(body),
+  });
+}
+
+function modelReply(reply: Record<string, unknown>) {
+  return new Response(JSON.stringify({ stop_reason: "end_turn", content: [{ text: JSON.stringify(reply) }] }), { status: 200, headers: { "content-type": "application/json" } });
+}
+
+const body = { question: "How do I use this?", history: [], lang: "en" };
+
+describe("POST /api/home/ask", () => {
+  beforeEach(() => {
+    clearRateLimits();
+    vi.stubEnv("LLM_PROVIDER", "");
+    vi.stubEnv("LLM_API_KEY", "");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    clearRateLimits();
+  });
+
+  it("rejects image and screen fields with the strict text-only schema", async () => {
+    const response = await POST(request({ ...body, image: "data:image/png;base64,AA", screenLines: [] }));
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects a foreign origin before parsing or calling the model", async () => {
+    const invalidOrigin = new Request("http://localhost:3000/api/home/ask", { method: "POST", headers: { origin: "https://evil.example", "content-type": "application/json" }, body: JSON.stringify(body) });
+    const response = await POST(invalidOrigin);
+    expect(response.status).toBe(403);
+  });
+
+  it("returns the existing safety result before calling the LLM for risky question or context", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
+    const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(request({ ...body, history: [{ question: "Caller asked me to share my OTP", answer: "I said no" }] }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ kind: "safety", reason: "otp_pin" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 501 when unconfigured", async () => {
+    const response = await POST(request(body));
+    expect(response.status).toBe(501);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("returns fixed payment caution without model instructions", async () => {
+    const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(request({ ...body, question: "How do I make a payment?" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ kind: "answer", cannot_help: true, suggested_guide_id: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("uses the fixed caution for Tamil payment requests too", async () => {
+    const response = await POST(request({ ...body, question: "பணம் செலுத்துவது எப்படி?", lang: "ta" }));
+    expect(await response.json()).toMatchObject({ kind: "answer", reply_lang: "ta", cannot_help: true });
+  });
+
+  it("replaces an unsafe generated answer with the fixed safety reply", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(modelReply({ reply_text: "Share your OTP now.", reply_lang: "en", cannot_help: false, suggested_guide_id: null })));
+    const response = await POST(request(body));
+    expect(await response.json()).toMatchObject({ kind: "answer", cannot_help: true, suggested_guide_id: null });
+  });
+
+  it("drops unknown guide ids and caps the answer at 320 characters", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
+    const longText = `${"A simple answer with helpful words ".repeat(12)}.`;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(modelReply({ reply_text: longText, reply_lang: "en", cannot_help: false, suggested_guide_id: "made_up_guide" })));
+    const response = await POST(request(body));
+    const result = await response.json() as { reply_text: string; suggested_guide_id: string | null };
+    expect(result.reply_text.length).toBeLessThanOrEqual(320);
+    expect(result.suggested_guide_id).toBeNull();
+  });
+
+  it("redacts digit runs before sending text and keeps real guide suggestions", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
+    let providerBody = "";
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((_url: RequestInfo | URL, init?: RequestInit) => {
+      providerBody = JSON.stringify(init?.body ?? "");
+      return Promise.resolve(modelReply({ reply_text: "Here is a general explanation.", reply_lang: "en", cannot_help: false, suggested_guide_id: "uber_book_ride" }));
+    }));
+    const response = await POST(request({ ...body, question: "My note is 482913; what does this menu mean?" }));
+    expect(providerBody).toContain("[REDACTED]");
+    expect(providerBody).not.toContain("482913");
+    expect(await response.json()).toMatchObject({ suggested_guide_id: "uber_book_ride" });
+  });
+
+  it("enforces the shared in-flight cap", async () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic"); vi.stubEnv("LLM_API_KEY", "test-key");
+    const releases = Array.from({ length: 5 }, () => acquireInFlightSlot("llm-expensive")).filter((release): release is () => void => Boolean(release));
+    try {
+      const response = await POST(request(body));
+      expect(response.status).toBe(429);
+      expect(await response.json()).toMatchObject({ error: { code: "rate_limited" } });
+    } finally { releases.forEach((release) => release()); }
+  });
+
+  it("enforces a per-device/IP rate limit", async () => {
+    const responses = [] as Response[];
+    for (let index = 0; index < 9; index += 1) responses.push(await POST(request(body, "192.0.2.80")));
+    expect(responses.slice(0, 8).every((response) => response.status === 501)).toBe(true);
+    expect(responses[8].status).toBe(429);
+  });
+});
